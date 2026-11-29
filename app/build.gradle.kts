@@ -17,10 +17,8 @@ val signingProperties = Properties().apply {
     }
 }
 
-fun signingProperty(key: String): String {
-    return signingProperties.getProperty(key)
-        ?.takeIf { it.isNotBlank() }
-        ?: throw GradleException("Missing '$key' in keystore.properties")
+fun signingPropertyOrNull(key: String): String? {
+    return signingProperties.getProperty(key)?.takeIf { it.isNotBlank() }
 }
 
 android {
@@ -40,16 +38,25 @@ android {
     }
 
     signingConfigs {
-        create("release") {
-            storeFile = File(signingProperty("storeFile"))
-            storePassword = signingProperty("storePassword")
-            keyAlias = signingProperty("keyAlias")
-            keyPassword = signingProperty("keyPassword")
+        create("debugConfig") {
+            storeFile = file("${rootDir}/debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+        if (signingPropertiesFile.isFile) {
+            create("release") {
+                storeFile = File(signingPropertyOrNull("storeFile") ?: "")
+                storePassword = signingPropertyOrNull("storePassword") ?: ""
+                keyAlias = signingPropertyOrNull("keyAlias") ?: ""
+                keyPassword = signingPropertyOrNull("keyPassword") ?: ""
+            }
         }
     }
 
     buildTypes {
         getByName("debug") {
+            signingConfig = signingConfigs.getByName("debugConfig")
             applicationIdSuffix = ".debug"
             buildConfigField("Boolean", "ADMOB_SCREENSHOT_MODE", "false")
             manifestPlaceholders["ADMOB_APP_ID"] =
@@ -74,7 +81,7 @@ android {
                 "proguard-rules.pro"
             )
             buildConfigField("Boolean", "ADMOB_SCREENSHOT_MODE", "false")
-            signingConfig = signingConfigs.getByName("release")
+            signingConfigs.findByName("release")?.let { signingConfig = it }
             manifestPlaceholders["ADMOB_APP_ID"] =
                 "ca-app-pub-4431273557001325~9136978129"
             buildConfigField("String", "ADMOB_APP_ID", "\"ca-app-pub-4431273557001325~9136978129\"")
