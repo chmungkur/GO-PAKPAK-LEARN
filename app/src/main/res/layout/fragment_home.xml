@@ -1,0 +1,81 @@
+<?xml version='1.0' encoding='utf-8'?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical">
+    <ScrollView android:id="@+id/homeScrollContainer" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:fillViewport="true" android:clipToPadding="false" android:scrollbars="vertical">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="58dp" android:layout_marginStart="16dp" android:layout_marginEnd="16dp" android:gravity="center_vertical" android:orientation="horizontal">
+            <ImageView android:layout_width="46dp" android:layout_height="48dp" android:src="@drawable/gpl_brand_art" android:scaleType="fitCenter" android:background="@drawable/bg_splash_orbit" android:padding="2dp" android:contentDescription="Logo GO PAKPAK LEARN" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:paddingStart="10dp">
+                <TextView android:id="@+id/tvHomeBrandTitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="2" android:text="GO PAKPAK LEARN" android:textColor="#0A1B3D" android:textSize="16sp" android:fontFamily="sans" android:textStyle="bold" />
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Melestarikan Bahasa&#10;Membangun Generasi" android:textColor="#8A682B" android:textSize="11sp" 
+                    android:lineSpacingExtra="-2dp" />
+            </LinearLayout>
+            <ImageView
+                android:id="@+id/btnUmpamaToday"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_marginEnd="7dp"
+                android:padding="12dp"
+                android:src="@drawable/ic_umpama_today"
+                android:scaleType="fitCenter"
+                android:background="@drawable/bg_menu"
+                android:contentDescription="Umpama Hari Ini"
+                android:clickable="true"
+                android:focusable="true" />
+            <ImageView android:id="@+id/btnProfile" android:layout_width="48dp" android:layout_height="48dp" android:gravity="center" android:padding="12dp" android:src="@drawable/ic_profile_user" android:scaleType="fitCenter" android:background="@drawable/bg_menu" android:contentDescription="Profil" android:clickable="true" android:focusable="true" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginStart="16dp" android:layout_marginEnd="16dp" android:layout_marginTop="8dp" android:minHeight="100dp" android:orientation="vertical" android:paddingStart="18dp" android:paddingEnd="18dp" android:paddingTop="14dp" android:paddingBottom="14dp" android:background="@drawable/bg_hero">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Njuah-njuah!" android:textColor="#E9D7A9" android:textSize="12sp" android:textStyle="bold" />
+            <TextView android:id="@+id/tvGreeting" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="Mari Belajar Bahasa Pakpak" android:textColor="#FFFFFF" android:textSize="20sp" android:textStyle="bold" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:text="Kenali bahasa, pelajari budaya, jaga warisan Pakpak." android:textColor="#E7E9EF" android:textSize="11sp" />
+        </LinearLayout>
+        <Button android:id="@+id/btnSearch" android:layout_width="match_parent" android:layout_height="46dp" android:layout_marginStart="16dp" android:layout_marginEnd="16dp" android:layout_marginTop="10dp" android:text="⌕   Cari kosakata, arti, dan materi" android:textAllCaps="false" android:textColor="#344054" android:textSize="13sp" android:gravity="center_vertical" android:paddingStart="16dp" android:background="@drawable/bg_menu" android:backgroundTint="@null" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginStart="16dp" android:layout_marginEnd="16dp" android:layout_marginTop="10dp" android:orientation="vertical" android:paddingStart="14dp" android:paddingEnd="14dp" android:paddingTop="10dp" android:paddingBottom="11dp" android:background="@drawable/bg_card">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+                <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="PROGRES BELAJAR" android:textColor="#0A1B3D" android:textSize="11sp" android:textStyle="bold" />
+                <TextView android:id="@+id/tvProgressText" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Ayo mulai perjalananmu!" android:textColor="#8A682B" android:textSize="12sp" android:textStyle="bold" />
+            </LinearLayout>
+            <ProgressBar android:id="@+id/progressBelajar" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="7dp" android:layout_marginTop="8dp" android:max="100" android:progress="0" android:progressTint="#CDA44C" android:progressBackgroundTint="#E8E0CC" />
+        </LinearLayout>
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginStart="16dp" android:layout_marginEnd="16dp" android:layout_marginTop="12dp" android:layout_marginBottom="5dp" android:text="Jelajahi Pembelajaran" android:textColor="#0A1B3D" android:textSize="16sp" android:textStyle="bold" />
+        <LinearLayout android:id="@+id/homeMenuContainer" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginStart="16dp" android:layout_marginEnd="16dp" android:layout_marginBottom="8dp" android:orientation="vertical" android:padding="10dp" android:background="@drawable/bg_home_menu_container">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="112dp" android:orientation="horizontal">
+                <LinearLayout android:id="@+id/btnUmpama" style="@style/HomeMenuCell" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginEnd="9dp" android:contentDescription="Umpama" android:layout_marginTop="2dp" android:layout_marginBottom="2dp">
+                    <ImageView style="@style/HomeMenuIcon" android:src="@drawable/ic_menu_umpama" android:contentDescription="@null" />
+                    <TextView style="@style/HomeMenuLabel" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:gravity="center" android:text="Umpama" android:textColor="#0A1B3D" android:textSize="12sp" android:textStyle="bold" android:maxLines="2" android:visibility="visible" android:includeFontPadding="false" />
+                </LinearLayout>
+                <LinearLayout android:id="@+id/btnPercakapan" style="@style/HomeMenuCell" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginStart="9dp" android:contentDescription="Percakapan" android:layout_marginTop="2dp" android:layout_marginBottom="2dp">
+                    <ImageView style="@style/HomeMenuIcon" android:src="@drawable/ic_menu_chat" android:contentDescription="@null" />
+                    <TextView style="@style/HomeMenuLabel" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:gravity="center" android:text="Percakapan" android:textColor="#0A1B3D" android:textSize="12sp" android:textStyle="bold" android:maxLines="2" android:visibility="visible" android:includeFontPadding="false" />
+                </LinearLayout>
+            </LinearLayout>
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="112dp" android:orientation="horizontal">
+                <LinearLayout android:id="@+id/btnKuis" style="@style/HomeMenuCell" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginEnd="9dp" android:contentDescription="Kuis" android:layout_marginTop="2dp" android:layout_marginBottom="2dp">
+                    <ImageView style="@style/HomeMenuIcon" android:src="@drawable/ic_menu_quiz" android:contentDescription="@null" />
+                    <TextView style="@style/HomeMenuLabel" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:gravity="center" android:text="Kuis" android:textColor="#0A1B3D" android:textSize="12sp" android:textStyle="bold" android:maxLines="2" android:visibility="visible" android:includeFontPadding="false" />
+                </LinearLayout>
+                <LinearLayout android:id="@+id/btnTebakKata" style="@style/HomeMenuCell" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginStart="9dp" android:contentDescription="Tebak Arti" android:layout_marginTop="2dp" android:layout_marginBottom="2dp">
+                    <ImageView style="@style/HomeMenuIcon" android:src="@drawable/ic_menu_guess" android:contentDescription="@null" />
+                    <TextView style="@style/HomeMenuLabel" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:gravity="center" android:text="Tebak Arti" android:textColor="#0A1B3D" android:textSize="12sp" android:textStyle="bold" android:maxLines="2" android:visibility="visible" android:includeFontPadding="false" />
+                </LinearLayout>
+            </LinearLayout>
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="112dp" android:orientation="horizontal">
+                <LinearLayout android:id="@+id/btnMembacaMenulis" style="@style/HomeMenuCell" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginEnd="9dp" android:contentDescription="Membaca dan Menulis" android:layout_marginTop="2dp" android:layout_marginBottom="2dp">
+                    <ImageView style="@style/HomeMenuIcon" android:src="@drawable/ic_menu_read" android:contentDescription="@null" />
+                    <TextView style="@style/HomeMenuLabel" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:gravity="center" android:text="Membaca dan Menulis" android:textColor="#0A1B3D" android:textSize="12sp" android:textStyle="bold" android:maxLines="2" android:visibility="visible" android:includeFontPadding="false" />
+                </LinearLayout>
+                <LinearLayout android:id="@+id/btnHistoryMenu" style="@style/HomeMenuCell" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginStart="9dp" android:contentDescription="Menu Permainan" android:layout_marginTop="2dp" android:layout_marginBottom="2dp">
+                    <ImageView style="@style/HomeMenuIcon" android:src="@drawable/ic_menu_game" android:contentDescription="@null" />
+                    <TextView style="@style/HomeMenuLabel" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:gravity="center" android:text="Permainan" android:textColor="#0A1B3D" android:textSize="12sp" android:textStyle="bold" android:maxLines="2" android:visibility="visible" android:includeFontPadding="false" />
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>
+    <FrameLayout
+        android:id="@+id/homeBannerContainer"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:visibility="gone" />
+</LinearLayout>
+    

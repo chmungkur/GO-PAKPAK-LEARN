@@ -1,0 +1,13 @@
+IDENTITAS VISUAL GO PAKPAK LEARN
+
+Pembaruan paket ini:
+- Launcher icon Android dengan fallback untuk Android sebelum API 26.
+- Adaptive icon untuk Android API 26+.
+- Layer monochrome untuk themed icon Android yang mendukungnya.
+- SplashActivity sebagai layar pembuka sebelum MainActivity.
+- Ilustrasi vektor GPL dipakai pada splash screen dan menjadi artwork utama foreground launcher.
+- Ilustrasi menampilkan bentuk rumah tradisional dan sosok berpakaian/headwear terinspirasi budaya Pakpak, dipadukan dengan buku terbuka.
+
+Catatan:
+- Ini adalah ilustrasi stilisasi/inspirasi visual, bukan dokumentasi pakaian atau rumah adat yang diklaim sebagai rekonstruksi etnografis akurat.
+- Paket perlu di-build dan diuji pada perangkat Android sebelum dinyatakan sebagai rilis final.

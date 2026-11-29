@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/homeBottomNav"
+    android:layout_width="match_parent"
+    android:layout_height="52dp"
+    android:orientation="horizontal"
+    android:gravity="center"
+    android:background="#0A1B3D">
+
+    <TextView
+        android:id="@+id/btnHome"
+        style="@style/HomeNavItem"
+        android:text="Beranda"
+        android:drawableTop="@drawable/ic_nav_home" />
+
+    <TextView
+        android:id="@+id/btnBelajarNav"
+        style="@style/HomeNavItem"
+        android:text="Belajar"
+        android:drawableTop="@drawable/ic_nav_learn" />
+
+    <TextView
+        android:id="@+id/btnFavorite"
+        style="@style/HomeNavItem"
+        android:text="Favorite"
+        android:drawableTop="@drawable/ic_nav_favorite" />
+
+    <TextView
+        android:id="@+id/btnHistoryNav"
+        style="@style/HomeNavItem"
+        android:text="Riwayat"
+        android:drawableTop="@drawable/ic_nav_history" />
+
+    <TextView
+        android:id="@+id/btnPengaturan"
+        style="@style/HomeNavItem"
+        android:text="Atur"
+        android:drawableTop="@drawable/ic_nav_settings" />
+
+</LinearLayout>

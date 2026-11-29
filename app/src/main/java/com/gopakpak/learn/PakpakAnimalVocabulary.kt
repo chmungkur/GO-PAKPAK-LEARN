@@ -1,0 +1,66 @@
+package com.gopakpak.learn
+
+object PakpakAnimalVocabulary {
+
+    val data: List<Vocabulary> = listOf(
+        Vocabulary("Biang", "Anjing"),
+        Vocabulary("Manuk", "Ayam"),
+        Vocabulary("Bintudar", "Tupai"),
+        Vocabulary("Katimukmuk", "Ulat bulu"),
+        Vocabulary("Manuk-manuk", "Burung"),
+        Vocabulary("Biahat", "Harimau"),
+        Vocabulary("Sijaluk", "Monyet"),
+        Vocabulary("Bodat", "Monyet"),
+        Vocabulary("Namuk", "Nyamuk"),
+        Vocabulary("Naleng", "Lalat"),
+        Vocabulary("Katak", "Katak"),
+        Vocabulary("Tekkuk", "Kodok"),
+        Vocabulary("Nipe", "Ular"),
+        Vocabulary("Kocing", "Kucing"),
+        Vocabulary("Kambing", "Kambing"),
+        Vocabulary("Lembu", "Sapi"),
+        Vocabulary("Kerbo", "Kerbau"),
+        Vocabulary("Ibab", "Babi"),
+        Vocabulary("kuda", "Kuda"),
+        Vocabulary("Bebek", "Bebek"),
+        Vocabulary("itik", "Angsa"),
+        Vocabulary("menci", "Tikus"),
+        Vocabulary("kelinci", "Kelinci"),
+        Vocabulary("balkih", "Rusa"),
+        Vocabulary("gajah", "Gajah"),
+        Vocabulary("Singa", "Singa"),
+        Vocabulary("macan", "Macan tutul"),
+        Vocabulary("beruang", "Beruang"),
+        Vocabulary("landak", "Landak"),
+        Vocabulary("kelelawar", "Kelelawar"),
+        Vocabulary("kupu-kupu", "Kupu-kupu"),
+        Vocabulary("renggicing", "Lebah"),
+        Vocabulary("perkis", "Semut"),
+        Vocabulary("balang", "Belalang"),
+        Vocabulary("rembur", "Capung"),
+        Vocabulary("kirik", "Jangkrik"),
+        Vocabulary("laba-laba", "Laba-laba"),
+        Vocabulary("kalajengking", "Kalajengking"),
+        Vocabulary("buaya", "Buaya"),
+        Vocabulary("kelang", "Kadal"),
+        Vocabulary("cicak", "Cicak"),
+        Vocabulary("kura-kura", "Kura-kura"),
+        Vocabulary("ikan", "Ikan"),
+        Vocabulary("udang", "Udang"),
+        Vocabulary("kepiting", "Kepiting"),
+        Vocabulary("gurita", "Gurita"),
+        Vocabulary("hiu", "Hiu"),
+        Vocabulary("paus", "Paus"),
+        Vocabulary("Lumba-lumba", "Lumba-lumba"),
+        Vocabulary("Baning", "Penyu"),
+        Vocabulary("cacing", "Cacing"),
+        Vocabulary("kutu", "Kutu"),
+        Vocabulary("olong", "ulat"),
+        Vocabulary("imbo", "Mawas"),
+        Vocabulary("mabas", "Mawas")
+    )
+
+    val jumlahData: Int
+        get() = data.size
+
+}

@@ -1,0 +1,31 @@
+GO PAKPAK LEARN - FITUR KUIS
+
+Perubahan:
+1. Kuis Pilihan Ganda: 10 soal acak per sesi, 4 pilihan, pemeriksaan jawaban dan nilai.
+2. Latihan Pemahaman: 10 soal latihan dari pasangan kalimat Pakpak-Indonesia yang telah ada pada 25 percakapan.
+3. Hasil dan Nilai: jumlah percobaan, nilai terakhir, jawaban benar terakhir, nilai terbaik, dan riwayat 5 nilai terakhir.
+4. Nilai disimpan secara lokal menggunakan SharedPreferences Android.
+
+Berkas baru:
+- app/src/main/java/com/gopakpak/learn/QuizActivity.kt
+- app/src/main/java/com/gopakpak/learn/QuizData.kt
+
+Berkas yang disesuaikan:
+- app/src/main/AndroidManifest.xml
+- app/src/main/java/com/gopakpak/learn/SubmenuDetailActivity.kt
+
+Catatan:
+- Bank soal dibuat dari 121 pasangan teks unik yang diekstrak dari baris percakapan yang sudah ada di proyek.
+- Kosakata di PakpakVocabulary.kt yang masih berstatus PERLU_VERIFIKASI tidak digunakan sebagai kunci jawaban.
+- Struktur 5 menu utama dan isi percakapan tidak diubah.
+- Seluruh label antarmuka baru diproses melalui TextFormat.titleCase.
+
+Cara uji:
+1. Buka menu Kuis.
+2. Pilih Kuis Pilihan Ganda dan selesaikan 10 soal.
+3. Ulangi dengan Latihan Pemahaman.
+4. Buka Hasil dan Nilai untuk melihat statistik dan riwayat.
+5. Tutup dan buka kembali halaman Hasil dan Nilai untuk memastikan data tetap tersimpan.
+
+Build APK dari direktori utama proyek:
+"$HOME/gradle/gradle-8.9/bin/gradle" assembleDebug --no-daemon --console=plain

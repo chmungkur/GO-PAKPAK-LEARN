@@ -1,0 +1,659 @@
+{
+  "umpama": [
+    {
+      "id": "umpama-004",
+      "pakpak": "Ulang Bage Urupen Sitangis",
+      "arti_indonesia": "Jangan hanya menyuruh orang lain bekerja bersama, tetapi diri sendiri tidak ikut membantu."
+    },
+    {
+      "id": "umpama-005",
+      "pakpak": "Mula Enggo Meridi Taptap Mo",
+      "arti_indonesia": "Jika sudah memulai suatu pekerjaan, selesaikanlah sampai tuntas."
+    },
+    {
+      "id": "umpama-006",
+      "pakpak": "Antan Sulangat Merio",
+      "arti_indonesia": "Kenali kemampuan diri dan ukur kemampuan sebelum mengambil pekerjaan atau keputusan."
+    },
+    {
+      "id": "umpama-007",
+      "pakpak": "Tarik-tarik Mengeraok Menjemput Poda",
+      "arti_indonesia": "Jangan serakah mengejar terlalu banyak keuntungan hingga akhirnya kehilangan semuanya."
+    },
+    {
+      "id": "umpama-008",
+      "pakpak": "Mengite Babah Golok I Teruhna Ranjo",
+      "arti_indonesia": "Perbuatan yang sangat salah dapat menempatkan seseorang dalam keadaan sulit untuk dibela."
+    },
+    {
+      "id": "umpama-009",
+      "pakpak": "Ipalkoh Sangkalen Mengena Penggel",
+      "arti_indonesia": "Dengarkan dan perhatikan nasihat baik dari orang yang lebih berpengalaman."
+    },
+    {
+      "id": "umpama-010",
+      "pakpak": "Bage Peman Tengger",
+      "arti_indonesia": "Menggambarkan keadaan atau keputusan yang tidak memiliki kepastian."
+    },
+    {
+      "id": "umpama-011",
+      "pakpak": "Termela-melaken Cining i Abe",
+      "arti_indonesia": "Jangan malu mengakui keadaan diri dan perbuatan yang sebenarnya."
+    },
+    {
+      "id": "umpama-012",
+      "pakpak": "Menenceng Bage Basi",
+      "arti_indonesia": "Jangan memaksakan kehendak kepada orang lain."
+    },
+    {
+      "id": "umpama-013",
+      "pakpak": "Dua Kali Mangan Mak Dua Kali Merborih",
+      "arti_indonesia": "Setiap pekerjaan yang dimulai harus dipertanggungjawabkan dan diselesaikan sendiri."
+    },
+    {
+      "id": "umpama-014",
+      "pakpak": "Bagi Menaka Buluh Sikedekna I Tingkah",
+      "arti_indonesia": "Orang yang lebih kuat atau berkedudukan tinggi harus berlaku adil kepada pihak yang lebih lemah."
+    },
+    {
+      "id": "umpama-015",
+      "pakpak": "Bagi Ketuk Tandang",
+      "arti_indonesia": "Jangan hanya pandai menasihati orang lain tanpa menjalankan nasihat sendiri."
+    },
+    {
+      "id": "umpama-016",
+      "pakpak": "Bage Tongkoh Iarngo",
+      "arti_indonesia": "Menggambarkan seseorang yang kurang dihargai meskipun telah banyak berjasa."
+    },
+    {
+      "id": "umpama-017",
+      "pakpak": "Ulang Bege Takur-takur",
+      "arti_indonesia": "Jangan malas membantu orang lain atau hanya mementingkan diri sendiri."
+    },
+    {
+      "id": "umpama-018",
+      "pakpak": "Bage Kiroroh Bulung Lateng",
+      "arti_indonesia": "Pikirkan akibat sebelum bertindak agar tidak mengalami kesulitan karena kecerobohan."
+    },
+    {
+      "id": "umpama-019",
+      "pakpak": "Bage Nderu Persege",
+      "arti_indonesia": "Jangan berpura-pura ringan tangan membantu orang lain padahal sebenarnya enggan menolong."
+    },
+    {
+      "id": "umpama-020",
+      "pakpak": "Ulang Bage Mencekep Reba-reba",
+      "arti_indonesia": "Jangan bekerja tanpa kesungguhan."
+    },
+    {
+      "id": "umpama-021",
+      "pakpak": "Ulang Bage Biahat Merdokar",
+      "arti_indonesia": "Jangan bersikap pemarah dan kejam."
+    },
+    {
+      "id": "umpama-022",
+      "pakpak": "Ulang Bage Berrek Kelegon",
+      "arti_indonesia": "Jangan selalu bergantung kepada bantuan orang lain."
+    },
+    {
+      "id": "umpama-023",
+      "pakpak": "Ulang Bage Perdalanen Biang Tonggal",
+      "arti_indonesia": "Nasihat bagi pemuda agar tidak menyimpang dari tujuan perjalanan."
+    },
+    {
+      "id": "umpama-024",
+      "pakpak": "Ulang Bage Rengkaber",
+      "arti_indonesia": "Sindiran bagi orang yang hanya aktif pada malam hari dan tidak produktif pada siang hari."
+    },
+    {
+      "id": "umpama-025",
+      "pakpak": "Ulang Mendurung I Lae Meletuk",
+      "arti_indonesia": "Jangan memperburuk keadaan yang sudah sulit."
+    },
+    {
+      "id": "umpama-026",
+      "pakpak": "Bage Torang Perotor-otor",
+      "arti_indonesia": "Menggambarkan kesetiaan dan kebersamaan suami istri."
+    },
+    {
+      "id": "umpama-027",
+      "pakpak": "Ulang Bage Olong Nangka",
+      "arti_indonesia": "Jangan selalu berpindah-pindah dan tidak betah menetap."
+    },
+    {
+      "id": "umpama-028",
+      "pakpak": "Bage Batang-batang Petindih Tan Dates Si Teridahnya",
+      "arti_indonesia": "Sindiran bagi orang yang suka menonjolkan diri dan mengambil hak orang lain."
+    },
+    {
+      "id": "umpama-029",
+      "pakpak": "I Kerut Menci Ekur Kocing",
+      "arti_indonesia": "Kedudukan tinggi tidak selalu kekal. Orang yang kecil atau berkedudukan rendah pun dapat menggantikan orang yang besar."
+    },
+    {
+      "id": "umpama-030",
+      "pakpak": "Naruh Oda Merneneh Tapi Pekastuk",
+      "arti_indonesia": "Dalam kehidupan, setiap orang dapat mengalami pertengkaran atau perselisihan pendapat."
+    },
+    {
+      "id": "umpama-031",
+      "pakpak": "Mbue Kunu Ukum Benben, Sadape Tapi Renggicing",
+      "arti_indonesia": "Orang yang berniat membantu menyelesaikan perselisihan terkadang justru menjadi sasaran kemarahan pihak yang bertikai."
+    },
+    {
+      "id": "umpama-032",
+      "pakpak": "Bagi Menangkih Keppeng",
+      "arti_indonesia": "Tetap berusaha meskipun memiliki keterbatasan dan tidak mudah menyerah."
+    },
+    {
+      "id": "umpama-033",
+      "pakpak": "Bage Golingen Tabu",
+      "arti_indonesia": "Orang yang tidak mempunyai pendirian sehingga mudah dipengaruhi atau diperdaya."
+    },
+    {
+      "id": "umpama-034",
+      "pakpak": "Lbbe Ideger Asa Ndabuh",
+      "arti_indonesia": "Sindiran bagi orang yang sulit mengerti, berpura-pura tidak tahu, atau sangat kikir."
+    },
+    {
+      "id": "umpama-035",
+      "pakpak": "Bage Kayu Maledang",
+      "arti_indonesia": "Perumpamaan untuk seorang gadis yang cantik, tinggi semampai, dan anggun."
+    },
+    {
+      "id": "umpama-036",
+      "pakpak": "Ulang Bage Menolong Biang Terkapit",
+      "arti_indonesia": "Jangan sampai niat menolong orang yang berselisih justru membuat kita menjadi sasaran kemarahan."
+    },
+    {
+      "id": "umpama-037",
+      "pakpak": "Mulak Nola Kambing I Boang Nai",
+      "arti_indonesia": "Pemberian dan rezeki hendaknya diterima dengan rasa syukur."
+    },
+    {
+      "id": "umpama-038",
+      "pakpak": "Mbue Kunu Ukum Benben, Sadape Tapi Renggicing",
+      "arti_indonesia": "Kemampuan seseorang tidak hanya dinilai dari jumlah, tetapi juga dari kecakapan dan manfaatnya."
+    },
+    {
+      "id": "umpama-039",
+      "pakpak": "Banban Kacimara Mo Nina Banban Kacimeru Merbuah Dahan Parira, Maseh Ate Tuhan Ndaoh Karina Mara Ndaoh Karina Begu",
+      "arti_indonesia": "Doa agar segala pekerjaan berjalan lancar dan dijauhkan dari gangguan serta hal buruk."
+    },
+    {
+      "id": "umpama-040",
+      "pakpak": "Kabang Mo Nina Renggisa Senggep I Nggala Page, Mangan Ngo Kami Mbisa Pemales Nami Oda Kade",
+      "arti_indonesia": "Ungkapan kerendahan hati pihak penerima makanan dalam upacara perkawinan."
+    },
+    {
+      "id": "umpama-041",
+      "pakpak": "Asa Mpihir Mo Tendi Ndene Mi Juma Dekket Mi Rumah, Ndaoh Karina Hali Ndaoh Karina Habat",
+      "arti_indonesia": "Doa agar keluarga selalu kuat, sehat, dan dijauhkan dari segala gangguan."
+    },
+    {
+      "id": "umpama-042",
+      "pakpak": "Nakan Sibuka-bukaen Dekket Merembahken Roroh Merorohken Peddasna",
+      "arti_indonesia": "Harapan agar keluarga memperoleh kesehatan, keberuntungan, dan rezeki yang baik."
+    },
+    {
+      "id": "umpama-043",
+      "pakpak": "Kade Mo Lem-lem Pagemu Pucuk Bincoli Kabir-kabiren, Kade Mo Kelleng Atemu Anak Daholi Janah Maholi Mahan Abingen",
+      "arti_indonesia": "Ungkapan doa dan harapan bagi pasangan yang menginginkan keturunan."
+    },
+    {
+      "id": "umpama-044",
+      "pakpak": "Tubuhen Lak-lak Moke Tubuhen Cengkeru Saludang Inti Angkipangkipen, Tubuhen Anak Mo Kene Tubuhen Berru Janah Ulang Sakit-sakiten",
+      "arti_indonesia": "Doa agar pasangan memperoleh keturunan laki-laki dan perempuan yang sehat."
+    },
+    {
+      "id": "umpama-045",
+      "pakpak": "Sada itembak dua kena",
+      "arti_indonesia": "Satu usaha dapat menghasilkan dua manfaat atau hasil yang berlipat."
+    },
+    {
+      "id": "umpama-046",
+      "pakpak": "Bage merkebbek berngin",
+      "arti_indonesia": "Jangan bertindak ceroboh atau nekat tanpa mempertimbangkan hasilnya."
+    },
+    {
+      "id": "umpama-047",
+      "pakpak": "Bage kenengen si cike-cike",
+      "arti_indonesia": "Jangan melakukan sesuatu tanpa perencanaan dan pertimbangan yang matang."
+    },
+    {
+      "id": "umpama-048",
+      "pakpak": "Simengkaisken api i gurung nai",
+      "arti_indonesia": "Belajarlah mandiri dan berusaha menyelesaikan masalah sendiri sebelum meminta bantuan."
+    },
+    {
+      "id": "umpama-049",
+      "pakpak": "I runtun i sampetken",
+      "arti_indonesia": "Jangan tidak peduli kepada orang lain yang sedang mengalami kesusahan."
+    },
+    {
+      "id": "umpama-050",
+      "pakpak": "Joloen ni tengen asa ni tingkahken",
+      "arti_indonesia": "Pikirkan terlebih dahulu akibat suatu tindakan sebelum melakukannya."
+    },
+    {
+      "id": "umpama-051",
+      "pakpak": "Mella memere tangan kamuhen, ulang ibettoh tangan kambirang",
+      "arti_indonesia": "Berbuat baiklah dengan tulus tanpa perlu memamerkan bantuan kepada orang lain."
+    },
+    {
+      "id": "umpama-052",
+      "pakpak": "Bage cina bugun",
+      "arti_indonesia": "Jangan meremehkan orang bertubuh kecil karena bisa memiliki kecakapan dan kecerdikan."
+    },
+    {
+      "id": "umpama-053",
+      "pakpak": "Ndaoh nola tobis i benana nai",
+      "arti_indonesia": "Perilaku orang tua dan lingkungan dapat memengaruhi perilaku anak."
+    },
+    {
+      "id": "umpama-054",
+      "pakpak": "Bage buah page munduk",
+      "arti_indonesia": "Semakin bertambah usia, semakin matang pula pemikiran dan sikap seseorang."
+    },
+    {
+      "id": "umpama-055",
+      "pakpak": "Ulang bage kayu keburun",
+      "arti_indonesia": "Utamakan kebersamaan, kerukunan, dan kerja sama dalam keluarga."
+    },
+    {
+      "id": "umpama-056",
+      "pakpak": "Ulang bage sanggar i uruk-uruk",
+      "arti_indonesia": "Jangan mudah berubah pendirian atau keputusan."
+    },
+    {
+      "id": "pakpak-057",
+      "pakpak": "Ulang bage anak kerabang",
+      "arti_indonesia": "Jangan seperti anak penyu."
+    },
+    {
+      "id": "pakpak-058",
+      "pakpak": "Bage wangkah tonggal mela mengembek",
+      "arti_indonesia": "Seperti babi hutan malu mengembek."
+    },
+    {
+      "id": "pakpak-059",
+      "pakpak": "Bage buk-buk ringarung",
+      "arti_indonesia": "Seperti bulu kambing hutan."
+    },
+    {
+      "id": "pakpak-060",
+      "pakpak": "Bage sukat i rubeen",
+      "arti_indonesia": "Seperti talas yang tumbuh di pinggir jurang."
+    },
+    {
+      "id": "pakpak-061",
+      "pakpak": "Bage binubuh bunga",
+      "arti_indonesia": "Seperti pertumbuhan bunga."
+    },
+    {
+      "id": "pakpak-062",
+      "pakpak": "Bage bahing mbah-mbahen tanoh",
+      "arti_indonesia": "Seperti jahe yang membawa tanah ketika dicabut."
+    },
+    {
+      "id": "pakpak-063",
+      "pakpak": "I tabah galuh merderrep oncim",
+      "arti_indonesia": "Ditebang pisang, terasa juga pisang hutan."
+    },
+    {
+      "id": "pakpak-064",
+      "pakpak": "Ulang telpus bulung",
+      "arti_indonesia": "Jangan tembus daun."
+    },
+    {
+      "id": "pakpak-065",
+      "pakpak": "Ulang bage ngkasah-ngkasah bulung nterrep",
+      "arti_indonesia": "Jangan seperti daun terrep yang jatuh berbunyi keras."
+    },
+    {
+      "id": "pakpak-066",
+      "pakpak": "Ulang bage perbuah ringadar",
+      "arti_indonesia": "Jangan seperti buah ringadar."
+    },
+    {
+      "id": "pakpak-067",
+      "pakpak": "Bage bulung gomet",
+      "arti_indonesia": "Seperti daun gomet."
+    },
+    {
+      "id": "pakpak-068",
+      "pakpak": "Bage rambu nangka",
+      "arti_indonesia": "Seperti rambu nangka."
+    },
+    {
+      "id": "pakpak-069",
+      "pakpak": "Ulang bage perbunga buluh",
+      "arti_indonesia": "Jangan seperti bunga bambu."
+    },
+    {
+      "id": "pakpak-070",
+      "pakpak": "Bage penektek lae pola",
+      "arti_indonesia": "Seperti tetesan air nira."
+    },
+    {
+      "id": "pakpak-071",
+      "pakpak": "Ulang bage perbuah sampula",
+      "arti_indonesia": "Jangan seperti buah senggani."
+    },
+    {
+      "id": "pakpak-072",
+      "pakpak": "Bage ate rejeki bage tennah sodip",
+      "arti_indonesia": "Seperti hati rezeki, seperti pesan permohonan doa."
+    },
+    {
+      "id": "pakpak-073",
+      "pakpak": "Pagit mo daroh ndene kalian",
+      "arti_indonesia": "Pahitlah darah kalian."
+    },
+    {
+      "id": "pakpak-074",
+      "pakpak": "Ulang ipurun ceput",
+      "arti_indonesia": "Jangan dilipat tangan."
+    },
+    {
+      "id": "pakpak-075",
+      "pakpak": "I terruh tangan mengido",
+      "arti_indonesia": "Tangan meminta di bawah."
+    },
+    {
+      "id": "pakpak-076",
+      "pakpak": "Tangan memenggel bara memersan",
+      "arti_indonesia": "Tangan memotong, bahu memikul."
+    },
+    {
+      "id": "pakpak-077",
+      "pakpak": "Kubettoh kin nggatel gurungmu",
+      "arti_indonesia": "Aku tak tahu punggungmu gatal."
+    },
+    {
+      "id": "pakpak-078",
+      "pakpak": "Ulang bage perdabuh pola terisang",
+      "arti_indonesia": "Jangan seperti tetesan nira pada dagu."
+    },
+    {
+      "id": "pakpak-079",
+      "pakpak": "Tubuhen matawari mo kene",
+      "arti_indonesia": "Mudah-mudahan matahari terbit untuk keluarga ini."
+    },
+    {
+      "id": "pakpak-080",
+      "pakpak": "Bage laklak galuh",
+      "arti_indonesia": "Jadilah seperti pelepah pisang."
+    },
+    {
+      "id": "pakpak-081",
+      "pakpak": "Tongkoh lelen mi terruh, tunas lelen mi dates",
+      "arti_indonesia": "Tunggul akan ke bawah, tunas akan ke atas."
+    },
+    {
+      "id": "pakpak-082",
+      "pakpak": "Ulang bage koning iembah-embah tanoh",
+      "arti_indonesia": "Jangan seperti kunyit yang selalu membawa tanahnya."
+    },
+    {
+      "id": "pakpak-083",
+      "pakpak": "Bage batang-batang petindih, kan dates siteridahna",
+      "arti_indonesia": "Seperti batang-batang pohon tertindih, bagian atas yang paling terlihat."
+    },
+    {
+      "id": "pakpak-084",
+      "pakpak": "Ulang bage pernasib kecur",
+      "arti_indonesia": "Jangan seperti nasib kencur."
+    },
+    {
+      "id": "pakpak-085",
+      "pakpak": "Ulang tunande i kayu buruk",
+      "arti_indonesia": "Jangan bersandar di kayu rapuh."
+    },
+    {
+      "id": "pakpak-086",
+      "pakpak": "Tendo lot pemaen, lojang lot ayaken",
+      "arti_indonesia": "Berhenti ada yang ditunggu, berlari ada yang dikejar."
+    },
+    {
+      "id": "pakpak-087",
+      "pakpak": "Itabah, itongketti",
+      "arti_indonesia": "Ditebang tetapi diberi penyangga."
+    },
+    {
+      "id": "pakpak-088",
+      "pakpak": "Ulang i pangan samur",
+      "arti_indonesia": "Jangan dimakan samur."
+    },
+    {
+      "id": "pakpak-089",
+      "pakpak": "Bakune pe pemoniken si macik tong teranggoh",
+      "arti_indonesia": "Bagaimanapun menyembunyikan sesuatu yang busuk, akhirnya tercium juga."
+    },
+    {
+      "id": "pakpak-090",
+      "pakpak": "Mertampuk bulung merbena sangkalen",
+      "arti_indonesia": "Bertangkai daun, berbatang talenan."
+    },
+    {
+      "id": "pakpak-091",
+      "pakpak": "Mbelgah-mbelgah cemun",
+      "arti_indonesia": "Besar-besar seperti mentimun; ungkapan harapan agar anak tumbuh besar dan sehat."
+    },
+    {
+      "id": "pakpak-092",
+      "pakpak": "Bage mengambul buah mbara",
+      "arti_indonesia": "Seperti mencicipi buah berwarna merah."
+    },
+    {
+      "id": "pakpak-093",
+      "pakpak": "Tunande i kayu temmes",
+      "arti_indonesia": "Bersandar pada kayu yang kokoh."
+    },
+    {
+      "id": "pakpak-094",
+      "pakpak": "Nggeddang ipantik, nggeddang persanen",
+      "arti_indonesia": "Panjang dipotong, panjang dipikul."
+    },
+    {
+      "id": "pakpak-097",
+      "pakpak": "Kubettoh kin nggatel gurungmu",
+      "arti_indonesia": "Aku tidak tahu punggungmu gatal."
+    },
+    {
+      "id": "pakpak-098",
+      "pakpak": "Bage sukat i rubeen",
+      "arti_indonesia": "Seperti sukat di tempat penyimpanan."
+    },
+    {
+      "id": "pakpak-099",
+      "pakpak": "Bage binubuh bunga",
+      "arti_indonesia": "Seperti ditaburi bunga."
+    },
+    {
+      "id": "pakpak-100",
+      "pakpak": "Bage bahing mbah-mbahen tanoh",
+      "arti_indonesia": "Seperti bawang yang membawa tanah."
+    },
+    {
+      "id": "pakpak-102",
+      "pakpak": "Bage penektek lae pola",
+      "arti_indonesia": "Seperti tetesan air pola."
+    },
+    {
+      "id": "pakpak-103",
+      "pakpak": "Ulang bage perbuah sampula",
+      "arti_indonesia": "Jangan seperti buah sampula."
+    },
+    {
+      "id": "pakpak-104",
+      "pakpak": "Ulang bage kayu keburun",
+      "arti_indonesia": "Jangan seperti kayu keburun."
+    },
+    {
+      "id": "pakpak-105",
+      "pakpak": "Ulang bage sanggar i uruk-uruk",
+      "arti_indonesia": "Jangan seperti sanggar di bukit-bukit."
+    },
+    {
+      "id": "pakpak-106",
+      "pakpak": "Ulang bage perlangi tekkuk",
+      "arti_indonesia": "Jangan seperti perlangi yang bengkok."
+    },
+    {
+      "id": "pakpak-107",
+      "pakpak": "Ulang bage anak kerabang",
+      "arti_indonesia": "Jangan seperti anak kerabang."
+    },
+    {
+      "id": "pakpak-108",
+      "pakpak": "Bage wangkah tonggal mela mengembek",
+      "arti_indonesia": "Seperti wangkah tunggal yang mengembik."
+    },
+    {
+      "id": "umpama-109",
+      "pakpak": "Bage menangkih Keppeng",
+      "arti_indonesia": "Pantang menyerah dan terus berusaha walaupun kemampuan terbatas."
+    },
+    {
+      "id": "umpama-110",
+      "pakpak": "Ulang bage Takur-takur",
+      "arti_indonesia": "Jangan hanya memikirkan kepentingan diri sendiri dan enggan membantu orang lain."
+    },
+    {
+      "id": "umpama-111",
+      "pakpak": "Gajah merubat Pelanduk Terkapit",
+      "arti_indonesia": "Ketika orang yang berkuasa bertikai, orang kecil dapat ikut menjadi korban."
+    },
+    {
+      "id": "umpama-112",
+      "pakpak": "Ulang bage Biahat merdokar",
+      "arti_indonesia": "Jangan bertindak kejam, pemarah, atau kasar terhadap orang lain."
+    },
+    {
+      "id": "umpama-113",
+      "pakpak": "Ulang bage Berrek kelegoen",
+      "arti_indonesia": "Jangan terus bergantung kepada orang lain; berusahalah mandiri."
+    },
+    {
+      "id": "umpama-114",
+      "pakpak": "Bage binubuh bunga",
+      "arti_indonesia": "Menggambarkan seseorang yang disayangi karena perilakunya baik dan sopan."
+    },
+    {
+      "id": "umpama-115",
+      "pakpak": "Ari-arien bage mangan i opih",
+      "arti_indonesia": "Jangan hanya ingin menikmati hasil tanpa berusaha sendiri."
+    },
+    {
+      "id": "umpama-116",
+      "pakpak": "Tongkoh leleen mi terruh, tunas leleen mi dates",
+      "arti_indonesia": "Generasi tua akan berlalu dan generasi muda harus tumbuh serta meneruskan tanggung jawab."
+    },
+    {
+      "id": "umpama-117",
+      "pakpak": "Oda ndaoḥ tobis i benna na nai",
+      "arti_indonesia": "Anak biasanya meneladani orang tuanya; orang tua perlu menjadi teladan yang baik."
+    },
+    {
+      "id": "umpama-118",
+      "pakpak": "Bage penetek lae Pola",
+      "arti_indonesia": "Usaha sedikit demi sedikit dengan tekun dapat menghasilkan sesuatu yang besar."
+    },
+    {
+      "id": "umpama-119",
+      "pakpak": "Ndates Penangkihen, Ndates Ma Mula Ndabuh",
+      "arti_indonesia": "Semakin tinggi kedudukan, semakin besar tanggung jawab, tantangan, dan risiko."
+    },
+    {
+      "id": "umpama-120",
+      "pakpak": "Ari-Arian Bagi Mangan I Opih",
+      "arti_indonesia": "Jangan hanya mengharapkan bantuan orang lain tanpa berusaha mandiri."
+    },
+    {
+      "id": "umpama-121",
+      "pakpak": "Bagi Golingen Tabu",
+      "arti_indonesia": "Orang yang tidak memiliki pendirian mudah dipengaruhi."
+    },
+    {
+      "id": "umpama-122",
+      "pakpak": "Bage Menaka Buluh Sikedekna I Tingkah",
+      "arti_indonesia": "Bersikap adil, terutama kepada orang yang lebih lemah."
+    },
+    {
+      "id": "umpama-123",
+      "pakpak": "Ulang Bage Urupen Sitangis",
+      "arti_indonesia": "Jangan hanya memerintah orang lain bekerja, tetapi diri sendiri tidak ikut membantu."
+    },
+    {
+      "id": "umpama-124",
+      "pakpak": "Mula Enggo Meridi Taptap Mo",
+      "arti_indonesia": "Jika memulai pekerjaan, selesaikan sampai tuntas."
+    },
+    {
+      "id": "umpama-125",
+      "pakpak": "Antan Sulangat Merio",
+      "arti_indonesia": "Ukur tindakan dan keputusan berdasarkan kemampuan diri."
+    },
+    {
+      "id": "umpama-126",
+      "pakpak": "Tarik-tarik Mengeraok Menjemput Poda",
+      "arti_indonesia": "Keserakahan mengharapkan banyak keuntungan dapat berakhir tidak memperoleh apa-apa."
+    },
+    {
+      "id": "umpama-127",
+      "pakpak": "Mengite Babah Golok I Teruhna Ranjo",
+      "arti_indonesia": "Kesalahan besar dapat membuat seseorang sulit dimaafkan atau dibela."
+    },
+    {
+      "id": "umpama-128",
+      "pakpak": "Ipalkoh Sangkalen Mengena Penggel",
+      "arti_indonesia": "Dengarkan dan tanggap terhadap nasihat orang berpengalaman."
+    },
+    {
+      "id": "umpama-129",
+      "pakpak": "Lbbe Ideger Asa Ndabuh",
+      "arti_indonesia": "Ada orang yang baru memahami setelah dijelaskan berulang kali."
+    },
+    {
+      "id": "umpama-130",
+      "pakpak": "Bage Peman Tengger",
+      "arti_indonesia": "Menggambarkan keputusan atau keadaan yang tidak memiliki kepastian."
+    },
+    {
+      "id": "umpama-131",
+      "pakpak": "Termela-melaken Cining i Abe",
+      "arti_indonesia": "Bersikap jujur dan terus terang tentang diri sendiri."
+    },
+    {
+      "id": "umpama-132",
+      "pakpak": "Dua Kali Mangan Mak Dua Kali Merborih",
+      "arti_indonesia": "Siapa yang memulai pekerjaan harus bertanggung jawab menyelesaikannya."
+    },
+    {
+      "id": "umpama-133",
+      "pakpak": "Bagi Ketuk Tandang",
+      "arti_indonesia": "Banyak bicara, tetapi sedikit melakukan tindakan."
+    },
+    {
+      "id": "umpama-134",
+      "pakpak": "Bage Tongkoh I Arngo",
+      "arti_indonesia": "Orang berjasa terkadang tidak mendapat penghargaan yang layak."
+    },
+    {
+      "id": "umpama-135",
+      "pakpak": "Bagi Menangkih Keppeng",
+      "arti_indonesia": "Tetap berusaha walaupun kemampuan terbatas."
+    },
+    {
+      "id": "umpama-136",
+      "pakpak": "Ulang Bege Takur-takur",
+      "arti_indonesia": "Jangan egois dan enggan membantu orang lain."
+    },
+    {
+      "id": "umpama-137",
+      "pakpak": "Bage Kiroroh Bulung Lateng",
+      "arti_indonesia": "Pikirkan tindakan sebelum melakukannya agar tidak menanggung akibat buruk."
+    }
+  ]
+}

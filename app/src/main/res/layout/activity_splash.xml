@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/bg_splash">
+
+    <View
+        android:layout_width="280dp"
+        android:layout_height="280dp"
+        android:layout_gravity="center"
+        android:alpha="0.10"
+        android:background="@drawable/bg_splash_orbit" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:padding="24dp">
+
+        <ImageView
+            android:id="@+id/splashLogo"
+            android:layout_width="@dimen/gpl_splash_logo_size"
+            android:layout_height="@dimen/gpl_splash_logo_size"
+            android:contentDescription="Logo GO PAKPAK LEARN dengan ilustrasi rumah adat, sosok budaya, dan buku terbuka"
+            android:src="@drawable/gpl_brand_art"
+            android:scaleType="fitCenter" />
+
+        <TextView
+            android:id="@+id/splashTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:gravity="center"
+            android:textAlignment="center"
+            android:letterSpacing="0.10"
+            android:text="GO PAKPAK LEARN"
+            android:textColor="#FFFFFF"
+            android:textSize="25sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/splashSubtitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:gravity="center"
+            android:text="Melestarikan Bahasa, Membangun Generasi."
+            android:textColor="#E8D29D"
+            android:textSize="14sp" />
+
+        <ProgressBar
+            android:id="@+id/splashProgress"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="92dp"
+            android:layout_height="4dp"
+            android:layout_marginTop="24dp"
+            android:indeterminate="true"
+            android:indeterminateTint="#CDA44C" />
+    </LinearLayout>
+</FrameLayout>

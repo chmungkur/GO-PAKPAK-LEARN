@@ -1,0 +1,975 @@
+{
+  "schemaVersion": 1,
+  "datasetId": "gpl_word_quest_world_4_pakpak_culture",
+  "world": {
+    "id": 4,
+    "key": "PAKPAK_CULTURE",
+    "name": "Budaya Pakpak",
+    "description": "Tradisi, adat, kesenian, kuliner, arsitektur, dan busana tradisional Pakpak."
+  },
+  "language": {
+    "prompt": "id",
+    "answer": "pakpak",
+    "note": "Kolom indonesia berisi petunjuk/pertanyaan berbahasa Indonesia; kolom pakpak berisi jawaban istilah budaya Pakpak."
+  },
+  "compatibility": {
+    "wordModel": {
+      "pakpak": "string",
+      "indonesia": "string"
+    },
+    "answerTokenization": "answerTokens berisi pemisahan jawaban berdasarkan spasi. Jawaban multi-kata memerlukan dukungan tile spasi atau penyusunan per kata pada engine.",
+    "integrationNote": "Dataset ini dapat dipetakan ke QuestWord(pakpak, indonesia). Engine Word Quest saat ini perlu disesuaikan untuk memuat asset JSON Dunia 4 dan mendukung jawaban multi-kata; jangan memfilter hanya satu token."
+  },
+  "editorialPolicy": {
+    "noInventedTerms": true,
+    "sourceAttributionPerEntry": true,
+    "localReviewRecommended": true,
+    "notes": [
+      "Istilah mengikuti ejaan sumber yang dirujuk kecuali jika editorialNote menyatakan variasi.",
+      "Sebagian istilah hanya disebut sebagai nama tahapan dalam sumber, tanpa uraian rinci; hal tersebut ditandai pada editorialNote.",
+      "Tradisi dapat memiliki variasi pelaksanaan menurut wilayah, marga, keluarga, agama, dan perkembangan zaman."
+    ]
+  },
+  "sources": [
+    {
+      "id": "S1",
+      "title": "Ensiklopedia Kebudayaan Kawasan Danau Toba",
+      "author_editor": "Tim penulis; editor Prof. Dr. Robert Sibarani",
+      "publisher": "Balai Pelestarian Nilai Budaya Aceh",
+      "year": 2021,
+      "url": "https://repositori.kemendikdasmen.go.id/26199/1/Ensiklopedi.pdf",
+      "scope": "Tradisi lisan dan daur hidup Pakpak: merodong-odong, mernangen, merbayo, mengrumbang, merkottas, merdohom, merlentik, mengkelembisi, serta istilah adat terkait."
+    },
+    {
+      "id": "S2",
+      "title": "Analisis Konteks Pengetahuan Tradisional dan Ekspresi Budaya Tradisional Berbasis Muatan Lokal di Sumatera Utara",
+      "author_editor": "Zulkifli Lubis, Lister Berutu, Agustrisno, Sri Alem br Sembiring, Noor Aida, Bendri Ritonga; editor Robert Sibarani",
+      "publisher": "Direktorat Kepercayaan terhadap Tuhan YME dan Tradisi, Direktorat Jenderal Kebudayaan, Kemendikbud",
+      "year": 2017,
+      "url": "https://repositori.kemendikdasmen.go.id/31572/1/ANALISIS%20KONTEKS%20PENGETAUAN%20TRADISIONAL%20DAN%20EKPRESI%20BUDAYA%20TRADISIONAL%20DI%20SUMUT.pdf",
+      "scope": "Upacara daur hidup, menanda tahun, makanan tradisional Pakpak, pelleng, ikan binennem, nditak, dan istilah makanan lainnya."
+    },
+    {
+      "id": "S3",
+      "title": "Situs dan Objek Arkeologi di Kabupaten Pakpak Bharat dan Kabupaten Dairi",
+      "author_editor": "Ery Soedewo, Ketut Wiradnyana, Defri Simatupang, Stanov Purnawibowo",
+      "publisher": "Balai Arkeologi Medan, Departemen Kebudayaan dan Pariwisata",
+      "year": 2009,
+      "url": "https://repositori.kemendikdasmen.go.id/8650/1/BPA%20nO.%2021-2009%20%20Pakpak-Dairi.pdf",
+      "scope": "Organisasi sosial tradisional Pakpak dan Sulang Silima."
+    },
+    {
+      "id": "S4",
+      "title": "Sitellu Tali Urang Julu Dalam Angka 2014",
+      "author_editor": "Badan Pusat Statistik Kabupaten Pakpak Bharat",
+      "publisher": "BPS Kabupaten Pakpak Bharat",
+      "year": 2014,
+      "url": "https://web-api.bps.go.id/download.php?f=76Wz8zpd97PcPXYDS0mEs2I0eWlwTWVGVUxsSUd1d1V5UUxhOXNlN25RaDBpT3M4WStNNHdLeC84VlRYK0tsNmZXQ29GRXpJMXdwZ0puQm90YncxbjdnNXFTVml5SlZvSkg5NUV6SnlLeXNSZHB3TjhhdTZaVDFVcUU4R3RldFVvNWtVYjNKUUlvV1d6bW5WV2gzSVAxU2RXam9sL0N1SjVMZ1pkTENLbzZUMWpPZFR6dmFvUTI0NTduK1FuVmRBUHdzL0ptOU56b0E1Z01FZkNJNG1XdWQ4YXYwRVFvcTVnVVBhMG9HNm8yOW1kdjR4OE9qdWk3bkpoOUpQL20ydkE2Y2YyR0k1SjFmbHVTMnpRcDQ2MDlyWERvcG03ZjhGdUxxbzVRPT0%3D",
+      "scope": "Lambang daerah yang menjelaskan lima suak, rumah adat sebagai tempat runggu, mejan, rabi munduk, melmellen, dan unsur simbolik lainnya."
+    },
+    {
+      "id": "S5",
+      "title": "Berkelana Bersama Banua",
+      "author_editor": "Wahidah Rahmadhani",
+      "publisher": "Badan Pengembangan dan Pembinaan Bahasa, Kementerian Pendidikan dan Kebudayaan",
+      "year": 2018,
+      "url": "https://badanbahasa.kemendikdasmen.go.id/resource/doc/files/Berkelana_Bersama_Banua-Wahidah-Final_0.pdf",
+      "scope": "Rumah tradisional Sopo Mbelin, binangun, bentuk atap, fungsi musyawarah, dan ornamen gerga Pakpak."
+    },
+    {
+      "id": "S6",
+      "title": "Tarian Pencak Silat dari Pakpak: Tatak Moccak",
+      "author_editor": "Muhammad Liyansyah",
+      "publisher": "Balai Pelestarian Nilai Budaya Aceh, Seri Informasi Budaya No. 79",
+      "year": 2020,
+      "url": "https://repositori.kemendikdasmen.go.id/24529/",
+      "scope": "Asal-usul, fungsi, dan pertunjukan Tatak Moccak."
+    },
+    {
+      "id": "S7",
+      "title": "Struktur Tatak Mamuro pada Masyarakat Pakpak di Kabupaten Pakpak Bharat",
+      "author_editor": "Morris Kembaren",
+      "publisher": "Universitas Negeri Medan, skripsi",
+      "year": 2016,
+      "url": "https://digilib.unimed.ac.id/id/eprint/4658/",
+      "scope": "Tatak Mamuro, gerak tari, iringan musik, dan konteks pertunjukan."
+    },
+    {
+      "id": "S8",
+      "title": "Nilai Estetika Tatak Moccak pada Masyarakat Pakpak Dairi",
+      "author_editor": "Ester Natalia Simanjuntak, Martozet, Sitti Rahmah",
+      "publisher": "Gesture: Jurnal Seni Tari, Universitas Negeri Medan",
+      "year": 2026,
+      "url": "https://jurnal.unimed.ac.id/2012/index.php/gesture/article/view/73279",
+      "scope": "Ragam gerak dan unsur pertunjukan Tatak Moccak."
+    },
+    {
+      "id": "S9",
+      "title": "Busana Tradisional Pakpak sebagai Identitas Budaya: Kajian Semiotik",
+      "author_editor": "Daniela Maretty Situmorang dkk.",
+      "publisher": "Jurnal Bastra, Universitas Halu Oleo",
+      "year": 2026,
+      "url": "https://garuda.kemdiktisaintek.go.id/documents/detail/6395439",
+      "scope": "Istilah busana tradisional Pakpak: merapi-api, bulang-bulang, oles, borgot, rante abak, saong, leppa-leppa, rempu riar, ucang, tongket."
+    }
+  ],
+  "entries": [
+    {
+      "id": "w4_001_sulang-silima",
+      "pakpak": "Sulang Silima",
+      "indonesia": "Lima kelompok kekerabatan utama dalam adat Pakpak yang juga berkaitan dengan pembagian bagian daging dalam pesta adat disebut?",
+      "category": "Struktur Sosial & Adat",
+      "answerTokens": [
+        "Sulang",
+        "Silima"
+      ]
+    },
+    {
+      "id": "w4_002_raja-ekuten",
+      "pakpak": "Raja Ekuten",
+      "indonesia": "Pemimpin tradisional yang mengepalai satu suak atau beberapa kelompok suku dalam struktur pemerintahan Pakpak disebut?",
+      "category": "Struktur Sosial & Adat",
+      "answerTokens": [
+        "Raja",
+        "Ekuten"
+      ]
+    },
+    {
+      "id": "w4_003_takal-aur",
+      "pakpak": "Takal Aur",
+      "indonesia": "Sebutan lain bagi pemimpin tradisional yang mengepalai satu suak atau beberapa suku Pakpak adalah?",
+      "category": "Struktur Sosial & Adat",
+      "answerTokens": [
+        "Takal",
+        "Aur"
+      ]
+    },
+    {
+      "id": "w4_004_pertaki",
+      "pakpak": "Pertaki",
+      "indonesia": "Pemimpin tradisional yang memimpin satu kuta atau kampung dalam organisasi sosial Pakpak disebut?",
+      "category": "Struktur Sosial & Adat",
+      "answerTokens": [
+        "Pertaki"
+      ]
+    },
+    {
+      "id": "w4_005_suak",
+      "pakpak": "Suak",
+      "indonesia": "Kesatuan wilayah adat Pakpak yang menjadi kelompok teritorial berdasarkan komunitas marga disebut?",
+      "category": "Struktur Sosial & Adat",
+      "answerTokens": [
+        "Suak"
+      ]
+    },
+    {
+      "id": "w4_006_kuta",
+      "pakpak": "Kuta",
+      "indonesia": "Istilah Pakpak untuk kampung atau komunitas permukiman yang dipimpin seorang pertaki adalah?",
+      "category": "Struktur Sosial & Adat",
+      "answerTokens": [
+        "Kuta"
+      ]
+    },
+    {
+      "id": "w4_007_runggu",
+      "pakpak": "Runggu",
+      "indonesia": "Musyawarah untuk membicarakan dan menetapkan keputusan bersama dalam komunitas atau adat Pakpak disebut?",
+      "category": "Struktur Sosial & Adat",
+      "answerTokens": [
+        "Runggu"
+      ]
+    },
+    {
+      "id": "w4_008_perisang-isang",
+      "pakpak": "Perisang-isang",
+      "indonesia": "Kelompok dalam pembagian Sulang Silima yang dikaitkan dengan bagian kepala atau dagu kerbau disebut?",
+      "category": "Struktur Sosial & Adat",
+      "answerTokens": [
+        "Perisang-isang"
+      ]
+    },
+    {
+      "id": "w4_009_parekur-ekur",
+      "pakpak": "Parekur-ekur",
+      "indonesia": "Kelompok dalam Sulang Silima yang dikaitkan dengan bagian ekor kerbau dan kelompok semarga paling bungsu disebut?",
+      "category": "Struktur Sosial & Adat",
+      "answerTokens": [
+        "Parekur-ekur"
+      ]
+    },
+    {
+      "id": "w4_010_partulan-tengah",
+      "pakpak": "Partulan Tengah",
+      "indonesia": "Kelompok anak tengah dalam satu leluhur yang dikaitkan dengan bagian paha kanan kerbau disebut?",
+      "category": "Struktur Sosial & Adat",
+      "answerTokens": [
+        "Partulan",
+        "Tengah"
+      ]
+    },
+    {
+      "id": "w4_011_perpunca-ndiadep",
+      "pakpak": "Perpunca Ndiadep",
+      "indonesia": "Sebutan kelompok keluarga pemberi gadis dalam rincian pembagian Sulang Silima pada sumber arkeologi 2009 adalah?",
+      "category": "Struktur Sosial & Adat",
+      "answerTokens": [
+        "Perpunca",
+        "Ndiadep"
+      ]
+    },
+    {
+      "id": "w4_012_peggu-berru",
+      "pakpak": "Peggu Berru",
+      "indonesia": "Kelompok penerima gadis dalam rincian pembagian Sulang Silima pada sumber arkeologi 2009 disebut?",
+      "category": "Struktur Sosial & Adat",
+      "answerTokens": [
+        "Peggu",
+        "Berru"
+      ]
+    },
+    {
+      "id": "w4_013_kerja-baik",
+      "pakpak": "Kerja Baik",
+      "indonesia": "Kategori upacara adat Pakpak yang berkaitan dengan suasana suka cita, misalnya perkawinan, disebut?",
+      "category": "Struktur Sosial & Adat",
+      "answerTokens": [
+        "Kerja",
+        "Baik"
+      ]
+    },
+    {
+      "id": "w4_014_kerja-njahat",
+      "pakpak": "Kerja Njahat",
+      "indonesia": "Kategori upacara adat Pakpak yang berkaitan dengan peristiwa duka cita disebut?",
+      "category": "Struktur Sosial & Adat",
+      "answerTokens": [
+        "Kerja",
+        "Njahat"
+      ]
+    },
+    {
+      "id": "w4_015_lambang-lima-suak",
+      "pakpak": "Lima Suak",
+      "indonesia": "Berapa kelompok wilayah adat yang digambarkan pada segi lima lambang Kabupaten Pakpak Bharat?",
+      "category": "Struktur Sosial & Adat",
+      "answerTokens": [
+        "Lima",
+        "Suak"
+      ]
+    },
+    {
+      "id": "w4_016_memere-nakan-pagit",
+      "pakpak": "Memere Nakan Pagit",
+      "indonesia": "Upacara Pakpak saat masa kehamilan dengan menyuguhkan makanan berasa agak pahit kepada ibu hamil disebut?",
+      "category": "Upacara & Tradisi",
+      "answerTokens": [
+        "Memere",
+        "Nakan",
+        "Pagit"
+      ]
+    },
+    {
+      "id": "w4_017_nakan-pagit",
+      "pakpak": "Nakan Pagit",
+      "indonesia": "Hidangan beras dengan ramuan dan bumbu berasa agak pahit yang disajikan dalam tradisi kehamilan Pakpak disebut?",
+      "category": "Upacara & Tradisi",
+      "answerTokens": [
+        "Nakan",
+        "Pagit"
+      ]
+    },
+    {
+      "id": "w4_018_mengkelembesi",
+      "pakpak": "Mengkelembesi",
+      "indonesia": "Tradisi pascakelahiran Pakpak yang melibatkan keluarga pihak kula-kula dan pemberian doa perlindungan bagi bayi disebut?",
+      "category": "Upacara & Tradisi",
+      "answerTokens": [
+        "Mengkelembesi"
+      ]
+    },
+    {
+      "id": "w4_019_memere-nakan-balbal",
+      "pakpak": "Memere Nakan Balbal",
+      "indonesia": "Salah satu istilah upacara daur hidup Pakpak yang dicatat untuk masa kelahiran disebut?",
+      "category": "Upacara & Tradisi",
+      "answerTokens": [
+        "Memere",
+        "Nakan",
+        "Balbal"
+      ]
+    },
+    {
+      "id": "w4_020_mesur-mesuri",
+      "pakpak": "Mesur-mesuri",
+      "indonesia": "Istilah upacara daur hidup Pakpak yang dicatat dalam konteks masa kelahiran adalah?",
+      "category": "Upacara & Tradisi",
+      "answerTokens": [
+        "Mesur-mesuri"
+      ]
+    },
+    {
+      "id": "w4_021_mengebatken",
+      "pakpak": "Mengebatken",
+      "indonesia": "Istilah upacara daur hidup Pakpak yang dicatat untuk masa bayi disebut?",
+      "category": "Upacara & Tradisi",
+      "answerTokens": [
+        "Mengebatken"
+      ]
+    },
+    {
+      "id": "w4_022_mertakil",
+      "pakpak": "Mertakil",
+      "indonesia": "Upacara sunat bagi laki-laki dalam salah satu tahapan daur hidup masyarakat Pakpak disebut?",
+      "category": "Upacara & Tradisi",
+      "answerTokens": [
+        "Mertakil"
+      ]
+    },
+    {
+      "id": "w4_023_meniktik",
+      "pakpak": "Meniktik",
+      "indonesia": "Istilah upacara daur hidup Pakpak yang berkaitan dengan proses mengikir gigi dicatat sebagai?",
+      "category": "Upacara & Tradisi",
+      "answerTokens": [
+        "Meniktik"
+      ]
+    },
+    {
+      "id": "w4_024_merbayo",
+      "pakpak": "Merbayo",
+      "indonesia": "Upacara adat Pakpak untuk meresmikan ikatan perkawinan menurut norma agama, hukum, dan sosial disebut?",
+      "category": "Upacara & Tradisi",
+      "answerTokens": [
+        "Merbayo"
+      ]
+    },
+    {
+      "id": "w4_025_sinima-nima",
+      "pakpak": "Sinima-nima",
+      "indonesia": "Istilah lain yang dicantumkan untuk upacara perkawinan Pakpak dalam sumber 2017 adalah?",
+      "category": "Upacara & Tradisi",
+      "answerTokens": [
+        "Sinima-nima"
+      ]
+    },
+    {
+      "id": "w4_026_mengrumbang",
+      "pakpak": "Mengrumbang",
+      "indonesia": "Upacara adat Pakpak ketika orang tua masih hidup untuk menyelesaikan pembayaran lemba atau utang adat kepada puang benna disebut?",
+      "category": "Upacara & Tradisi",
+      "answerTokens": [
+        "Mengrumbang"
+      ]
+    },
+    {
+      "id": "w4_027_mate-ncayur-ntua",
+      "pakpak": "Mate Ncayur Ntua",
+      "indonesia": "Upacara adat kematian Pakpak bagi orang tua yang telah menyelesaikan tanggungan keluarga dan memiliki keturunan disebut?",
+      "category": "Upacara & Tradisi",
+      "answerTokens": [
+        "Mate",
+        "Ncayur",
+        "Ntua"
+      ]
+    },
+    {
+      "id": "w4_028_menutung-tulan",
+      "pakpak": "Menutung Tulan",
+      "indonesia": "Upacara daur hidup Pakpak setelah kematian yang berkaitan dengan pembakaran tulang belulang disebut?",
+      "category": "Upacara & Tradisi",
+      "answerTokens": [
+        "Menutung",
+        "Tulan"
+      ]
+    },
+    {
+      "id": "w4_029_merkottas",
+      "pakpak": "Merkottas",
+      "indonesia": "Upacara keluarga Pakpak yang dilakukan sebelum memulai kegiatan penting atau berisiko, seperti membuka ladang, merantau, atau membangun rumah disebut?",
+      "category": "Upacara & Tradisi",
+      "answerTokens": [
+        "Merkottas"
+      ]
+    },
+    {
+      "id": "w4_030_meneppuh-babah",
+      "pakpak": "Meneppuh Babah",
+      "indonesia": "Upacara atau ungkapan syukur setelah suatu pekerjaan selesai, yang bermakna menyucikan mulut, disebut?",
+      "category": "Upacara & Tradisi",
+      "answerTokens": [
+        "Meneppuh",
+        "Babah"
+      ]
+    },
+    {
+      "id": "w4_031_menanda-tahun",
+      "pakpak": "Menanda Tahun",
+      "indonesia": "Upacara masyarakat Pakpak menjelang musim tanam untuk menandai dimulainya musim tanam disebut?",
+      "category": "Upacara & Tradisi",
+      "answerTokens": [
+        "Menanda",
+        "Tahun"
+      ]
+    },
+    {
+      "id": "w4_032_menoto",
+      "pakpak": "Menoto",
+      "indonesia": "Salah satu rangkaian upacara yang dicatat mengawali tahapan produksi ladang masyarakat Pakpak adalah?",
+      "category": "Upacara & Tradisi",
+      "answerTokens": [
+        "Menoto"
+      ]
+    },
+    {
+      "id": "w4_033_menanggak-nanggakken",
+      "pakpak": "Menanggak-nanggakken",
+      "indonesia": "Salah satu upacara dalam rangkaian tahapan produksi ladang masyarakat Pakpak yang disebut bersama merkottas dan menanda tahun adalah?",
+      "category": "Upacara & Tradisi",
+      "answerTokens": [
+        "Menanggak-nanggakken"
+      ]
+    },
+    {
+      "id": "w4_034_merdohom",
+      "pakpak": "Merdohom",
+      "indonesia": "Tahapan dalam upacara merbayo yang berupa acara makan bersama setelah kedua keluarga berkumpul disebut?",
+      "category": "Upacara & Tradisi",
+      "answerTokens": [
+        "Merdohom"
+      ]
+    },
+    {
+      "id": "w4_035_mengririt",
+      "pakpak": "Mengririt",
+      "indonesia": "Tahapan pendekatan atau peminangan dalam rangkaian perkawinan adat Pakpak disebut?",
+      "category": "Upacara & Tradisi",
+      "answerTokens": [
+        "Mengririt"
+      ]
+    },
+    {
+      "id": "w4_036_mersiberen-tanda-burju",
+      "pakpak": "Mersiberen Tanda Burju",
+      "indonesia": "Tahapan perkawinan Pakpak yang berarti tukar cincin disebut?",
+      "category": "Upacara & Tradisi",
+      "answerTokens": [
+        "Mersiberen",
+        "Tanda",
+        "Burju"
+      ]
+    },
+    {
+      "id": "w4_037_mengkata-utang",
+      "pakpak": "Mengkata Utang",
+      "indonesia": "Tahapan perkawinan Pakpak untuk membicarakan dan menentukan mas kawin disebut?",
+      "category": "Upacara & Tradisi",
+      "answerTokens": [
+        "Mengkata",
+        "Utang"
+      ]
+    },
+    {
+      "id": "w4_038_balik-ulbas",
+      "pakpak": "Balik Ulbas",
+      "indonesia": "Tahapan yang dicantumkan sebagai bagian dari rangkaian perkawinan adat Pakpak setelah merbayo disebut?",
+      "category": "Upacara & Tradisi",
+      "answerTokens": [
+        "Balik",
+        "Ulbas"
+      ]
+    },
+    {
+      "id": "w4_039_merlentik",
+      "pakpak": "Merlentik",
+      "indonesia": "Tradisi Pakpak untuk meratakan atau memotong ujung gigi atas dan bawah pada anak perempuan menjelang remaja disebut?",
+      "category": "Upacara & Tradisi",
+      "answerTokens": [
+        "Merlentik"
+      ]
+    },
+    {
+      "id": "w4_040_tatak-moccak",
+      "pakpak": "Tatak Moccak",
+      "indonesia": "Seni bela diri tradisional Pakpak yang berkembang menjadi tarian pencak silat dan sering ditampilkan untuk menyambut tamu disebut?",
+      "category": "Tarian & Kesenian",
+      "answerTokens": [
+        "Tatak",
+        "Moccak"
+      ]
+    },
+    {
+      "id": "w4_041_tatak-mamuro",
+      "pakpak": "Tatak Mamuro",
+      "indonesia": "Tarian Pakpak yang menggambarkan cara petani mengusir burung agar padi di ladang tidak dimakan disebut?",
+      "category": "Tarian & Kesenian",
+      "answerTokens": [
+        "Tatak",
+        "Mamuro"
+      ]
+    },
+    {
+      "id": "w4_042_taktak",
+      "pakpak": "Tatak",
+      "indonesia": "Istilah dalam masyarakat Pakpak untuk menyebut tarian tradisional adalah?",
+      "category": "Tarian & Kesenian",
+      "answerTokens": [
+        "Tatak"
+      ]
+    },
+    {
+      "id": "w4_043_kinarik-tinali",
+      "pakpak": "Kinarik Tinali",
+      "indonesia": "Salah satu ragam gerak Tatak Mamuro yang menggambarkan tindakan menarik tali disebut?",
+      "category": "Tarian & Kesenian",
+      "answerTokens": [
+        "Kinarik",
+        "Tinali"
+      ]
+    },
+    {
+      "id": "w4_044_ipencer-page-baru-itali",
+      "pakpak": "Ipencer Page Baru Itali",
+      "indonesia": "Ragam gerak Tatak Mamuro yang menggambarkan mendirikan dan mengikat padi disebut?",
+      "category": "Tarian & Kesenian",
+      "answerTokens": [
+        "Ipencer",
+        "Page",
+        "Baru",
+        "Itali"
+      ]
+    },
+    {
+      "id": "w4_045_merburu",
+      "pakpak": "Merburu",
+      "indonesia": "Ragam gerak dalam Tatak Mamuro yang menggambarkan kegiatan memburu disebut?",
+      "category": "Tarian & Kesenian",
+      "answerTokens": [
+        "Merburu"
+      ]
+    },
+    {
+      "id": "w4_046_kalondang",
+      "pakpak": "Kalondang",
+      "indonesia": "Salah satu alat musik tradisional Pakpak yang disebut sebagai pengiring Tatak Mamuro adalah?",
+      "category": "Tarian & Kesenian",
+      "answerTokens": [
+        "Kalondang"
+      ]
+    },
+    {
+      "id": "w4_047_gung",
+      "pakpak": "Gung",
+      "indonesia": "Alat musik pukul tradisional yang digunakan sebagai pengiring Tatak Mamuro disebut?",
+      "category": "Tarian & Kesenian",
+      "answerTokens": [
+        "Gung"
+      ]
+    },
+    {
+      "id": "w4_048_lobat",
+      "pakpak": "Lobat",
+      "indonesia": "Makanan khas suku Pakpak berbahan dasar beras/nasi lunak, santan, serta rempah seperti kunyit, lengkuas, jahe, serai, dan bawang, Selain bernilai adat adalah?",
+      "category": "Kuliner Tradisional",
+      "answerTokens": [
+        "Pelleng"
+      ]
+    },
+    {
+      "id": "w4_049_odong-odong",
+      "pakpak": "Odong-odong",
+      "indonesia": "Tradisi lisan Pakpak berupa cerita yang dinyanyikan sambil menyampaikan pesan atau nasihat, terutama saat mengambil kemenyan di hutan, disebut?",
+      "category": "Tarian & Kesenian",
+      "answerTokens": [
+        "Odong-odong"
+      ]
+    },
+    {
+      "id": "w4_050_mernangen",
+      "pakpak": "Mernangen",
+      "indonesia": "Nyanyian ratapan masyarakat Pakpak yang umumnya dilakukan perempuan sambil bekerja dan mengungkapkan pengalaman atau kesedihan disebut?",
+      "category": "Tarian & Kesenian",
+      "answerTokens": [
+        "Mernangen"
+      ]
+    },
+    {
+      "id": "w4_051_merodong-odong",
+      "pakpak": "Merodong-odong",
+      "indonesia": "Tradisi bercerita sambil bernyanyi yang dilakukan masyarakat Pakpak ketika menyadap kemenyan di hutan disebut?",
+      "category": "Tarian & Kesenian",
+      "answerTokens": [
+        "Merodong-odong"
+      ]
+    },
+    {
+      "id": "w4_052_pelleng",
+      "pakpak": "Pelleng",
+      "indonesia": "Makanan khas Pakpak berupa nasi berbumbu/rempah yang disajikan pada momen penting, seperti merantau, membuka ladang, atau upacara adat disebut?",
+      "category": "Kuliner Tradisional",
+      "answerTokens": [
+        "Pelleng"
+      ]
+    },
+    {
+      "id": "w4_053_pelleng-lembek",
+      "pakpak": "Pelleng Lembek",
+      "indonesia": "Jenis pelleng khas Simsim, Boang, dan Kelasen yang nasinya dimasak lembek lalu ditumbuk dan dicampur bumbu serta santan disebut?",
+      "category": "Kuliner Tradisional",
+      "answerTokens": [
+        "Pelleng",
+        "Lembek"
+      ]
+    },
+    {
+      "id": "w4_054_pelleng-keras",
+      "pakpak": "Pelleng Keras",
+      "indonesia": "Jenis pelleng yang umum pada masyarakat Keppas dan Pegagan dengan nasi bertekstur lebih keras lalu dicampur bumbu disebut?",
+      "category": "Kuliner Tradisional",
+      "answerTokens": [
+        "Pelleng",
+        "Keras"
+      ]
+    },
+    {
+      "id": "w4_055_ikan-binenem",
+      "pakpak": "Ikan Binennem",
+      "indonesia": "Ikan jurung berbumbu yang dibungkus daun sengkut lalu dimasak di bawah bara api dikenal sebagai?",
+      "category": "Kuliner Tradisional",
+      "answerTokens": [
+        "Ikan",
+        "Binennem"
+      ]
+    },
+    {
+      "id": "w4_056_nditak-ndiraburen",
+      "pakpak": "Nditak Ndiraburen",
+      "indonesia": "Penganan dari tepung beras yang dicampur gula merah dan kelapa lalu dimasak disebut?",
+      "category": "Kuliner Tradisional",
+      "answerTokens": [
+        "Nditak",
+        "Ndiraburen"
+      ]
+    },
+    {
+      "id": "w4_057_ginaru-pote",
+      "pakpak": "Ginaru Pote",
+      "indonesia": "Bubur beras yang dicampur petai dan bumbu-bumbu lainnya dalam daftar makanan tradisional Pakpak disebut?",
+      "category": "Kuliner Tradisional",
+      "answerTokens": [
+        "Ginaru",
+        "Pote"
+      ]
+    },
+    {
+      "id": "w4_058_ginustung",
+      "pakpak": "Ginustung",
+      "indonesia": "Padi muda yang digongseng lalu ditumbuk untuk membuang kulitnya disebut?",
+      "category": "Kuliner Tradisional",
+      "answerTokens": [
+        "Ginustung"
+      ]
+    },
+    {
+      "id": "w4_059_pinahpah",
+      "pakpak": "Pinahpah",
+      "indonesia": "Padi tua yang digongseng lalu ditumbuk untuk membuang kulitnya disebut?",
+      "category": "Kuliner Tradisional",
+      "answerTokens": [
+        "Pinahpah"
+      ]
+    },
+    {
+      "id": "w4_060_ikan-binauh",
+      "pakpak": "Ikan Binauh",
+      "indonesia": "Ikan yang dimasak di dalam bambu dalam daftar makanan tradisional Pakpak disebut?",
+      "category": "Kuliner Tradisional",
+      "answerTokens": [
+        "Ikan",
+        "Binauh"
+      ]
+    },
+    {
+      "id": "w4_061_gule-binauh",
+      "pakpak": "Gule Binauh",
+      "indonesia": "Masakan daging yang dimasak di dalam bambu dalam daftar makanan tradisional Pakpak disebut?",
+      "category": "Kuliner Tradisional",
+      "answerTokens": [
+        "Gule",
+        "Binauh"
+      ]
+    },
+    {
+      "id": "w4_062_cina-tuyung",
+      "pakpak": "Cina Tuyung",
+      "indonesia": "Sambal Pakpak yang menggunakan cabai dan terong sebagai bahan disebut?",
+      "category": "Kuliner Tradisional",
+      "answerTokens": [
+        "Cina",
+        "Tuyung"
+      ]
+    },
+    {
+      "id": "w4_063_cina-pote",
+      "pakpak": "Cina Pote",
+      "indonesia": "Sambal Pakpak yang dicampur irisan petai disebut?",
+      "category": "Kuliner Tradisional",
+      "answerTokens": [
+        "Cina",
+        "Pote"
+      ]
+    },
+    {
+      "id": "w4_064_cina-cenur",
+      "pakpak": "Cina Cenur",
+      "indonesia": "Sambal Pakpak yang bahan utamanya bagian batang cikala disebut?",
+      "category": "Kuliner Tradisional",
+      "answerTokens": [
+        "Cina",
+        "Cenur"
+      ]
+    },
+    {
+      "id": "w4_065_pinapah",
+      "pakpak": "Pinapah",
+      "indonesia": "Makanan gurih dari padi yang digongseng lalu ditumbuk dan disebut dalam hidangan acara merdohom adalah?",
+      "category": "Kuliner Tradisional",
+      "answerTokens": [
+        "Pinapah"
+      ]
+    },
+    {
+      "id": "w4_066_sopo-mbelin",
+      "pakpak": "Sopo Mbelin",
+      "indonesia": "Rumah tradisional Pakpak yang namanya berarti rumah besar disebut?",
+      "category": "Rumah & Arsitektur",
+      "answerTokens": [
+        "Sopo",
+        "Mbelin"
+      ]
+    },
+    {
+      "id": "w4_067_binangun",
+      "pakpak": "Binangun",
+      "indonesia": "Dua tiang besar di bagian depan Sopo Mbelin yang berfungsi menyangga atap depan disebut?",
+      "category": "Rumah & Arsitektur",
+      "answerTokens": [
+        "Binangun"
+      ]
+    },
+    {
+      "id": "w4_068_gerga-perbunga-koning",
+      "pakpak": "Gerga Perbunga Koning",
+      "indonesia": "Ornamen tradisional pada Sopo Mbelin yang melambangkan keindahan kaum wanita disebut?",
+      "category": "Rumah & Arsitektur",
+      "answerTokens": [
+        "Gerga",
+        "Perbunga",
+        "Koning"
+      ]
+    },
+    {
+      "id": "w4_069_gerga-pehmbun-kumeke",
+      "pakpak": "Gerga Pehmbun Kumeke",
+      "indonesia": "Ornamen Sopo Mbelin yang melambangkan kehidupan keluarga yang seia sekata disebut?",
+      "category": "Rumah & Arsitektur",
+      "answerTokens": [
+        "Gerga",
+        "Pehmbun",
+        "Kumeke"
+      ]
+    },
+    {
+      "id": "w4_070_gerga-beraspati",
+      "pakpak": "Gerga Beraspati",
+      "indonesia": "Ornamen bermotif cicak pada Sopo Mbelin yang melambangkan perlindungan tendi atau roh disebut?",
+      "category": "Rumah & Arsitektur",
+      "answerTokens": [
+        "Gerga",
+        "Beraspati"
+      ]
+    },
+    {
+      "id": "w4_071_gerga-parsalimbat",
+      "pakpak": "Gerga Parsalimbat",
+      "indonesia": "Ornamen tradisional Pakpak yang melambangkan persatuan dan kesatuan disebut?",
+      "category": "Rumah & Arsitektur",
+      "answerTokens": [
+        "Gerga",
+        "Parsalimbat"
+      ]
+    },
+    {
+      "id": "w4_072_gerga-nengger",
+      "pakpak": "Gerga Nengger",
+      "indonesia": "Ornamen yang melambangkan kedudukan raja sebagai marga petanah dan penguasa disebut?",
+      "category": "Rumah & Arsitektur",
+      "answerTokens": [
+        "Gerga",
+        "Nengger"
+      ]
+    },
+    {
+      "id": "w4_073_gerga-kettang-tumali-sumirpang",
+      "pakpak": "Gerga Kettang Tumali Sumirpang",
+      "indonesia": "Ornamen Sopo Mbelin yang melambangkan jalinan persatuan dalam kehidupan manusia disebut?",
+      "category": "Rumah & Arsitektur",
+      "answerTokens": [
+        "Gerga",
+        "Kettang",
+        "Tumali",
+        "Sumirpang"
+      ]
+    },
+    {
+      "id": "w4_074_mejan",
+      "pakpak": "Mejan",
+      "indonesia": "Benda peninggalan bersejarah masyarakat Pakpak berupa pahatan batu yang antara lain menggambarkan manusia menunggangi gajah atau kuda disebut?",
+      "category": "Rumah & Arsitektur",
+      "answerTokens": [
+        "Mejan"
+      ]
+    },
+    {
+      "id": "w4_075_lapihen",
+      "pakpak": "Lapihen",
+      "indonesia": "Buku bertuliskan aksara Pakpak yang berisi aturan hukum dan norma sebagai acuan kegiatan masyarakat disebut?",
+      "category": "Rumah & Arsitektur",
+      "answerTokens": [
+        "Lapihen"
+      ]
+    },
+    {
+      "id": "w4_076_rabi-munduk",
+      "pakpak": "Rabi Munduk",
+      "indonesia": "Pisau yang secara tradisional dibawa perempuan Pakpak ketika pergi ke ladang untuk mengolah lahan dan melindungi diri disebut?",
+      "category": "Rumah & Arsitektur",
+      "answerTokens": [
+        "Rabi",
+        "Munduk"
+      ]
+    },
+    {
+      "id": "w4_077_merapi-api",
+      "pakpak": "Merapi-api",
+      "indonesia": "Nama baju tradisional Pakpak yang menjadi bagian dari busana adat disebut?",
+      "category": "Pakaian & Perhiasan",
+      "answerTokens": [
+        "Merapi-api"
+      ]
+    },
+    {
+      "id": "w4_078_bulang-bulang",
+      "pakpak": "Bulang-bulang",
+      "indonesia": "Salah satu unsur busana tradisional Pakpak yang dicatat sebagai bagian dari perlengkapan pakaian adat adalah?",
+      "category": "Pakaian & Perhiasan",
+      "answerTokens": [
+        "Bulang-bulang"
+      ]
+    },
+    {
+      "id": "w4_079_oles",
+      "pakpak": "Oles",
+      "indonesia": "Kain tradisional yang menjadi bagian penting busana dan perlengkapan adat Pakpak disebut?",
+      "category": "Pakaian & Perhiasan",
+      "answerTokens": [
+        "Oles"
+      ]
+    },
+    {
+      "id": "w4_080_borgot",
+      "pakpak": "Borgot",
+      "indonesia": "Salah satu unsur busana atau aksesori tradisional Pakpak yang dicatat dalam kajian busana adat adalah?",
+      "category": "Pakaian & Perhiasan",
+      "answerTokens": [
+        "Borgot"
+      ]
+    },
+    {
+      "id": "w4_081_rante-abak",
+      "pakpak": "Rante Abak",
+      "indonesia": "Salah satu aksesori dalam busana tradisional Pakpak yang disebut dalam kajian semiotik adalah?",
+      "category": "Pakaian & Perhiasan",
+      "answerTokens": [
+        "Rante",
+        "Abak"
+      ]
+    },
+    {
+      "id": "w4_082_saong",
+      "pakpak": "Saong",
+      "indonesia": "Salah satu unsur busana tradisional Pakpak yang dicatat dalam kajian identitas budaya adalah?",
+      "category": "Pakaian & Perhiasan",
+      "answerTokens": [
+        "Saong"
+      ]
+    },
+    {
+      "id": "w4_083_leppa-leppa",
+      "pakpak": "Leppa-leppa",
+      "indonesia": "Salah satu unsur busana tradisional Pakpak yang dicatat dalam kajian identitas budaya adalah?",
+      "category": "Pakaian & Perhiasan",
+      "answerTokens": [
+        "Leppa-leppa"
+      ]
+    },
+    {
+      "id": "w4_084_rempu-riar",
+      "pakpak": "Rempu Riar",
+      "indonesia": "Salah satu unsur busana atau perlengkapan tradisional Pakpak yang dicatat dalam kajian busana adat adalah?",
+      "category": "Pakaian & Perhiasan",
+      "answerTokens": [
+        "Rempu",
+        "Riar"
+      ]
+    },
+    {
+      "id": "w4_085_ucang",
+      "pakpak": "Ucang",
+      "indonesia": "Salah satu unsur busana atau perlengkapan tradisional Pakpak yang dicatat dalam kajian busana adat adalah?",
+      "category": "Pakaian & Perhiasan",
+      "answerTokens": [
+        "Ucang"
+      ]
+    },
+    {
+      "id": "w4_086_tongket",
+      "pakpak": "Tongket",
+      "indonesia": "Salah satu unsur perlengkapan busana tradisional Pakpak yang dicatat dalam kajian identitas budaya adalah?",
+      "category": "Pakaian & Perhiasan",
+      "answerTokens": [
+        "Tongket"
+      ]
+    },
+    {
+      "id": "w4_087_kemenyan",
+      "pakpak": "Kemenyan",
+      "indonesia": "Digunakan masyarakat Pakpak Bharat secara tradisional untuk membantu perawatan luka luar, baik dengan ditempelkan maupun melalui pengasapan/pembakaran",
+      "category": "Tumbuhan hutan & pekarangan",
+      "answerTokens": [
+        "K",
+        "E",
+        "M",
+        "E",
+        "N",
+        "Y",
+        "A",
+        "N"
+      ]
+    },
+    {
+      "id": "w4_088_gambir",
+      "pakpak": "gambir",
+      "indonesia": "Salah satu tanaman lokal di kawasan Pakpak yang dimanfaatkan sebagai bahan obat tradisional dan produk herbal.",
+      "category": "Tumbuhan hutan & pekarangan",
+      "answerTokens": [
+        "G",
+        "A",
+        "M",
+        "B",
+        "I",
+        "R"
+      ]
+    }
+  ]
+}

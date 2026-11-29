@@ -1,0 +1,1996 @@
+========== ENGINE: LANJUTAN ==========
+            val length = word.pakpak.count { !it.isWhitespace() }
+            return when {
+                length in range -> 0
+                length < range.first -> range.first - length
+                else -> length - range.last
+            }
+        }
+
+        while (selected.size < roundCount) {
+            var available = source.filter { word ->
+                val id = word.id!!
+                id !in usedIds && id !in selectedIds
+            }
+
+            // Seluruh dataset pada siklus ini sudah digunakan.
+            // Mulai siklus baru, tetapi jangan gandakan soal dalam sesi aktif.
+            if (available.isEmpty()) {
+                usedIds.clear()
+                available = source.filter {
+                    it.id !in selectedIds
+                }
+            }
+
+            check(available.isNotEmpty()) {
+                "Soal World 4 tidak mencukupi untuk membuat sesi."
+            }
+
+            // Dahulukan pool sesuai tingkat kesulitan level.
+            val preferred = available.filter {
+                it.id in preferredIds
+            }
+
+            // Jika pool utama sudah habis, ambil soal terdekat
+            // dari seluruh soal yang belum digunakan.
+            val candidates = if (preferred.isNotEmpty()) {
+                preferred
+            } else {
+                val nearestDistance = available.minOf(::distance)
+                available.filter {
+                    distance(it) == nearestDistance
+                }
+            }
+
+            val chosen = candidates.shuffled(random).first()
+            selected.add(chosen)
+            selectedIds.add(chosen.id!!)
+            usedIds.add(chosen.id)
+        }
+
+        PakpakWordQuestProgress.saveUsedCultureQuestionIds(
+            context,
+            usedIds
+        )
+
+        return selected
+    }
+
+    fun createWorldLevelSession(
+        context: Context,
+        level: Int,
+        world: QuestWorld,
+        roundCount: Int = 5,
+        random: Random = Random.Default
+    ): List<QuestRound> {
+        require(level in 1..9) {
+            "Level reguler harus berada pada rentang 1–9."
+        }
+        require(roundCount > 0) {
+            "Jumlah ronde harus lebih dari nol."
+        }
+
+        val source = when (world) {
+            QuestWorld.DAILY_LIFE -> dailyLifeWords
+            QuestWorld.NATURE_ANIMALS -> animalWords
+            QuestWorld.PAKPAK_CULTURE -> loadCultureWords(context)
+            else -> availableWords
+        }
+
+        require(source.size >= roundCount) {
+            "Kosakata ${world.title} tidak mencukupi: ${source.size} kata."
+        }
+
+        val range = when (level) {
+            1 -> 3..4
+            2 -> 4..5
+            3 -> 5..6
+            4 -> 6..7
+            5 -> 7..8
+            6 -> 8..9
+            7 -> 9..9
+            8 -> 10..10
+            else -> 11..13
+        }
+
+        // Dunia 4 menghitung panjang huruf tanpa spasi.
+        // Dunia lain tetap memakai perhitungan sebelumnya.
+        fun difficultyLength(word: QuestWord): Int =
+            if (world == QuestWorld.PAKPAK_CULTURE) {
+                word.pakpak.count { !it.isWhitespace() }
+            } else {
+                word.pakpak.length
+            }
+
+        val candidates = source.filter {
+            difficultyLength(it) in range
+        }
+
+        val pool = if (candidates.size >= roundCount) {
+            candidates
+        } else {
+            val ranked = source.sortedBy { word ->
+                val length = difficultyLength(word)
+                when {
+                    length in range -> 0
+                    length < range.first -> range.first - length
+                    else -> length - range.last
+                }
+            }
+
+            val cutoff = ranked.take(roundCount).last().let { word ->
+                val length = difficultyLength(word)
+                when {
+                    length in range -> 0
+                    length < range.first -> range.first - length
+                    else -> length - range.last
+                }
+            }
+
+            ranked.filter { word ->
+                val length = difficultyLength(word)
+                when {
+                    length in range -> 0
+                    length < range.first -> range.first - length
+                    else -> length - range.last
+                } <= cutoff
+            }
+        }
+
+        val selected = if (world == QuestWorld.PAKPAK_CULTURE) {
+            selectCultureWordsWithoutRepeat(
+                context = context,
+                source = source,
+                preferredPool = pool,
+                roundCount = roundCount,
+                random = random,
+                range = range
+            )
+        } else {
+            pool.shuffled(random).take(roundCount)
+        }
+
+        return selected.map { word ->
+            if (
+                world == QuestWorld.DAILY_LIFE ||
+                world == QuestWorld.NATURE_ANIMALS
+            ) {
+                createRandomDirectionRound(word, random)
+            } else {
+                createRound(word, random)
+            }
+        }
+    }
+
+    /**
+     * Sesi level dengan rentang panjang kata Pakpak yang bertahap.
+     * Panjang dihitung dari String.length, termasuk tanda hubung.
+     */
+    fun createLevelSession(
+        level: Int,
+        roundCount: Int = 5,
+        random: Random = Random.Default
+    ): List<QuestRound> {
+        require(level in 1..9) { "Level reguler harus berada pada rentang 1–9." }
+        require(roundCount > 0) { "Jumlah ronde harus lebih dari nol." }
+
+        val range = when (level) {
+            1 -> 3..4
+            2 -> 4..5
+            3 -> 5..6
+            4 -> 6..7
+            5 -> 7..8
+            6 -> 8..9
+            7 -> 9..9
+            8 -> 10..10
+            else -> 11..13
+        }
+        val candidates = availableWords.filter { it.pakpak.length in range }
+        require(candidates.size >= roundCount) {
+            "Kosakata untuk Level $level tidak mencukupi: ${candidates.size} kata."
+        }
+        return candidates.shuffled(random).take(roundCount).map { createRound(it, random) }
+    }
+
+    /**
+     * Master Challenge: lima ronde, masing-masing dua soal dengan arah tetap.
+     * Sepuluh kata dipilih tanpa pengulangan dalam satu sesi.
+     */
+    fun createMasterPairs(
+        roundCount: Int = 5,
+        random: Random = Random.Default
+    ): List<QuestMasterRound> {
+        require(roundCount > 0) { "Jumlah ronde Master harus lebih dari nol." }
+
+        val candidates = availableWords
+            .filter {
+                it.pakpak.length >= 8 &&
+                    it.indonesia.trim().split(Regex("\\s+")).size == 1
+            }
+            .groupBy { normalize(it.indonesia) }
+            .values
+            .filter { group ->
+                group.map { normalize(it.pakpak) }.distinct().size == 1
+            }
+            .map { it.first() }
+
+        require(candidates.size >= roundCount * 2) {
+            "Kosakata Master Challenge tidak mencukupi untuk ${roundCount * 2} soal."
+        }
+
+        val selected = candidates.shuffled(random).take(roundCount * 2)
+        return List(roundCount) { index ->
+            val indonesiaToPakpak = selected[index * 2]
+            val pakpakToIndonesia = selected[index * 2 + 1]
+            QuestMasterRound(
+                left = createRound(
+                    word = indonesiaToPakpak,
+                    questionLabel = "INDONESIA → PAKPAK",
+                    promptText = indonesiaToPakpak.indonesia,
+                    answerText = indonesiaToPakpak.pakpak,
+                    direction = QuestDirection.INDONESIA_TO_PAKPAK,
+                    random = random
+                ),
+                right = createRound(
+                    word = pakpakToIndonesia,
+                    questionLabel = "PAKPAK → INDONESIA",
+                    promptText = pakpakToIndonesia.pakpak,
+                    answerText = pakpakToIndonesia.indonesia,
+                    direction = QuestDirection.PAKPAK_TO_INDONESIA,
+                    random = random
+                )
+            )
+        }
+    }
+
+    /**
+     * Membuat sesi dengan kata yang tidak berulang.
+     */
+    fun createSession(
+        roundCount: Int = 5,
+        random: Random = Random.Default
+    ): List<QuestRound> {
+        require(roundCount > 0) {
+            "Jumlah ronde harus lebih dari nol."
+        }
+
+        val selected = availableWords.shuffled(random)
+            .take(roundCount)
+
+        return selected.map { createRound(it, random) }
+    }
+
+    /**
+     * Membuat ubin huruf dengan ID unik.
+     * Huruf yang sama tetap memiliki ID berbeda.
+     */
+    fun createMasterSession(
+        roundCount: Int = 5,
+        random: Random = Random.Default
+    ): List<QuestRound> {
+        require(roundCount >= 2) {
+            "Master Challenge minimal membutuhkan dua ronde."
+        }
+
+        val candidates = availableWords
+            .filter {
+                it.pakpak.length >= 8 &&
+                    it.indonesia.trim().split(Regex("\\s+")).size == 1
+            }
+            .groupBy { normalize(it.indonesia) }
+            .values
+            .filter { group ->
+                group.map { normalize(it.pakpak) }.distinct().size == 1
+            }
+            .map { it.first() }
+            .shuffled(random)
+
+        require(candidates.size >= roundCount) {
+            "Kosakata Master Challenge tidak mencukupi."
+        }
+
+        val directions = buildList {
+            repeat(roundCount / 2) {
+                add(QuestDirection.PAKPAK_TO_INDONESIA)
+                add(QuestDirection.INDONESIA_TO_PAKPAK)
+            }
+            if (roundCount % 2 != 0) {
+                add(
+                    if (random.nextBoolean())
+                        QuestDirection.PAKPAK_TO_INDONESIA
+                    else
+                        QuestDirection.INDONESIA_TO_PAKPAK
+                )
+            }
+        }.shuffled(random)
+
+        return candidates.take(roundCount).mapIndexed { index, word ->
+            val direction = directions[index]
+
+            when (direction) {
+                QuestDirection.PAKPAK_TO_INDONESIA ->
+                    createRound(
+                        word = word,
+                        questionLabel = "APA ARTI KATA PAKPAK INI?",
+                        promptText = word.pakpak,
+                        answerText = word.indonesia,
+                        direction = direction,
+                        random = random
+                    )
+
+                QuestDirection.INDONESIA_TO_PAKPAK ->
+                    createRound(
+                        word = word,
+                        questionLabel = "APA BAHASA PAKPAK DARI?",
+                        promptText = word.indonesia,
+                        answerText = word.pakpak,
+                        direction = direction,
+                        random = random
+                    )
+
+                else -> error("Arah Master Challenge tidak valid.")
+            }
+        }
+    }
+
+    fun createRound(
+        word: QuestWord,
+        random: Random = Random.Default
+    ): QuestRound = createRound(
+        word = word,
+        questionLabel = "APA BAHASA PAKPAK DARI?",
+        promptText = word.indonesia,
+        answerText = word.pakpak,
+        direction = QuestDirection.STANDARD,
+        random = random
+    )
+
+    private fun createRound(
+        word: QuestWord,
+        questionLabel: String,
+        promptText: String,
+        answerText: String,
+        direction: QuestDirection,
+        random: Random
+    ): QuestRound {
+        var tileId = 0
+        val tiles = answerText.trim()
+            .split(Regex("\\s+"))
+            .filter { it.isNotBlank() }
+            .flatMapIndexed { wordIndex, wordPart ->
+                wordPart.map { letter ->
+                    QuestLetterTile(
+                        id = tileId++,
+                        letter = letter,
+                        wordIndex = wordIndex
+                    )
+                }
+            }
+            .shuffled(random)
+
+        return QuestRound(
+            word = word,
+            tiles = tiles,
+            questionLabel = questionLabel,
+            promptText = promptText,
+            answerText = answerText,
+            direction = direction
+        )
+    }
+
+    /**
+     * Memeriksa susunan jawaban tanpa mengubah
+
+========== ENGINE: SISA FILE ==========
+652 app/src/main/java/com/gopakpak/learn/PakpakWordQuestEngine.kt
+
+========== ACTIVITY: START & ARENA ==========
+            }
+
+            content.addView(row, fullWidth())
+        }
+    }
+
+
+    private fun startQuestLevel(level: Int) {
+        selectedLevel = level
+        masterRounds = if (level == 10) {
+            PakpakWordQuestEngine.createMasterPairs(roundCount = 5)
+        } else {
+            emptyList()
+        }
+        questRounds = if (level == 10) {
+            masterRounds.map { it.left }
+        } else {
+            PakpakWordQuestEngine.createWorldLevelSession(
+                context = this,
+                level = level,
+                world = selectedWorld,
+                roundCount = 5
+            )
+        }
+
+        roundIndex = 0
+        selectedTileIds.clear()
+
+        // Pastikan slot dan petunjuk level sebelumnya tidak terbawa.
+        cultureStateRoundIndex = -1
+        cultureSlotTileIds.clear()
+        cultureLockedSlots.clear()
+        cultureSlotWordIndices.clear()
+
+        masterLeftSelectedIds.clear()
+        masterRightSelectedIds.clear()
+        masterLeftAnswered = false
+        masterRightAnswered = false
+        masterLeftHintUsed = false
+        masterRightHintUsed = false
+        masterLeftFeedback = ""
+        masterRightFeedback = ""
+        masterLeftHint = ""
+        masterRightHint = ""
+        roundAnswered = false
+        hintUsedForRound = false
+        hintsUsed = 0
+        wrongAnswers = 0
+        combo = 0
+        bestCombo = 0
+        questScore = 0
+        feedback = ""
+        revealedHint = ""
+
+        page = Page.ARENA
+        render()
+    }
+
+    private fun renderArena() {
+        if (selectedLevel == 10) {
+            renderMasterArena()
+            return
+        }
+
+        if (questRounds.isEmpty() || roundIndex !in questRounds.indices) {
+            page = Page.LEVELS
+            render()
+            return
+        }
+
+        val round = questRounds[roundIndex]
+        if (selectedWorld == QuestWorld.PAKPAK_CULTURE) {
+            renderCultureArena(round)
+            return
+        }
+
+        arenaTileViews.clear()
+        arenaControls.removeAllViews()
+
+        addText(
+            content,
+            "${selectedWorld.title}  •  LEVEL $selectedLevel",
+            12, palette.gold, true, Gravity.START
+        )
+
+        addText(
+            content,
+            "SOAL ${roundIndex + 1} DARI ${questRounds.size}",
+            14, palette.textPrimary, true, Gravity.START
+        )
+
+        val progressTrack = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            background = shape(palette.surfaceAlt, 8)
+        }
+
+        progressTrack.addView(
+            View(this).apply { setBackgroundColor(palette.gold) },
+            LinearLayout.LayoutParams(0, dp(7), (roundIndex + 1).toFloat())
+        )
+        progressTrack.addView(
+            View(this),
+            LinearLayout.LayoutParams(
+                0, dp(7),
+                (questRounds.size - roundIndex - 1).coerceAtLeast(0).toFloat()
+            )
+        )
+        content.addView(
+            progressTrack,
+            fullWidth().apply { setMargins(0, dp(4), 0, dp(6)) }
+        )
+
+        val stats = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+        }
+
+        val scoreCard = statCard("⭐", "SKOR", questScore.toString())
+        val comboCard = statCard("🔥", "COMBO", combo.toString())
+        val hintCard = statCard("💡", "PETUNJUK", "$hintsUsed/2")
+
+        arenaScoreValue = scoreCard.getChildAt(2) as TextView
+        arenaComboValue = comboCard.getChildAt(2) as TextView
+        arenaHintValue = hintCard.getChildAt(2) as TextView
+
+        listOf(scoreCard, comboCard, hintCard).forEach { item ->
+            stats.addView(
+                item,
+                LinearLayout.LayoutParams(0, -2, 1f).apply {
+                    setMargins(dp(3), 0, dp(3), 0)
+                }
+            )
+        }
+        content.addView(stats, fullWidth())
+
+        val questionCard = card(
+            Color.rgb(10, 27, 61), palette.gold, 20
+        ).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(8), dp(4), dp(8), dp(4))
+        }
+
+        addText(
+            questionCard, round.questionLabel,
+            12, palette.gold, true, Gravity.CENTER
+        )
+        addText(
+            questionCard, round.promptText,
+            23, Color.WHITE, true, Gravity.CENTER
+        )
+        content.addView(
+            questionCard,
+            fullWidth().apply { setMargins(0, dp(6), 0, dp(6)) }
+        )
+
+        addText(
+            content, "SENTUH HURUF UNTUK MENYUSUN JAWABAN",
+            11, palette.textSecondary, true, Gravity.CENTER
+        )
+
+        val answerCard = card(palette.surface, palette.gold, 14).apply {
+            gravity = Gravity.CENTER
+            setPadding(dp(8), dp(7), dp(8), dp(7))
+        }
+
+        arenaAnswerText = addText(
+            answerCard, "Pilih huruf di bawah",
+            22, palette.textPrimary, true, Gravity.CENTER
+        )
+        content.addView(
+            answerCard,
+            fullWidth().apply { setMargins(0, dp(4), 0, dp(5)) }
+        )
+
+        // Grid huruf: ukuran kotak seragam dan setiap baris terpusat.
+        val columns = ((contentWidthDp - 16f) / 50f)
+            .toInt()
+            .coerceIn(3, 8)
+
+        val tileSizeDp = (
+            (contentWidthDp - 16f - columns * 6f) / columns
+        ).toInt().coerceIn(44, 56)
+
+        round.tiles.chunked(columns).forEach { tileRow ->
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER
+            }
+
+            tileRow.forEach { tile ->
+                val tileButton = button(
+                    tile.letter.uppercaseChar().toString(),
+                    palette.surfaceAlt,
+                    palette.textPrimary
+                ) {
+                    if (!roundAnswered) {
+                        if (selectedTileIds.contains(tile.id)) {
+                            selectedTileIds.remove(tile.id)
+                        } else {
+                            selectedTileIds.add(tile.id)
+                        }
+                        feedback = "Susunan diperbarui. Periksa jawabanmu."
+                        updateArenaUi(round)
+                    }
+                }
+
+                tileButton.textSize = 18f * fontScale
+                tileButton.gravity = Gravity.CENTER
+                tileButton.setPadding(0, 0, 0, 0)
+                tileButton.minWidth = 0
+                tileButton.minHeight = dp(tileSizeDp)
+                arenaTileViews[tile.id] = tileButton
+
+                row.addView(
+                    tileButton,
+                    LinearLayout.LayoutParams(
+                        dp(tileSizeDp),
+                        dp(tileSizeDp)
+                    ).apply {
+                        setMargins(dp(3), dp(3), dp(3), dp(3))
+                    }
+                )
+            }
+
+            content.addView(row, fullWidth())
+        }
+
+        // Kartu petunjuk tetap berada di panel bawah.
+        arenaHintCard = card(palette.surfaceAlt, palette.gold, 14).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12), dp(8), dp(12), dp(8))
+        }
+        arenaHintText = addText(
+            arenaHintCard, "",
+            13, palette.gold, true, Gravity.START
+        )
+        arenaControls.addView(
+            arenaHintCard,
+            fullWidth().apply { setMargins(0, dp(2), 0, dp(3)) }
+        )
+
+        // Feedback selalu terlihat, termasuk setelah jawaban salah.
+        arenaFeedbackCard = card(palette.surface, palette.border, 14).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12), dp(8), dp(12), dp(8))
+        }
+        arenaFeedbackText = addText(
+            arenaFeedbackCard,
+            "Susun huruf, lalu tekan PERIKSA JAWABAN.",
+            13, palette.textPrimary, true, Gravity.CENTER
+        )
+        arenaControls.addView(
+            arenaFeedbackCard,
+            fullWidth().apply { setMargins(0, dp(1), 0, dp(3)) }
+        )
+
+        val actions = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+        }
+
+        arenaClearButton = button(
+            "HAPUS", palette.surfaceAlt, palette.textPrimary
+        ) {
+            selectedTileIds.clear()
+            feedback = "Jawaban dikosongkan. Silakan susun kembali."
+            updateArenaUi(round)
+        }
+
+        arenaHintButton = button(
+            "PETUNJUK", palette.surfaceAlt, palette.gold
+        ) {
+            if (!hintUsedForRound && hintsUsed < 2) {
+                hintUsedForRound = true
+                hintsUsed++
+                questScore = (questScore - 25).coerceAtLeast(0)
+                revealedHint =
+                    "Huruf pertama kata ini adalah " +
+                    round.answerText.first().uppercaseChar() + "."
+                feedback = "Petunjuk digunakan. Coba susun kata tersebut."
+                updateArenaUi(round)
+            } else {
+                Toast.makeText(
+                    this,
+                    "Petunjuk maksimal 2 kali per level dan 1 kali per soal.",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
+
+        actions.addView(
+            arenaClearButton,
+            LinearLayout.LayoutParams(0, -2, 1f).apply {
+                setMargins(dp(2), dp(2), dp(2), dp(2))
+            }
+        )
+        actions.addView(
+            arenaHintButton,
+            LinearLayout.LayoutParams(0, -2, 1f).apply {
+                setMargins(dp(3), dp(3), dp(3), dp(3))
+            }
+        )
+        arenaControls.addView(actions, fullWidth())
+
+        arenaCheckButton = button(
+            "PERIKSA JAWABAN", palette.gold, Color.WHITE
+        ) {
+            val currentAnswer = PakpakWordQuestEngine.buildAnswer(
+                round.tiles, selectedTileIds
+            )
+
+            if (currentAnswer.isBlank()) {
+                feedback = "Pilih huruf terlebih dahulu sebelum memeriksa."
+            } else if (PakpakWordQuestEngine.isCorrect(
+                    round.answerText, currentAnswer
+                )
+            ) {
+                combo++
+                bestCombo = maxOf(bestCombo, combo)
+                questScore += 100 + (combo.coerceAtMost(5) - 1) * 10
+                roundAnswered = true
+                feedback = "JAWABAN BENAR! Hebat, kamu berhasil menyusun kata."
+            } else {
+                wrongAnswers++
+                combo = 0
+                feedback =
+                    "JAWABAN BELUM TEPAT. Coba susun kembali hurufnya. " +
+                    "Kesempatan salah: $wrongAnswers."
+            }
+
+            updateArenaUi(round)
+
+            if (currentAnswer.isNotBlank()) {
+                val correct = roundAnswered
+                showQuestFeedbackDialog(
+                    correct = correct,
+                    detail = if (correct) {
+                        "Hebat! Kamu berhasil menyusun kata dengan benar."
+                    } else {
+                        "Susunan huruf belum tepat. Periksa kembali dan coba lagi."
+                    },
+                    score = questScore,
+                    comboCount = combo
+                )
+            }
+        }
+        arenaControls.addView(
+            arenaCheckButton,
+            fullWidth().apply { setMargins(0, dp(2), 0, dp(2)) }
+        )
+
+        arenaNextButton = button(
+            if (roundIndex < questRounds.lastIndex) {
+                "SOAL BERIKUTNYA"
+            } else {
+                "LIHAT HASIL"
+            },
+            palette.gold,
+            Color.WHITE
+        ) {
+            if (roundIndex < questRounds.lastIndex) {
+                roundIndex++
+                selectedTileIds.clear()
+                roundAnswered = false
+                hintUsedForRound = false
+                feedback = ""
+                revealedHint = ""
+                render()
+            } else {
+                finishQuestLevel()
+            }
+        }
+        arenaControls.addView(
+            arenaNextButton,
+            fullWidth().apply { setMargins(0, dp(4), 0, dp(4)) }
+        )
+
+        updateArenaUi(round)
+    }
+
+
+    private fun renderCultureArena(round: QuestRound) {
+        arenaTileViews.clear()
+
+========== ACTIVITY: MASTER ARENA ==========
+    }
+
+    private fun renderMasterArena() {
+        if (masterRounds.isEmpty() || roundIndex !in masterRounds.indices) {
+            page = Page.LEVELS
+            render()
+            return
+        }
+
+        arenaControls.removeAllViews()
+        val pair = masterRounds[roundIndex]
+        val compact = contentWidthDp < 390f
+
+        addText(
+            content,
+            "${selectedWorld.title}  •  MASTER CHALLENGE",
+            12, palette.gold, true, Gravity.START
+        )
+        addText(
+            content,
+            "RONDE ${roundIndex + 1} DARI ${masterRounds.size}  •  2 ARAH TERJEMAHAN",
+            12, palette.textPrimary, true, Gravity.CENTER
+        )
+
+        val progress = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            background = shape(palette.surfaceAlt, 8)
+        }
+        progress.addView(
+            View(this).apply { setBackgroundColor(palette.gold) },
+            LinearLayout.LayoutParams(0, dp(6), (roundIndex + 1).toFloat())
+        )
+        progress.addView(
+            View(this),
+            LinearLayout.LayoutParams(0, dp(6), (masterRounds.size - roundIndex - 1).coerceAtLeast(0).toFloat())
+        )
+        content.addView(progress, fullWidth().apply { setMargins(0, dp(4), 0, dp(5)) })
+
+        val stats = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        listOf(
+            statCard("⭐", "SKOR", questScore.toString()),
+            statCard("🔥", "COMBO", combo.toString()),
+            statCard("💡", "PETUNJUK", "$hintsUsed/2")
+        ).forEach { stats.addView(it, weightedParams()) }
+        content.addView(stats, fullWidth())
+
+        val columns = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.TOP
+        }
+        columns.addView(
+            createMasterSidePanel(pair.left, true, compact),
+            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                setMargins(0, dp(3), dp(3), dp(3))
+            }
+        )
+        columns.addView(
+            createMasterSidePanel(pair.right, false, compact),
+            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                setMargins(dp(3), dp(3), 0, dp(3))
+            }
+        )
+        content.addView(columns, fullWidth())
+
+        if (masterLeftAnswered && masterRightAnswered) {
+            content.addView(
+                button(
+                    if (roundIndex < masterRounds.lastIndex) "LANJUT RONDE BERIKUTNYA" else "LIHAT HASIL MASTER",
+                    palette.gold,
+                    Color.WHITE
+                ) {
+                    if (roundIndex < masterRounds.lastIndex) {
+                        roundIndex++
+                        resetMasterRoundState()
+                        render()
+                    } else {
+                        finishQuestLevel()
+                    }
+                },
+                fullWidth().apply { setMargins(0, dp(5), 0, dp(5)) }
+            )
+        } else {
+            addText(
+                content,
+                "Selesaikan kedua kolom untuk membuka ronde berikutnya.",
+                11, palette.textSecondary, false, Gravity.CENTER
+            )
+        }
+    }
+
+    private fun createMasterSidePanel(
+        round: QuestRound,
+        isLeft: Boolean,
+        compact: Boolean
+    ): LinearLayout {
+        val selected = if (isLeft) masterLeftSelectedIds else masterRightSelectedIds
+        val answered = if (isLeft) masterLeftAnswered else masterRightAnswered
+        val hintUsed = if (isLeft) masterLeftHintUsed else masterRightHintUsed
+        val hintText = if (isLeft) masterLeftHint else masterRightHint
+        val sideFeedback = if (isLeft) masterLeftFeedback else masterRightFeedback
+        val panel = card(palette.surface, palette.border, 14).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(5), dp(6), dp(5), dp(6))
+        }
+
+        addText(
+            panel,
+            if (isLeft) "INDONESIA → PAKPAK" else "PAKPAK → INDONESIA",
+            if (compact) 10 else 11,
+            palette.gold,
+            true,
+            Gravity.CENTER
+        )
+
+        val prompt = card(Color.rgb(10, 27, 61), palette.gold, 11).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(dp(4), dp(7), dp(4), dp(7))
+        }
+        addText(prompt, "${if (isLeft) "ARTI INDONESIA" else "KATA PAKPAK"}", 9, palette.gold, true, Gravity.CENTER)
+        addText(prompt, round.promptText, if (compact) 16 else 18, Color.WHITE, true, Gravity.CENTER)
+        panel.addView(prompt, fullWidth().apply { setMargins(0, dp(4), 0, dp(5)) })
+
+        val answer = PakpakWordQuestEngine.buildAnswer(round.tiles, selected)
+        val answerCard = card(palette.surfaceAlt, palette.gold, 10).apply {
+            gravity = Gravity.CENTER
+            setPadding(dp(3), dp(8), dp(3), dp(8))
+        }
+        addText(
+            answerCard,
+            answer.ifBlank { "SUSUN JAWABAN" },
+            if (compact) 15 else 17,
+            palette.textPrimary,
+            true,
+            Gravity.CENTER
+        )
+        panel.addView(answerCard, fullWidth().apply { setMargins(0, 0, 0, dp(4)) })
+
+        val tileColumns = ((contentWidthDp / 2f - 24f) / 48f).toInt().coerceIn(2, 4)
+        val tileSize = ((contentWidthDp / 2f - 18f - tileColumns * 4f) / tileColumns)
+            .toInt().coerceIn(44, 48)
+        round.tiles.chunked(tileColumns).forEach { tileRow ->
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER
+            }
+            tileRow.forEach { tile ->
+                val chosen = selected.contains(tile.id)
+                val tileButton = button(
+                    tile.letter.uppercaseChar().toString(),
+                    if (chosen) palette.gold else palette.surfaceAlt,
+                    if (chosen) Color.WHITE else palette.textPrimary
+                ) {
+                    if (!answered) {
+                        if (selected.contains(tile.id)) selected.remove(tile.id) else selected.add(tile.id)
+                        render()
+                    }
+                }.apply {
+                    textSize = 15f * fontScale
+                    minWidth = 0
+                    minHeight = dp(44)
+                    setPadding(0, 0, 0, 0)
+                    isEnabled = !answered
+                    alpha = if (answered) 0.6f else 1f
+                }
+                row.addView(
+                    tileButton,
+                    LinearLayout.LayoutParams(dp(tileSize), dp(44)).apply {
+                        setMargins(dp(2), dp(2), dp(2), dp(2))
+                    }
+                )
+            }
+            panel.addView(row, fullWidth())
+        }
+
+        if (hintText.isNotBlank()) {
+            addText(panel, hintText, 10, palette.gold, true, Gravity.CENTER)
+        }
+        if (sideFeedback.isNotBlank()) {
+            addText(
+                panel,
+                sideFeedback,
+                10,
+                if (answered) palette.gold else if (sideFeedback.startsWith("BELUM TEPAT")) Color.rgb(190, 75, 55) else palette.textSecondary,
+                true,
+                Gravity.CENTER
+            )
+        }
+
+        val actionRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val clear = button("HAPUS", palette.surfaceAlt, palette.textPrimary) {
+            if (!answered) {
+                selected.clear()
+                if (isLeft) masterLeftFeedback = "" else masterRightFeedback = ""
+                render()
+            }
+        }.apply { textSize = 9f * fontScale; setPadding(dp(2), dp(4), dp(2), dp(4)) }
+        val hint = button("PETUNJUK", palette.surfaceAlt, palette.gold) {
+            useMasterHint(round, isLeft)
+        }.apply {
+            textSize = 9f * fontScale
+            setPadding(dp(2), dp(4), dp(2), dp(4))
+            isEnabled = !answered && !hintUsed && hintsUsed < 2
+            alpha = if (isEnabled) 1f else 0.45f
+        }
+        actionRow.addView(clear, LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins(dp(1), dp(2), dp(2), dp(2)) })
+        actionRow.addView(hint, LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins(dp(2), dp(2), dp(1), dp(2)) })
+        panel.addView(actionRow, fullWidth())
+
+        panel.addView(
+            button("PERIKSA", palette.gold, Color.WHITE) {
+                checkMasterAnswer(round, isLeft)
+            }.apply {
+                textSize = 10f * fontScale
+                isEnabled = !answered
+                alpha = if (answered) 0.45f else 1f
+            },
+            fullWidth().apply { setMargins(0, dp(2), 0, 0) }
+        )
+        return panel
+    }
+
+    private fun checkMasterAnswer(round: QuestRound, isLeft: Boolean) {
+        val selected = if (isLeft) masterLeftSelectedIds else masterRightSelectedIds
+        val answered = if (isLeft) masterLeftAnswered else masterRightAnswered
+        if (answered) return
+
+        val answer = PakpakWordQuestEngine.buildAnswer(round.tiles, selected)
+        if (answer.isBlank()) {
+            if (isLeft) {
+                masterLeftFeedback = "Pilih huruf terlebih dahulu."
+            } else {
+                masterRightFeedback = "Pilih huruf terlebih dahulu."
+            }
+            render()
+            return
+        }
+
+        val correct = PakpakWordQuestEngine.isCorrect(round.answerText, answer)
+
+        if (correct) {
+            combo++
+            bestCombo = maxOf(bestCombo, combo)
+            questScore += 100 + (combo.coerceAtMost(5) - 1) * 10
+
+            if (isLeft) {
+                masterLeftAnswered = true
+                masterLeftFeedback = "BENAR!"
+            } else {
+                masterRightAnswered = true
+                masterRightFeedback = "BENAR!"
+            }
+        } else {
+            wrongAnswers++
+            combo = 0
+            val message = "BELUM TEPAT. Coba lagi."
+            if (isLeft) {
+                masterLeftFeedback = message
+            } else {
+                masterRightFeedback = message
+            }
+        }
+
+        render()
+
+        showQuestFeedbackDialog(
+            correct = correct,
+            detail = if (correct) {
+                if (isLeft) {
+                    "Kolom kiri berhasil diselesaikan!"
+                } else {
+                    "Kolom kanan berhasil diselesaikan!"
+                }
+            } else {
+                "Jawaban kolom ${if (isLeft) "kiri" else "kanan"} belum tepat. " +
+                    "Huruf pilihanmu tetap tersimpan."
+            },
+            score = questScore,
+            comboCount = combo
+        )
+    }
+
+    private fun useMasterHint(round: QuestRound, isLeft: Boolean) {
+        val alreadyUsed = if (isLeft) masterLeftHintUsed else masterRightHintUsed
+        val answered = if (isLeft) masterLeftAnswered else masterRightAnswered
+        if (alreadyUsed || answered || hintsUsed >= 2) {
+            Toast.makeText(this, "Petunjuk maksimal 2 kali per level.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        hintsUsed++
+        questScore = (questScore - 25).coerceAtLeast(0)
+        val hint = "Huruf pertama: ${round.answerText.first().uppercaseChar()}"
+        if (isLeft) {
+            masterLeftHintUsed = true
+            masterLeftHint = hint
+        } else {
+            masterRightHintUsed = true
+            masterRightHint = hint
+        }
+        render()
+    }
+
+    private fun resetMasterRoundState() {
+        masterLeftSelectedIds.clear()
+        masterRightSelectedIds.clear()
+        masterLeftAnswered = false
+        masterRightAnswered = false
+        masterLeftHintUsed = false
+        masterRightHintUsed = false
+        masterLeftFeedback = ""
+        masterRightFeedback = ""
+        masterLeftHint = ""
+        masterRightHint = ""
+    }
+
+    private fun showQuestFeedbackDialog(
+
+========== ACTIVITY: FEEDBACK & RESULTS ==========
+        masterRightFeedback = ""
+        masterLeftHint = ""
+        masterRightHint = ""
+    }
+
+    private fun showQuestFeedbackDialog(
+        correct: Boolean,
+        detail: String,
+        score: Int,
+        comboCount: Int
+    ) {
+        val dialog = Dialog(this)
+        val panel = card(palette.surface, palette.gold, 22).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(dp(20), dp(20), dp(20), dp(18))
+            alpha = 0f
+            scaleX = 0.92f
+            scaleY = 0.92f
+        }
+
+        addText(
+            panel,
+            if (correct) "★  JAWABAN BENAR  ★" else "COBA LAGI",
+            19,
+            if (correct) palette.gold else Color.rgb(190, 75, 55),
+            true,
+            Gravity.CENTER
+        )
+
+        addText(
+            panel,
+            detail,
+            14,
+            palette.textPrimary,
+            false,
+            Gravity.CENTER
+        )
+
+        addText(
+            panel,
+            "SKOR  $score",
+            16,
+            palette.textPrimary,
+            true,
+            Gravity.CENTER
+        )
+
+        if (correct && comboCount > 0) {
+            addText(
+                panel,
+                "COMBO  x$comboCount",
+                13,
+                palette.gold,
+                true,
+                Gravity.CENTER
+            )
+        }
+
+        val actionButton = button(
+            if (correct) "LANJUTKAN" else "COBA LAGI",
+            palette.gold,
+            Color.WHITE
+        ) {
+            dialog.dismiss()
+        }
+
+        panel.addView(
+            actionButton,
+            fullWidth().apply {
+                setMargins(0, dp(14), 0, 0)
+            }
+        )
+
+        dialog.setContentView(panel)
+        dialog.setCancelable(true)
+        dialog.window?.setBackgroundDrawable(
+            ColorDrawable(Color.TRANSPARENT)
+        )
+
+        dialog.show()
+
+        dialog.window?.setBackgroundDrawable(
+            ColorDrawable(Color.TRANSPARENT)
+        )
+        dialog.window?.setLayout(
+            (resources.displayMetrics.widthPixels - dp(40)),
+            android.view.WindowManager.LayoutParams.WRAP_CONTENT
+        )
+
+        panel.animate()
+            .alpha(1f)
+            .scaleX(1f)
+            .scaleY(1f)
+            .setDuration(190)
+            .start()
+    }
+
+    private fun updateArenaUi(round: QuestRound) {
+        if (selectedWorld == QuestWorld.PAKPAK_CULTURE) {
+            updateCultureArenaUi(round)
+            return
+        }
+        if (!::arenaAnswerText.isInitialized) return
+
+        val answer = PakpakWordQuestEngine.buildAnswer(
+            round.tiles, selectedTileIds
+        )
+        arenaAnswerText.text =
+            if (answer.isBlank()) "Pilih huruf di bawah" else answer
+
+        round.tiles.forEach { tile ->
+            val tileView = arenaTileViews[tile.id] ?: return@forEach
+            val selected = selectedTileIds.contains(tile.id)
+
+            tileView.background = shape(
+                if (selected) palette.gold else palette.surfaceAlt, 14
+            )
+            tileView.setTextColor(
+                if (selected) Color.WHITE else palette.textPrimary
+            )
+            tileView.isEnabled = !roundAnswered
+            tileView.alpha = if (roundAnswered) 0.65f else 1f
+        }
+
+        arenaScoreValue.text = questScore.toString()
+        arenaComboValue.text = combo.toString()
+        arenaHintValue.text = "$hintsUsed/2"
+
+        arenaHintCard.visibility =
+            if (revealedHint.isBlank()) View.GONE else View.VISIBLE
+        arenaHintText.text = revealedHint
+
+        arenaFeedbackText.text = feedback.ifBlank {
+            "Susun huruf, lalu tekan PERIKSA JAWABAN."
+        }
+        arenaFeedbackText.setTextColor(
+            if (roundAnswered) palette.gold
+            else if (feedback.startsWith("JAWABAN BELUM TEPAT")) {
+                Color.rgb(190, 75, 55)
+            } else {
+                palette.textPrimary
+            }
+        )
+        arenaFeedbackCard.background = shape(
+            if (roundAnswered) palette.surfaceAlt else palette.surface, 14
+        )
+
+        arenaCheckButton.visibility =
+            if (roundAnswered) View.GONE else View.VISIBLE
+        arenaNextButton.visibility =
+            if (roundAnswered) View.VISIBLE else View.GONE
+        arenaClearButton.isEnabled = !roundAnswered
+        arenaHintButton.isEnabled =
+            !roundAnswered && !hintUsedForRound && hintsUsed < 2
+        arenaClearButton.alpha = if (roundAnswered) 0.5f else 1f
+        arenaHintButton.alpha =
+            if (arenaHintButton.isEnabled) 1f else 0.5f
+    }
+
+    private fun starsForCurrentLevel(): Int = when {
+        selectedLevel == 10 && questScore >= 1100 -> 3
+        selectedLevel == 10 && questScore >= 800 -> 2
+        selectedLevel == 10 -> 1
+        questScore >= 600 -> 3
+        questScore >= 400 -> 2
+        else -> 1
+    }
+
+    private fun finishQuestLevel() {
+        val stars = starsForCurrentLevel()
+
+        PakpakWordQuestProgress.recordLevelResult(
+            this,
+            selectedWorld,
+            selectedLevel,
+            stars,
+            questScore
+        )
+
+        page = Page.RESULTS
+        render()
+    }
+
+    private fun renderQuestResults() {
+        val stars = starsForCurrentLevel()
+
+        val compact = contentHeightDp < 700f
+
+        val resultCard = card(
+            Color.rgb(10, 27, 61),
+            palette.gold,
+            20
+        ).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(
+                dp(14),
+                if (compact) dp(7) else dp(12),
+                dp(14),
+                if (compact) dp(7) else dp(12)
+            )
+        }
+
+        addText(
+            resultCard,
+            "LEVEL $selectedLevel SELESAI",
+            12,
+            palette.gold,
+            true,
+            Gravity.CENTER
+        )
+        addText(
+            resultCard,
+            "★".repeat(stars) + "☆".repeat(3 - stars),
+            if (compact) 28 else 32,
+            Color.rgb(255, 210, 90),
+            true,
+            Gravity.CENTER
+        )
+        addText(
+            resultCard,
+            questScore.toString(),
+            if (compact) 26 else 30,
+            Color.WHITE,
+            true,
+            Gravity.CENTER
+        )
+        addText(
+            resultCard,
+            "TOTAL SKOR",
+            10,
+            Color.WHITE,
+            true,
+            Gravity.CENTER
+        )
+
+        content.addView(
+            resultCard,
+            fullWidth().apply {
+                setMargins(0, dp(3), 0, dp(5))
+            }
+        )
+
+        val statsRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+
+        statsRow.addView(
+            statCard("🔥", "COMBO", bestCombo.toString()).apply {
+                setPadding(dp(5), dp(4), dp(5), dp(4))
+            },
+            weightedParams()
+        )
+        statsRow.addView(
+            statCard("💡", "PETUNJUK", hintsUsed.toString()).apply {
+                setPadding(dp(5), dp(4), dp(5), dp(4))
+            },
+            weightedParams()
+        )
+        statsRow.addView(
+            statCard("✏️", "KESALAHAN", wrongAnswers.toString()).apply {
+                setPadding(dp(5), dp(4), dp(5), dp(4))
+            },
+            weightedParams()
+        )
+
+        content.addView(
+            statsRow,
+            fullWidth().apply {
+                setMargins(0, dp(1), 0, dp(4))
+            }
+        )
+
+        addText(
+            content,
+            "KOSAKATA YANG DIPELAJARI",
+            12,
+            palette.textPrimary,
+            true,
+            Gravity.START
+        ).setPadding(0, dp(3), 0, dp(1))
+
+        if (selectedLevel == 10 && masterRounds.isNotEmpty()) {
+            masterRounds.forEachIndexed { index, pair ->
+                addText(
+                    content,
+                    "${index + 1}. ${pair.left.word.indonesia} → ${pair.left.word.pakpak}",
+                    if (compact) 11 else 12,
+                    palette.textPrimary,
+                    false,
+                    Gravity.START
+                ).setPadding(dp(7), dp(1), dp(7), dp(1))
+                addText(
+                    content,
+                    "   ${pair.right.word.pakpak} → ${pair.right.word.indonesia}",
+                    if (compact) 11 else 12,
+                    palette.textSecondary,
+                    false,
+                    Gravity.START
+                ).setPadding(dp(7), dp(1), dp(7), dp(1))
+            }
+        } else {
+            questRounds.forEachIndexed { index, round ->
+                addText(
+                    content,
+                    "${index + 1}. ${round.word.pakpak} — ${round.word.indonesia}",
+                    if (compact) 12 else 13,
+                    palette.textPrimary,
+                    false,
+                    Gravity.START
+                ).apply {
+                    setPadding(dp(7), dp(1), dp(7), dp(1))
+                }
+            }
+        }
+
+        val replayButton = button(
+            "ULANGI LEVEL",
+            palette.gold,
+            Color.WHITE
+        ) {
+            startQuestLevel(selectedLevel)
+        }.apply {
+            textSize = 14f * fontScale
+            minHeight = dp(44)
+            setPadding(dp(8), dp(5), dp(8), dp(5))
+        }
+
+        content.addView(
+            replayButton,
+            fullWidth().apply {
+                setMargins(0, dp(5), 0, dp(3))
+            }
+        )
+
+        val levelsButton = button(
+            "KEMBALI KE DAFTAR LEVEL",
+            palette.surfaceAlt,
+            palette.textPrimary
+        ) {
+            page = Page.LEVELS
+            render()
+        }.apply {
+            textSize = 14f * fontScale
+            minHeight = dp(44)
+            setPadding(dp(8), dp(5), dp(8), dp(5))
+        }
+
+        content.addView(levelsButton, fullWidth())
+    }
+
+    private fun sectionTitle(text: String) {
+        addText(
+            content,
+            text,
+            13,
+            palette.textPrimary,
+            true,
+            Gravity.START
+        ).apply {
+            setPadding(0, dp(18), 0, dp(8))
+        }
+    }
+
+
+========== ACTIVITY: HELPER & RESPONSIVE ==========
+            Gravity.START
+        ).apply {
+            setPadding(0, dp(18), 0, dp(8))
+        }
+    }
+
+    private fun statCard(
+        emoji: String,
+        title: String,
+        value: String
+    ): LinearLayout {
+        val box = card(palette.surface, palette.border, 16)
+
+        box.orientation = LinearLayout.VERTICAL
+        box.gravity = Gravity.CENTER
+        box.setPadding(dp(8), dp(12), dp(8), dp(12))
+
+        addText(box, emoji, 20, palette.gold, true, Gravity.CENTER)
+        addText(box, title, 10, palette.textSecondary, true, Gravity.CENTER)
+        addText(box, value, 18, palette.textPrimary, true, Gravity.CENTER)
+
+        return box
+    }
+
+    private fun menuCard(
+        emoji: String,
+        title: String,
+        subtitle: String,
+        action: () -> Unit
+    ): LinearLayout {
+        val box = card(palette.surface, palette.border, 16)
+
+        box.orientation = LinearLayout.VERTICAL
+        box.setPadding(dp(12), dp(12), dp(12), dp(12))
+        box.isClickable = true
+        box.isFocusable = true
+        box.setOnClickListener { action() }
+
+        addText(box, emoji, 22, palette.gold, true, Gravity.START)
+        addText(box, title, 15, palette.textPrimary, true, Gravity.START)
+        addText(box, subtitle, 11, palette.textSecondary, false, Gravity.START)
+
+        return box
+    }
+
+    private fun button(
+        text: String,
+        background: Int,
+        foreground: Int,
+        action: () -> Unit
+    ): TextView = TextView(this).apply {
+        this.text = text
+        textSize = 15f * fontScale
+        typeface = Typeface.DEFAULT_BOLD
+        gravity = Gravity.CENTER
+        setTextColor(foreground)
+        setPadding(dp(10), dp(7), dp(10), dp(7))
+        minHeight = dp(44)
+        this.background = shape(background, 16)
+        isClickable = true
+        isFocusable = true
+        setOnClickListener { action() }
+    }
+
+    private fun addText(
+        parent: LinearLayout,
+        text: String,
+        size: Int,
+        color: Int,
+        bold: Boolean,
+        gravity: Int
+    ): TextView {
+        val view = TextView(this).apply {
+            this.text = text
+            textSize = size * fontScale
+            setTextColor(color)
+            this.gravity = gravity
+            if (bold) typeface = Typeface.DEFAULT_BOLD
+            setLineSpacing(dp(2).toFloat(), 1f)
+            includeFontPadding = true
+        }
+
+        parent.addView(
+            view,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                topMargin = dp(4)
+            }
+        )
+
+        return view
+    }
+
+    private fun card(
+        fill: Int,
+        stroke: Int,
+        radius: Int
+    ): LinearLayout = LinearLayout(this).apply {
+        background = GradientDrawable().apply {
+            setColor(fill)
+            setStroke(dp(1), stroke)
+            cornerRadius = dp(radius).toFloat()
+        }
+    }
+
+    private fun shape(fill: Int, radius: Int) =
+        GradientDrawable().apply {
+            setColor(fill)
+            cornerRadius = dp(radius).toFloat()
+        }
+
+    private fun fullWidth() =
+        LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        )
+
+    private fun weightedParams() =
+        LinearLayout.LayoutParams(0, -2, 1f).apply {
+            setMargins(dp(4), dp(4), dp(4), dp(4))
+        }
+
+    private fun dp(value: Int): Int =
+        (value * resources.displayMetrics.density + 0.5f).toInt()
+}
+
+========== COIN MANAGER ==========
+package com.gopakpak.learn
+
+import android.content.Context
+import org.json.JSONArray
+import org.json.JSONObject
+
+data class GPLCoinTransaction(
+    val amount: Int,
+    val type: String,
+    val description: String,
+    val timestamp: Long
+)
+
+object GPLCoinManager {
+
+    private const val PREFS_NAME = "gpl_global_coins_v1"
+    private const val LEGACY_PREFS = "gpl_cocokkan_kata_v1"
+
+    private const val KEY_BALANCE = "balance"
+    private const val KEY_MIGRATED = "cocokkan_migration_v1"
+    private const val KEY_TRANSACTIONS = "transactions"
+    private const val MAX_TRANSACTIONS = 50
+
+    private val lock = Any()
+
+    private fun prefs(context: Context) =
+        context.applicationContext.getSharedPreferences(
+            PREFS_NAME,
+            Context.MODE_PRIVATE
+        )
+
+    private fun migrateIfNeeded(context: Context) {
+        synchronized(lock) {
+            val target = prefs(context)
+
+            if (target.getBoolean(KEY_MIGRATED, false)) return
+
+            val legacy = context.applicationContext.getSharedPreferences(
+                LEGACY_PREFS,
+                Context.MODE_PRIVATE
+            )
+
+            val editor = target.edit()
+
+            if (!target.contains(KEY_BALANCE)) {
+                val oldBalance = legacy.getInt("coins", 0).coerceAtLeast(0)
+
+                editor.putInt(KEY_BALANCE, oldBalance)
+
+                if (oldBalance > 0) {
+                    val history = JSONArray()
+                    history.put(
+                        JSONObject().apply {
+                            put("amount", oldBalance)
+                            put("type", "MIGRATION")
+                            put("description", "Migrasi saldo Cocokkan Kata")
+                            put("timestamp", System.currentTimeMillis())
+                        }
+                    )
+                    editor.putString(KEY_TRANSACTIONS, trimHistory(history).toString())
+                }
+            }
+
+            editor.putBoolean(KEY_MIGRATED, true)
+            editor.commit()
+        }
+    }
+
+    fun getBalance(context: Context): Int {
+        migrateIfNeeded(context)
+        return prefs(context).getInt(KEY_BALANCE, 0)
+    }
+
+    fun addCoins(
+        context: Context,
+        amount: Int,
+        description: String
+    ): Int {
+        if (amount <= 0) return getBalance(context)
+
+        synchronized(lock) {
+            migrateIfNeeded(context)
+
+            val p = prefs(context)
+            val oldBalance = p.getInt(KEY_BALANCE, 0)
+            val newBalance = (oldBalance.toLong() + amount)
+                .coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+
+            if (newBalance == oldBalance) return oldBalance
+
+            val history = readHistory(p.getString(KEY_TRANSACTIONS, null))
+            history.put(
+                JSONObject().apply {
+                    put("amount", newBalance - oldBalance)
+                    put("type", "EARN")
+                    put("description", description)
+                    put("timestamp", System.currentTimeMillis())
+                }
+            )
+
+            p.edit()
+                .putInt(KEY_BALANCE, newBalance)
+                .putString(KEY_TRANSACTIONS, trimHistory(history).toString())
+                .commit()
+
+            return newBalance
+        }
+    }
+
+    fun spendCoins(
+        context: Context,
+        amount: Int,
+        description: String
+    ): Boolean {
+        if (amount <= 0) return false
+
+        synchronized(lock) {
+            migrateIfNeeded(context)
+
+            val p = prefs(context)
+            val oldBalance = p.getInt(KEY_BALANCE, 0)
+
+            if (oldBalance < amount) return false
+
+            val newBalance = oldBalance - amount
+            val history = readHistory(p.getString(KEY_TRANSACTIONS, null))
+
+            history.put(
+                JSONObject().apply {
+                    put("amount", -amount)
+                    put("type", "SPEND")
+                    put("description", description)
+                    put("timestamp", System.currentTimeMillis())
+                }
+            )
+
+            p.edit()
+                .putInt(KEY_BALANCE, newBalance)
+                .putString(KEY_TRANSACTIONS, trimHistory(history).toString())
+                .commit()
+
+            return true
+        }
+    }
+
+    fun getTransactions(
+        context: Context,
+        limit: Int = 50
+    ): List<GPLCoinTransaction> {
+        synchronized(lock) {
+            migrateIfNeeded(context)
+
+            val p = prefs(context)
+            val rawHistory = readHistory(p.getString(KEY_TRANSACTIONS, null))
+            val history = trimHistory(rawHistory)
+
+            if (history.length() != rawHistory.length()) {
+                p.edit().putString(KEY_TRANSACTIONS, history.toString()).commit()
+            }
+
+            val result = mutableListOf<GPLCoinTransaction>()
+
+            for (i in history.length() - 1 downTo 0) {
+                if (result.size >= limit.coerceAtLeast(0)) break
+
+                val item = history.optJSONObject(i) ?: continue
+
+                result.add(
+                    GPLCoinTransaction(
+                        amount = item.optInt("amount"),
+                        type = item.optString("type"),
+                        description = item.optString("description"),
+                        timestamp = item.optLong("timestamp")
+                    )
+                )
+            }
+
+            return result
+        }
+    }
+
+    fun clearTransactions(context: Context): Boolean {
+        synchronized(lock) {
+            migrateIfNeeded(context)
+            return prefs(context).edit()
+                .putString(KEY_TRANSACTIONS, JSONArray().toString())
+                .commit()
+        }
+    }
+
+    private fun trimHistory(history: JSONArray): JSONArray {
+        val trimmed = JSONArray()
+        val start = (history.length() - MAX_TRANSACTIONS).coerceAtLeast(0)
+
+        for (i in start until history.length()) {
+            history.optJSONObject(i)?.let { trimmed.put(it) }
+        }
+
+        return trimmed
+    }
+
+    private fun readHistory(value: String?): JSONArray {
+        return try {
+            if (value.isNullOrBlank()) JSONArray() else JSONArray(value)
+        } catch (_: Exception) {
+            JSONArray()
+        }
+    }
+}
+
+========== REWARD LIMIT MANAGER ==========
+package com.gopakpak.learn
+
+import android.content.Context
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+object GPLRewardLimitManager {
+
+    const val DAILY_LIMIT = 10
+    const val COOLDOWN_MS = 80_000L
+
+    private const val PREFS_NAME = "gpl_reward_limits_v1"
+    private const val KEY_DATE = "date"
+    private const val KEY_COUNT = "count"
+    private const val KEY_LAST_REWARD = "last_reward_at"
+
+    private val lock = Any()
+
+    private fun prefs(context: Context) =
+        context.applicationContext.getSharedPreferences(
+            PREFS_NAME,
+            Context.MODE_PRIVATE
+        )
+
+    private fun today(): String =
+        SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(Date())
+
+    private fun countForToday(p: android.content.SharedPreferences): Int {
+        val currentDate = today()
+
+        if (p.getString(KEY_DATE, "") != currentDate) {
+            p.edit()
+                .putString(KEY_DATE, currentDate)
+                .putInt(KEY_COUNT, 0)
+                .commit()
+            return 0
+        }
+
+        return p.getInt(KEY_COUNT, 0).coerceAtLeast(0)
+    }
+
+    fun rewardCount(context: Context): Int = synchronized(lock) {
+        countForToday(prefs(context))
+    }
+
+    fun cooldownRemaining(context: Context): Long = synchronized(lock) {
+        val last = prefs(context).getLong(KEY_LAST_REWARD, 0L)
+        if (last <= 0L) return@synchronized 0L
+
+        val elapsed = System.currentTimeMillis() - last
+        if (elapsed < 0L) COOLDOWN_MS
+        else (COOLDOWN_MS - elapsed).coerceAtLeast(0L)
+    }
+
+    fun canReceiveReward(context: Context): Boolean = synchronized(lock) {
+        val p = prefs(context)
+        countForToday(p) < DAILY_LIMIT &&
+            cooldownRemaining(context) == 0L
+    }
+
+    fun recordSuccessfulReward(context: Context): Boolean =
+        synchronized(lock) {
+            val p = prefs(context)
+            val count = countForToday(p)
+            val now = System.currentTimeMillis()
+            val last = p.getLong(KEY_LAST_REWARD, 0L)
+
+            val elapsed = now - last
+            val coolingDown = last > 0L &&
+                (elapsed < 0L || elapsed < COOLDOWN_MS)
+
+            if (count >= DAILY_LIMIT || coolingDown) {
+                return@synchronized false
+            }
+
+            p.edit()
+                .putString(KEY_DATE, today())
+                .putInt(KEY_COUNT, count + 1)
+                .putLong(KEY_LAST_REWARD, now)
+                .commit()
+        }
+}
+
+========== RESPONSIVE SYSTEM ==========
+app/src/main/java/com/gopakpak/learn/GPLWordQuestActivity.kt:81:    private val fontScale get() = globalFontScale
+app/src/main/java/com/gopakpak/learn/GPLWordQuestActivity.kt:88:    override fun onResponsiveSizeChanged(size: GPLResponsive.WindowSize) {
+app/src/main/java/com/gopakpak/learn/GPLWordQuestActivity.kt:127:                fontScale = fontScale,
+app/src/main/java/com/gopakpak/learn/GPLWordQuestActivity.kt:938:        val columns = if (contentWidthDp >= 600f) 4 else 2
+app/src/main/java/com/gopakpak/learn/GPLWordQuestActivity.kt:1204:        val columns = ((contentWidthDp - 16f) / 50f)
+app/src/main/java/com/gopakpak/learn/GPLWordQuestActivity.kt:1209:            (contentWidthDp - 16f - columns * 6f) / columns
+app/src/main/java/com/gopakpak/learn/GPLWordQuestActivity.kt:1235:                tileButton.textSize = 18f * fontScale
+app/src/main/java/com/gopakpak/learn/GPLWordQuestActivity.kt:1539:                    textSize = 10f * fontScale
+app/src/main/java/com/gopakpak/learn/GPLWordQuestActivity.kt:1584:            (contentWidthDp - 28f) / maxWordLength
+app/src/main/java/com/gopakpak/learn/GPLWordQuestActivity.kt:1603:                    textSize = 17f * fontScale
+app/src/main/java/com/gopakpak/learn/GPLWordQuestActivity.kt:1661:        val bankColumns = ((contentWidthDp - 20f) / 44f)
+app/src/main/java/com/gopakpak/learn/GPLWordQuestActivity.kt:1664:            (contentWidthDp - bankColumns * 6f - 16f) / bankColumns
+app/src/main/java/com/gopakpak/learn/GPLWordQuestActivity.kt:1694:                tileButton.textSize = 17f * fontScale
+app/src/main/java/com/gopakpak/learn/GPLWordQuestActivity.kt:1971:        val compact = contentWidthDp < 390f
+app/src/main/java/com/gopakpak/learn/GPLWordQuestActivity.kt:2098:        val tileColumns = ((contentWidthDp / 2f - 24f) / 48f).toInt().coerceIn(2, 4)
+app/src/main/java/com/gopakpak/learn/GPLWordQuestActivity.kt:2099:        val tileSize = ((contentWidthDp / 2f - 18f - tileColumns * 4f) / tileColumns)
+app/src/main/java/com/gopakpak/learn/GPLWordQuestActivity.kt:2118:                    textSize = 15f * fontScale
+app/src/main/java/com/gopakpak/learn/GPLWordQuestActivity.kt:2156:        }.apply { textSize = 9f * fontScale; setPadding(dp(2), dp(4), dp(2), dp(4)) }
+app/src/main/java/com/gopakpak/learn/GPLWordQuestActivity.kt:2160:            textSize = 9f * fontScale
+app/src/main/java/com/gopakpak/learn/GPLWordQuestActivity.kt:2173:                textSize = 10f * fontScale
+app/src/main/java/com/gopakpak/learn/GPLWordQuestActivity.kt:2595:            textSize = 14f * fontScale
+app/src/main/java/com/gopakpak/learn/GPLWordQuestActivity.kt:2615:            textSize = 14f * fontScale
+app/src/main/java/com/gopakpak/learn/GPLWordQuestActivity.kt:2682:        textSize = 15f * fontScale
+app/src/main/java/com/gopakpak/learn/GPLWordQuestActivity.kt:2704:            textSize = size * fontScale
+app/src/main/java/com/gopakpak/learn/GPLBaseActivity.kt:17:    private var appliedFontScale: Float? = null
+app/src/main/java/com/gopakpak/learn/GPLBaseActivity.kt:23:    private var currentResponsiveSize = GPLResponsive.WindowSize(
+app/src/main/java/com/gopakpak/learn/GPLBaseActivity.kt:25:        GPLResponsive.SizeClass.COMPACT,
+app/src/main/java/com/gopakpak/learn/GPLBaseActivity.kt:26:        GPLResponsive.SizeClass.COMPACT
+app/src/main/java/com/gopakpak/learn/GPLBaseActivity.kt:29:    protected val responsiveSize: GPLResponsive.WindowSize
+app/src/main/java/com/gopakpak/learn/GPLBaseActivity.kt:32:    protected val contentWidthDp: Float
+app/src/main/java/com/gopakpak/learn/GPLBaseActivity.kt:39:        size: GPLResponsive.WindowSize
+app/src/main/java/com/gopakpak/learn/GPLBaseActivity.kt:45:    protected val globalFontScale: Float
+app/src/main/java/com/gopakpak/learn/GPLBaseActivity.kt:52:        appliedFontScale = GPLTypography.scale(this)
+app/src/main/java/com/gopakpak/learn/GPLBaseActivity.kt:81:        val currentFontScale = GPLTypography.scale(this)
+app/src/main/java/com/gopakpak/learn/GPLBaseActivity.kt:83:            appliedFontScale != null &&
+app/src/main/java/com/gopakpak/learn/GPLBaseActivity.kt:84:            currentFontScale != appliedFontScale
+app/src/main/java/com/gopakpak/learn/GPLBaseActivity.kt:87:            appliedFontScale = currentFontScale
+app/src/main/java/com/gopakpak/learn/GPLBaseActivity.kt:196:                        GPLResponsive.windowSize(view)
+app/src/main/java/com/gopakpak/learn/GPLBaseActivity.kt:232:        val listener = GPLResponsive.observeSizeChanges(content) { size ->
+app/src/main/java/com/gopakpak/learn/GPLBaseActivity.kt:243:                    GPLResponsive.windowSize(content)
+app/src/main/java/com/gopakpak/learn/GPLBaseActivity.kt:251:        size: GPLResponsive.WindowSize
+app/src/main/java/com/gopakpak/learn/GPLResponsive.kt:12:object GPLResponsive {
+app/src/main/java/com/gopakpak/learn/GPLResponsive.kt:20:    data class WindowSize(
+app/src/main/java/com/gopakpak/learn/GPLResponsive.kt:92:    fun windowSize(view: View): WindowSize {
+app/src/main/java/com/gopakpak/learn/GPLResponsive.kt:96:        return WindowSize(
+app/src/main/java/com/gopakpak/learn/GPLResponsive.kt:112:        onSizeChanged: (WindowSize) -> Unit
+app/src/main/java/com/gopakpak/learn/GPLResponsive.kt:130:                onSizeChanged(windowSize(changedView))
+
+========== ANIMATION CHECK (FIXED) ==========
+app/src/main/java/com/gopakpak/learn/SplashActivity.kt:11:import android.animation.AnimatorSet
+app/src/main/java/com/gopakpak/learn/SplashActivity.kt:12:import android.animation.ObjectAnimator
+app/src/main/java/com/gopakpak/learn/SplashActivity.kt:21:    private var splashTitleAnimator: android.animation.ValueAnimator? = null
+app/src/main/java/com/gopakpak/learn/SplashActivity.kt:22:    private var splashAnimatedTitle: TextView? = null
+app/src/main/java/com/gopakpak/learn/SplashActivity.kt:54:        splashAnimatedTitle = title
+app/src/main/java/com/gopakpak/learn/SplashActivity.kt:59:        splashTitleAnimator =
+app/src/main/java/com/gopakpak/learn/SplashActivity.kt:60:            android.animation.ValueAnimator.ofFloat(
+app/src/main/java/com/gopakpak/learn/SplashActivity.kt:65:                repeatCount = android.animation.ValueAnimator.INFINITE
+app/src/main/java/com/gopakpak/learn/SplashActivity.kt:69:                    val center = animation.animatedValue as Float
+app/src/main/java/com/gopakpak/learn/SplashActivity.kt:92:        splashTitleAnimator?.cancel()
+app/src/main/java/com/gopakpak/learn/SplashActivity.kt:93:        splashTitleAnimator = null
+app/src/main/java/com/gopakpak/learn/SplashActivity.kt:95:        splashAnimatedTitle?.let { title ->
+app/src/main/java/com/gopakpak/learn/SplashActivity.kt:101:        splashAnimatedTitle = null
+app/src/main/java/com/gopakpak/learn/SplashActivity.kt:126:        overridePendingTransition(
+app/src/main/java/com/gopakpak/learn/SplashActivity.kt:161:        AnimatorSet().apply {
+app/src/main/java/com/gopakpak/learn/SplashActivity.kt:163:                ObjectAnimator.ofFloat(logo, View.ALPHA, 0f, 1f),
+app/src/main/java/com/gopakpak/learn/SplashActivity.kt:164:                ObjectAnimator.ofFloat(logo, View.SCALE_X, .78f, 1f),
+app/src/main/java/com/gopakpak/learn/SplashActivity.kt:165:                ObjectAnimator.ofFloat(logo, View.SCALE_Y, .78f, 1f),
+app/src/main/java/com/gopakpak/learn/SplashActivity.kt:166:                ObjectAnimator.ofFloat(title, View.ALPHA, 0f, 1f),
+app/src/main/java/com/gopakpak/learn/SplashActivity.kt:167:                ObjectAnimator.ofFloat(subtitle, View.ALPHA, 0f, 1f),
+app/src/main/java/com/gopakpak/learn/SplashActivity.kt:168:                ObjectAnimator.ofFloat(progress, View.ALPHA, 0f, 1f)
+app/src/main/java/com/gopakpak/learn/CocokkanKataActivity.kt:3:import android.animation.ValueAnimator
+app/src/main/java/com/gopakpak/learn/CocokkanKataActivity.kt:433:                    ValueAnimator.ofInt(oldBalance, newBalance).apply {
+app/src/main/java/com/gopakpak/learn/CocokkanKataActivity.kt:436:                            homeBalanceView.text = "🪙${it.animatedValue as Int}"
+app/src/main/java/com/gopakpak/learn/CocokkanKataActivity.kt:463:                    rewardView.animate()
+app/src/main/java/com/gopakpak/learn/CocokkanKataActivity.kt:470:                            rewardView.animate()
+app/src/main/java/com/gopakpak/learn/SusunKalimatActivity.kt:3:import android.animation.ValueAnimator
+app/src/main/java/com/gopakpak/learn/SusunKalimatActivity.kt:319:                    ValueAnimator.ofInt(oldBalance, newBalance).apply {
+app/src/main/java/com/gopakpak/learn/SusunKalimatActivity.kt:322:                            coinBalanceView?.text = "🪙${it.animatedValue as Int}"
+app/src/main/java/com/gopakpak/learn/HomeFragment.kt:4:import android.animation.ValueAnimator
+app/src/main/java/com/gopakpak/learn/HomeFragment.kt:74:    private var umpamaLampAnimator: ValueAnimator? = null
+app/src/main/java/com/gopakpak/learn/HomeFragment.kt:75:    private var animatedUmpamaLamp: android.widget.ImageView? = null
+app/src/main/java/com/gopakpak/learn/HomeFragment.kt:77:    private var titleWaveAnimator: android.animation.ValueAnimator? = null
+app/src/main/java/com/gopakpak/learn/HomeFragment.kt:78:    private var animatedTitle: TextView? = null
+app/src/main/java/com/gopakpak/learn/HomeFragment.kt:114:        animatedTitle = title
+app/src/main/java/com/gopakpak/learn/HomeFragment.kt:117:        titleWaveAnimator =
+app/src/main/java/com/gopakpak/learn/HomeFragment.kt:118:            android.animation.ValueAnimator.ofFloat(
+app/src/main/java/com/gopakpak/learn/HomeFragment.kt:123:                repeatCount = android.animation.ValueAnimator.INFINITE
+app/src/main/java/com/gopakpak/learn/HomeFragment.kt:127:                    val center = animation.animatedValue as Float
+app/src/main/java/com/gopakpak/learn/HomeFragment.kt:150:        titleWaveAnimator?.cancel()
+app/src/main/java/com/gopakpak/learn/HomeFragment.kt:151:        titleWaveAnimator = null
+app/src/main/java/com/gopakpak/learn/HomeFragment.kt:153:        animatedTitle?.let { title ->
+app/src/main/java/com/gopakpak/learn/HomeFragment.kt:159:        animatedTitle = null
+app/src/main/java/com/gopakpak/learn/HomeFragment.kt:167:        if (animatedUmpamaLamp === lamp && umpamaLampAnimator?.isRunning == true) {
+app/src/main/java/com/gopakpak/learn/HomeFragment.kt:172:        animatedUmpamaLamp = lamp
+app/src/main/java/com/gopakpak/learn/HomeFragment.kt:174:        umpamaLampAnimator = ValueAnimator.ofFloat(0.30f, 1f).apply {
+app/src/main/java/com/gopakpak/learn/HomeFragment.kt:176:            repeatCount = ValueAnimator.INFINITE
+app/src/main/java/com/gopakpak/learn/HomeFragment.kt:177:            repeatMode = ValueAnimator.REVERSE
+app/src/main/java/com/gopakpak/learn/HomeFragment.kt:180:            addUpdateListener { animator ->
+app/src/main/java/com/gopakpak/learn/HomeFragment.kt:181:                if (animatedUmpamaLamp === lamp) {
+app/src/main/java/com/gopakpak/learn/HomeFragment.kt:182:                    lamp.alpha = animator.animatedValue as Float
+app/src/main/java/com/gopakpak/learn/HomeFragment.kt:190:        umpamaLampAnimator?.cancel()
+app/src/main/java/com/gopakpak/learn/HomeFragment.kt:191:        umpamaLampAnimator = null
+app/src/main/java/com/gopakpak/learn/HomeFragment.kt:192:        animatedUmpamaLamp?.alpha = 1f
+app/src/main/java/com/gopakpak/learn/HomeFragment.kt:193:        animatedUmpamaLamp = null
+app/src/main/java/com/gopakpak/learn/GPLSearchField.kt:3:import android.animation.ValueAnimator
+app/src/main/java/com/gopakpak/learn/GPLSearchField.kt:41:    private var labelAnimator: ValueAnimator? = null
+app/src/main/java/com/gopakpak/learn/GPLSearchField.kt:147:    private fun updateFloatingState(animate: Boolean = true) {
+app/src/main/java/com/gopakpak/learn/GPLSearchField.kt:151:        labelAnimator?.cancel()
+app/src/main/java/com/gopakpak/learn/GPLSearchField.kt:153:        if (animate && floatingProgress != target) {
+app/src/main/java/com/gopakpak/learn/GPLSearchField.kt:154:            labelAnimator = ValueAnimator.ofFloat(floatingProgress, target).apply {
+app/src/main/java/com/gopakpak/learn/GPLSearchField.kt:158:                    floatingProgress = it.animatedValue as Float
+app/src/main/java/com/gopakpak/learn/GPLSearchField.kt:196:        labelAnimator?.cancel()
+app/src/main/java/com/gopakpak/learn/GPLWordQuestActivity.kt:2360:        panel.animate()
+
+========== END ==========

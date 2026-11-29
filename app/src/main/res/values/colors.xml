@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="forest_green">#0A1B3D</color>
+    <color name="leaf_green">#CDA44C</color>
+    <color name="sage_green">#D8C28C</color>
+    <color name="natural_cream">#F8F6ED</color>
+    <color name="pure_white">#FFFFFF</color>
+    <color name="text_dark">#1D2A3E</color>
+    <color name="text_secondary">#667085</color>
+    <color name="border_soft">#E8E0CC</color>
+    <color name="success_green">#39734D</color>
+    <color name="navy_dark">#0A1B3D</color>
+    <color name="gold_primary">#CDA44C</color>
+    <color name="cream_light">#F8F6ED</color>
+</resources>

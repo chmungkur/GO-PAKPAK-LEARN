@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="@color/natural_cream"
+    android:padding="20dp">
+
+    <!-- HEADER -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingBottom="20dp">
+
+        <TextView
+            android:id="@+id/btnKembaliDetail"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:gravity="center"
+            android:text="‹"
+            android:textSize="32sp"
+            android:textColor="@color/forest_green"
+            android:background="@drawable/bg_menu"
+            android:clickable="true"
+            android:focusable="true" />
+
+        <TextView
+            android:id="@+id/tvHeaderDetail"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="14dp"
+            android:text="GO PAKPAK LEARN"
+            android:textColor="@color/forest_green"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+
+    </LinearLayout>
+
+    <!-- JUDUL MATERI -->
+    <TextView
+        android:id="@+id/tvJudulDetail"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Judul Materi"
+        android:textColor="@color/navy_dark"
+        android:textSize="24sp"
+        android:textStyle="bold"
+        android:letterSpacing="0.01" />
+
+    <TextView
+        android:id="@+id/tvDeskripsiDetail"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:layout_marginBottom="22dp"
+        android:text="Pelajari materi bahasa Pakpak."
+        android:textColor="@color/text_secondary"
+        android:textSize="14sp"
+        android:lineSpacingExtra="2dp" />
+
+    <!-- ISI MATERI -->
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <LinearLayout
+            android:id="@+id/containerDetail"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
+
+    </ScrollView>
+
+    <!-- TOMBOL SELESAI -->
+    <Button
+        android:id="@+id/btnSelesaiBelajar"
+        android:layout_width="match_parent"
+        android:layout_height="54dp"
+        android:layout_marginTop="12dp"
+        android:text="Tandai Selesai"
+        android:textColor="@color/pure_white"
+        android:textStyle="bold"
+        android:textSize="15sp"
+        android:background="@drawable/bg_lesson_complete"
+        android:backgroundTint="@null"
+        android:textAllCaps="false" />
+
+</LinearLayout>

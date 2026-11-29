@@ -1,0 +1,111 @@
+import java.io.File
+import java.util.Properties
+
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+}
+
+val signingPropertiesFile = File(
+    System.getProperty("user.home"),
+    ".gpl-signing/keystore.properties"
+)
+
+val signingProperties = Properties().apply {
+    if (signingPropertiesFile.isFile) {
+        signingPropertiesFile.inputStream().use { load(it) }
+    }
+}
+
+fun signingProperty(key: String): String {
+    return signingProperties.getProperty(key)
+        ?.takeIf { it.isNotBlank() }
+        ?: throw GradleException("Missing '$key' in keystore.properties")
+}
+
+android {
+    buildFeatures {
+        buildConfig = true
+    }
+
+    namespace = "com.gopakpak.learn"
+    compileSdk = 36
+
+    defaultConfig {
+        applicationId = "com.gopakpak.learn"
+        minSdk = 24
+        targetSdk = 36
+        versionCode = 2
+        versionName = "1.1"
+    }
+
+    signingConfigs {
+        create("release") {
+            storeFile = File(signingProperty("storeFile"))
+            storePassword = signingProperty("storePassword")
+            keyAlias = signingProperty("keyAlias")
+            keyPassword = signingProperty("keyPassword")
+        }
+    }
+
+    buildTypes {
+        getByName("debug") {
+            applicationIdSuffix = ".debug"
+            buildConfigField("Boolean", "ADMOB_SCREENSHOT_MODE", "false")
+            manifestPlaceholders["ADMOB_APP_ID"] =
+                "ca-app-pub-3940256099942544~3347511713"
+            buildConfigField("String", "ADMOB_APP_ID", "\"ca-app-pub-3940256099942544~3347511713\"")
+            buildConfigField("String", "ADMOB_BANNER_ID", "\"ca-app-pub-3940256099942544/9214589741\"")
+            buildConfigField("String", "ADMOB_BANNER_MAIN_ID", "\"ca-app-pub-3940256099942544/9214589741\"")
+            buildConfigField("String", "ADMOB_BANNER_PELAJARAN_DASAR_ID", "\"ca-app-pub-3940256099942544/9214589741\"")
+            buildConfigField("String", "ADMOB_BANNER_PERCAKAPAN_ID", "\"ca-app-pub-3940256099942544/9214589741\"")
+            buildConfigField("String", "ADMOB_BANNER_KUIS_ID", "\"ca-app-pub-3940256099942544/9214589741\"")
+            buildConfigField("String", "ADMOB_BANNER_TEBAK_ARTI_ID", "\"ca-app-pub-3940256099942544/9214589741\"")
+            buildConfigField("String", "ADMOB_BANNER_BACA_TULIS_ID", "\"ca-app-pub-3940256099942544/9214589741\"")
+            buildConfigField("String", "ADMOB_BANNER_GAME_ID", "\"ca-app-pub-3940256099942544/9214589741\"")
+            buildConfigField("String", "ADMOB_INTERSTITIAL_ID", "\"ca-app-pub-3940256099942544/1033173712\"")
+            buildConfigField("String", "ADMOB_REWARDED_ID", "\"ca-app-pub-3940256099942544/5224354917\"")
+        }
+
+        getByName("release") {
+            isMinifyEnabled = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
+            buildConfigField("Boolean", "ADMOB_SCREENSHOT_MODE", "false")
+            signingConfig = signingConfigs.getByName("release")
+            manifestPlaceholders["ADMOB_APP_ID"] =
+                "ca-app-pub-4431273557001325~9136978129"
+            buildConfigField("String", "ADMOB_APP_ID", "\"ca-app-pub-4431273557001325~9136978129\"")
+            buildConfigField("String", "ADMOB_BANNER_ID", "\"ca-app-pub-4431273557001325/4436324943\"")
+            buildConfigField("String", "ADMOB_BANNER_MAIN_ID", "\"ca-app-pub-4431273557001325/4436324943\"")
+            buildConfigField("String", "ADMOB_BANNER_PELAJARAN_DASAR_ID", "\"ca-app-pub-4431273557001325/3707736635\"")
+            buildConfigField("String", "ADMOB_BANNER_PERCAKAPAN_ID", "\"ca-app-pub-4431273557001325/7849006676\"")
+            buildConfigField("String", "ADMOB_BANNER_KUIS_ID", "\"ca-app-pub-4431273557001325/6086487964\"")
+            buildConfigField("String", "ADMOB_BANNER_TEBAK_ARTI_ID", "\"ca-app-pub-4431273557001325/8483431494\"")
+            buildConfigField("String", "ADMOB_BANNER_BACA_TULIS_ID", "\"ca-app-pub-4431273557001325/1291337185\"")
+            buildConfigField("String", "ADMOB_BANNER_GAME_ID", "\"ca-app-pub-4431273557001325/1043925173\"")
+            buildConfigField("String", "ADMOB_INTERSTITIAL_ID", "\"ca-app-pub-4431273557001325/6064092223\"")
+            buildConfigField("String", "ADMOB_REWARDED_ID", "\"ca-app-pub-4431273557001325/7407149392\"")
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    kotlin {
+        compilerOptions {
+            jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+        }
+    }
+}
+
+dependencies {
+    implementation("androidx.core:core:1.17.0")
+    implementation("androidx.fragment:fragment-ktx:1.8.9")
+    implementation("com.google.android.libraries.ads.mobile.sdk:ads-mobile-sdk:1.6.0")
+    implementation("com.google.android.ump:user-messaging-platform:4.0.0")
+}

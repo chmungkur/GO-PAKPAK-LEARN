@@ -1,0 +1,53 @@
+# Gradle cache
+.gradle/
+.kotlin/
+
+# Build outputs
+build/
+app/build/
+
+# Local machine configuration
+local.properties
+
+# Signing credentials
+*.jks
+*.keystore
+keystore.properties
+
+# Private credentials
+google-services.json
+.env
+.env.*
+*.pem
+*.key
+
+# Generated packages
+*.apk
+*.aab
+
+# Logs and temporary files
+*.log
+*.tmp
+*.bak
+*.backup
+
+# Temporary staging
+launcher_icon_staging/
+
+# Audit cache
+.ads_audit/
+
+# Temporary and backup source files
+*.backup
+*.backup_*
+*.bak
+*.bak_*
+*.backup_*.kt
+*.backup_*.json
+*.bak_*.kt
+
+# Specific temporary files
+R.id.*
+GPL_World5_Audit.zip
+gradle-wrapper.properties.backup_*
+*_backup_*
