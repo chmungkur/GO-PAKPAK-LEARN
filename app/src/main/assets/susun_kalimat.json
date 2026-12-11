@@ -1,0 +1,460 @@
+{
+  "sentences": [
+    {
+      "pakpak": "Guru ibagas mengajari.",
+      "indonesia": "Guru mengajar didalam."
+    },
+    {
+      "pakpak": "Mola oda kita ise nola?.",
+      "indonesia": "Kalau bukan kita siapa lagi?."
+    },
+    {
+      "pakpak": "Ulang bagahken bana kalak nampuhun.",
+      "indonesia": "Jangan beritahu sama orang nampuhun."
+    },
+    {
+      "pakpak": "i ajak ko deng kidah aku mengkail.",
+      "indonesia": "Kamu ajak lagi aku mancing."
+    },
+    {
+      "pakpak": "Ulang lupa ko memagahken bana da!.",
+      "indonesia": "Jangan lupa memberitahu dia ya!."
+    },
+    {
+      "pakpak": "Kapal terbang idi merlabuh i lapangan polonia.",
+      "indonesia": "Pesawat terbang itu mendarat di lapangan Polonia."
+    },
+    {
+      "pakpak": "Karina kalak i kade-kade nami.",
+      "indonesia": "Semua mereka sanak famili kami."
+    },
+    {
+      "pakpak": "Mende gambaren Ali.",
+      "indonesia": "Indah lukisan Ali."
+    },
+    {
+      "pakpak": "Kade untung rogina mola usul i itolak.",
+      "indonesia": "Apa untung ruginya jikalau usul itu ditolak."
+    },
+    {
+      "pakpak": "Kenaikan pangkat memain pemendeken nasib.",
+      "indonesia": "Kenaikan pangkat berakibat perbaikan nasib."
+    },
+    {
+      "pakpak": "Bagak-bagak kalak Pakpak.",
+      "indonesia": "Cantik-cantik orang Pakpak."
+    },
+    {
+      "pakpak": "Isepe pembelana pasti itangkup.",
+      "indonesia": "Siapa pun pembelanya pasti ditangkap."
+    },
+    {
+      "pakpak": "ia roh itikki kami mangan",
+      "indonesia": "Ia datang ketika kami makan."
+    },
+    {
+      "pakpak": "roh ia terus, terus-terusen mengido",
+      "indonesia": "Datang dia selalu, setiap kali meminta."
+    },
+    {
+      "pakpak": "sapo idi si pernah bekkas Ali",
+      "indonesia": "Rumah itu yang pernah ditempati Ali."
+    },
+    {
+      "pakpak": "aku mangan nakan.",
+      "indonesia": "Saya makan nasi."
+    },
+    {
+      "pakpak": "kalak i main bola.",
+      "indonesia": "Mereka bermain bola."
+    },
+    {
+      "pakpak": "Ia menurat buku.",
+      "indonesia": "Dia menulis buku."
+    },
+    {
+      "pakpak": "Inang melaga tikan mangan.",
+      "indonesia": "Ibu marah saat makan."
+    },
+    {
+      "pakpak": "Bapa mengelotok sabah dekket inang menuan rorohen.",
+      "indonesia": "Ayah membajak sawah dan Ibu menanam sayur."
+    },
+    {
+      "pakpak": "Ia berkat tikan kami ideng roh.",
+      "indonesia": "Dia berangkat ketika kami baru tiba."
+    },
+    {
+      "pakpak": "Aku naing laus, mla roh kalak i.",
+      "indonesia": "Saya akan pergi jika orang itu datang."
+    },
+    {
+      "pakpak": "Ia happu ukurna kumerna idangdangi utang.",
+      "indonesia": "Dia bingung karena didesak oleh hutang."
+    },
+    {
+      "pakpak": "Ulang perukur Cian.",
+      "indonesia": "Jangan Iri hati."
+    },
+    {
+      "pakpak": "Ia pekade sapona kumerna enggo lot kepengna.",
+      "indonesia": "Dia memperbaiki rumahnya karena sudah ada uangnya."
+    },
+    {
+      "pakpak": "Kalak i merdalan pedua-dua.",
+      "indonesia": "Mereka berjalan dua-duaan."
+    },
+    {
+      "pakpak": "Ali merdea isap.",
+      "indonesia": "Ali berjualan rokok."
+    },
+    {
+      "pakpak": "Dedahen mitakken kail.",
+      "indonesia": "Adik melemparkan pancing."
+    },
+    {
+      "pakpak": "Ia petuduhken sinibettohna.",
+      "indonesia": "Dia memperlihatkan kemampuannya."
+    },
+    {
+      "pakpak": "Kaka doholi guru.",
+      "indonesia": "Abang guru."
+    },
+    {
+      "pakpak": "Bapa tukang kayu.",
+      "indonesia": "Ayah tukang kayu."
+    },
+    {
+      "pakpak": "Dedahen tukang batu.",
+      "indonesia": "Adik tukang batu."
+    },
+    {
+      "pakpak": "Bapa guru.",
+      "indonesia": "Ayah guru."
+    },
+    {
+      "pakpak": "Lae mul.",
+      "indonesia": "Mata air."
+    },
+    {
+      "pakpak": "Dedahen kaka.",
+      "indonesia": "Abang adik."
+    },
+    {
+      "pakpak": "Gambaren Ali toko indahna.",
+      "indonesia": "Lukisan Ali sangatlah indah."
+    },
+    {
+      "pakpak": "Mbernit ate.",
+      "indonesia": "Sakit hati."
+    },
+    {
+      "pakpak": "Ate keleng.",
+      "indonesia": "Cinta kasih."
+    },
+    {
+      "pakpak": "Ia jengeng.",
+      "indonesia": "Dia nakal."
+    },
+    {
+      "pakpak": "Oda emas loyang i.",
+      "indonesia": "Bukan emas kuningan itu."
+    },
+    {
+      "pakpak": "Enggo bage mbentar bajuna.",
+      "indonesia": "Sudah memutih bajunya."
+    },
+    {
+      "pakpak": "Enggo meratah page.",
+      "indonesia": "Sudah menghijau padi."
+    },
+    {
+      "pakpak": "Ndai nai mbara matana.",
+      "indonesia": "Sejak tadi merah matanya."
+    },
+    {
+      "pakpak": "Ali merdea isap isadenang.",
+      "indonesia": "Ali berjualan rokok di sana."
+    },
+    {
+      "pakpak": "Kalak i laus me Jakarta.",
+      "indonesia": "Mereka pergi ke Jakarta."
+    },
+    {
+      "pakpak": "Inang mardakan nakan.",
+      "indonesia": "Ibu memasak nasi."
+    },
+    {
+      "pakpak": "Dedahen laus milae.",
+      "indonesia": "Adik pergi ke sungai."
+    },
+    {
+      "pakpak": "Kalak i merdalan sidua sambing.",
+      "indonesia": "Mereka berjalan berdua saja."
+    },
+    {
+      "pakpak": "Ulang pelin rana kessa,.",
+      "indonesia": "Jangan Hanya Sekedar bicara."
+    },
+    {
+      "pakpak": "Laus mi Jakarta kalak i.",
+      "indonesia": "Pergi ke Jakarta mereka."
+    },
+    {
+      "pakpak": "Merdakan nakan inang.",
+      "indonesia": "Memasak nasi ibu."
+    },
+    {
+      "pakpak": "Laus milae dedahen.",
+      "indonesia": "Pergi ke sungai adik."
+    },
+    {
+      "pakpak": "Menter bakune pana enggo.",
+      "indonesia": "sudah bagaimana rupanya."
+    },
+    {
+      "pakpak": "Ia madeng sijahe.",
+      "indonesia": "Dia belum bersuami."
+    },
+    {
+      "pakpak": "Dedaen penepa besi.",
+      "indonesia": "Adik tukang besi."
+    },
+    {
+      "pakpak": "Puhun penepa batu.",
+      "indonesia": "Paman tukang batu."
+    },
+    {
+      "pakpak": "Namberru tukang jarum.",
+      "indonesia": "Bibi tukang jahit."
+    },
+    {
+      "pakpak": "Merkade ngo ke isi.",
+      "indonesia": "sedang apa kalian disana."
+    },
+    {
+      "pakpak": "ulang ko bagi.",
+      "indonesia": "jangan kamu begitu."
+    },
+    {
+      "pakpak": "etake mo laus.",
+      "indonesia": "ayoklah kita pergi."
+    },
+    {
+      "pakpak": "Pegeluh ke mo mesin ndai.",
+      "indonesia": "Hidupkan kalian lah mesin tadi."
+    },
+    {
+      "pakpak": "lalap meddem sambing.",
+      "indonesia": "selalu tidur terus."
+    },
+    {
+      "pakpak": "Kasa kene oda roh misen?",
+      "indonesia": "Mengapa kamu tidak datang kemari?"
+    },
+    {
+      "pakpak": "Kono ngo roh misen barang aku roh mi sadei?",
+      "indonesia": "Engkau yang datang kemari atau saya datang ke sana?"
+    },
+    {
+      "pakpak": "Ise laus mi sadonang?",
+      "indonesia": "Siapa pergi ke sana?"
+    },
+    {
+      "pakpak": "Enggo mengakku ia?",
+      "indonesia": "Sudah mengaku dia?"
+    },
+    {
+      "pakpak": "Sadike mbue tamu karina?",
+      "indonesia": "Berapa jumlah tamu semuanya?"
+    },
+    {
+      "pakpak": "Kono boi laus asalken ibettoh partuamu?",
+      "indonesia": "Kamu boleh pergi asalkan tahu orang tuamu."
+    },
+    {
+      "pakpak": "Ise dengnganmu kibereken surat bapa ndai?",
+      "indonesia": "Dengan siapa kamu memberikan surat ayah tadi?"
+    },
+    {
+      "pakpak": "Ndorok ngo kono kidokken pengakapmu?",
+      "indonesia": "Dapatkah engkau mengungkapkan perasaanmu?"
+    },
+    {
+      "pakpak": "Kade ngo artina mersaongken bulung ntuai?",
+      "indonesia": "Apakah artinya berpayungkan daun tua itu?"
+    },
+    {
+      "pakpak": "Kalak idi simertatapen.",
+      "indonesia": "Mereka saling berpandang."
+    },
+    {
+      "pakpak": "Kade ngo si salah i.",
+      "indonesia": "apa yang salah itu ."
+    },
+    {
+      "pakpak": "Kade si enggo isesalken?",
+      "indonesia": "Apa yang mulai disesali."
+    },
+    {
+      "pakpak": "Ia mo si jarangna roh rapat!",
+      "indonesia": "Dia yang terjarang datang rapat!"
+    },
+    {
+      "pakpak": "Isen mo bekas perlenggemenna!",
+      "indonesia": "Di sinilah tempat pernaungan nya!"
+    },
+    {
+      "pakpak": "Ia mo simenjamah ulan i!",
+      "indonesia": "Dialah yang menangani pekerjaan itu!"
+    },
+    {
+      "pakpak": "Ndor ke roh misen!",
+      "indonesia": "Cepat kalian datang kemari!"
+    },
+    {
+      "pakpak": "Garar ma utangmu i!",
+      "indonesia": "Bayarlah hutangmu itu!"
+    },
+    {
+      "pakpak": "Laus mo ko bagendari!",
+      "indonesia": "Pergilah kamu sekarang!"
+    },
+    {
+      "pakpak": "Beremben ndor ko roh!",
+      "indonesia": "Besok cepat kamu datang!"
+    },
+    {
+      "pakpak": "Oda ndorok mencedur i babo belagen i!",
+      "indonesia": "Tidak boleh meludah di atas tikar itu!"
+    },
+    {
+      "pakpak": "Oda ndorok ko mulak bagenda dari!",
+      "indonesia": "Tidak boleh kamu pulang sekarang!"
+    },
+    {
+      "pakpak": "Ulang misade misen ke!",
+      "indonesia": "Jangan ke sana kemari kalian!"
+    },
+    {
+      "pakpak": "Oda ndorok mangan mella oda pulung karina!",
+      "indonesia": "Tidak boleh makan sebelum kumpul semua!"
+    },
+    {
+      "pakpak": "Kami mengido bantuanmu.",
+      "indonesia": "Kami meminta bantuanmu."
+    },
+    {
+      "pakpak": "Bapa melaga.",
+      "indonesia": "Ayah marah."
+    },
+    {
+      "pakpak": "Ia happu.",
+      "indonesia": "Dia bingung."
+    },
+    {
+      "pakpak": "Inang leja.",
+      "indonesia": "Ibu letih."
+    },
+    {
+      "pakpak": "Ani kasah.",
+      "indonesia": "Ani rajin."
+    },
+    {
+      "pakpak": "Bapa melaga kalohon.",
+      "indonesia": "Ayah marah sekali."
+    },
+    {
+      "pakpak": "Bantu le aku.",
+      "indonesia": "Bantu dulu saya ."
+    },
+    {
+      "pakpak": "Inang leja kalon.",
+      "indonesia": "Ibu letih sekali."
+    },
+    {
+      "pakpak": "Ia berkat.",
+      "indonesia": "Dia berangkat."
+    },
+    {
+      "pakpak": "Ahmat merdea.",
+      "indonesia": "Ahmad berjualan."
+    },
+    {
+      "pakpak": "Anggi medem.",
+      "indonesia": "Adik tidur."
+    },
+    {
+      "pakpak": "Namberru meridi.",
+      "indonesia": "Bibi mandi."
+    },
+    {
+      "pakpak": "Inang medem i datas pedemen.",
+      "indonesia": "Ibu tidur di atas tempat tidur."
+    },
+    {
+      "pakpak": "Kasa ngo kenah bagi?.",
+      "indonesia": "Kenapa harus seperti itu?."
+    },
+    {
+      "pakpak": "Kalak i mangani i sapo.",
+      "indonesia": "Mereka makan di rumah."
+    },
+    {
+      "pakpak": "Empung laus mi Jakarta.",
+      "indonesia": "Kakek pergi ke Jakarta."
+    },
+    {
+      "pakpak": "Manuk kabang.",
+      "indonesia": "Ayam terbang."
+    },
+    {
+      "pakpak": "Bapa laus.",
+      "indonesia": "Ayah pergi."
+    },
+    {
+      "pakpak": "Ia mangan.",
+      "indonesia": "Dia makan."
+    },
+    {
+      "pakpak": "Inang merdaken.",
+      "indonesia": "Ibu memasak."
+    },
+    {
+      "pakpak": "Dedahen mangan nakan.",
+      "indonesia": "Adik makan nasi."
+    },
+    {
+      "pakpak": "Ia laus mi sabah.",
+      "indonesia": "Dia pergi ke sawah."
+    },
+    {
+      "pakpak": "Inang letja krejo.",
+      "indonesia": "Ibu capek bekerja."
+    },
+    {
+      "pakpak": "Tellu kalak i.",
+      "indonesia": "Bertiga mereka."
+    },
+    {
+      "pakpak": "Roh famili.",
+      "indonesia": "Datang tamu."
+    },
+    {
+      "pakpak": "Sakiten ia.",
+      "indonesia": "Sakit dia."
+    },
+    {
+      "pakpak": "Roh ke menum.",
+      "indonesia": "Datang kalian minum."
+    },
+    {
+      "pakpak": "Laus ia.",
+      "indonesia": "Pergi dia."
+    },
+    {
+      "pakpak": "Bapa ndungo cegen.",
+      "indonesia": "Ayah bangun pagi."
+    }
+  ]
+}

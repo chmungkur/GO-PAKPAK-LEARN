@@ -1,0 +1,711 @@
+package com.gopakpak.learn.ui.screens
+
+import androidx.activity.compose.BackHandler
+import androidx.annotation.DrawableRes
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Lightbulb
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.gopakpak.learn.GPLAdsManager
+import com.gopakpak.learn.R
+import com.gopakpak.learn.audio.GplSfx
+import com.gopakpak.learn.ui.components.GplAdaptiveBannerSlot
+import com.gopakpak.learn.ui.components.GplAnimatedProgressBar
+import com.gopakpak.learn.ui.components.GplAnimatedScoreComboPill
+import com.gopakpak.learn.ui.components.GplCenteredContainer
+import com.gopakpak.learn.ui.components.GplConfettiBurstOverlay
+import com.gopakpak.learn.ui.components.GplRewardBannerPill
+import com.gopakpak.learn.ui.components.GplShakeContainer
+import com.gopakpak.learn.ui.components.findActivity
+import com.gopakpak.learn.ui.theme.LocalGplColors
+import com.gopakpak.learn.ui.viewmodel.GplUiState
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+private data class BudayaImageQuestion(
+    val level: Int,
+    @DrawableRes val imageRes: Int,
+    val question: String,
+    val answer: String,
+    val options: List<String>,
+    val fact: String
+)
+
+private val budayaImageBank: List<BudayaImageQuestion> = listOf(
+    // LEVEL 1: Pengenalan Budaya Pakpak
+    BudayaImageQuestion(
+        level = 1,
+        imageRes = R.drawable.img_budaya_sopo_mbelin,
+        question = "Apa nama rumah adat tradisional masyarakat Pakpak pada gambar ini?",
+        answer = "Sopo Mbelin",
+        options = listOf("Sopo Mbelin", "Rabi Munduk", "Mejan", "Kalondang"),
+        fact = "Sopo Mbelin berarti 'rumah besar' dan berfungsi sebagai balai musyawarah (runggu) serta identitas arsitektur Pakpak."
+    ),
+    BudayaImageQuestion(
+        level = 1,
+        imageRes = R.drawable.img_budaya_pelleng,
+        question = "Makanan khas Pakpak berbahan nasi berbumbu kuning dan rempah ini disebut?",
+        answer = "Pelleng",
+        options = listOf("Pelleng", "Ikan Binennem", "Nditak Ndiraburen", "Ginaru Pote"),
+        fact = "Pelleng disajikan pada momen penting adat Pakpak seperti merantau, membuka ladang, atau upacara syukur."
+    ),
+    BudayaImageQuestion(
+        level = 1,
+        imageRes = R.drawable.img_budaya_kalondang,
+        question = "Alat musik pukul kayu tradisional Pakpak pada gambar ini bernama?",
+        answer = "Kalondang",
+        options = listOf("Kalondang", "Merapi-api", "Bulang-bulang", "Lapihen"),
+        fact = "Kalondang dan Gung dimainkan bersama untuk mengiringi tarian tradisional seperti Tatak Mamuro."
+    ),
+    BudayaImageQuestion(
+        level = 1,
+        imageRes = R.drawable.img_budaya_mejan,
+        question = "Pahatan batu bersejarah peninggalan leluhur Pakpak pada gambar disebut?",
+        answer = "Mejan",
+        options = listOf("Mejan", "Binangun", "Kuta", "Oles"),
+        fact = "Mejan adalah peninggalan arkeologis Pakpak berupa patung batu yang melambangkan penghormatan terhadap tokoh adat."
+    ),
+
+    // LEVEL 2: Busana dan Alat Musik
+    BudayaImageQuestion(
+        level = 2,
+        imageRes = R.drawable.img_budaya_oles,
+        question = "Kain tenun tradisional yang menjadi perlengkapan utama busana adat Pakpak disebut?",
+        answer = "Oles",
+        options = listOf("Oles", "Nakan Pagit", "Gung", "Binangun"),
+        fact = "Oles merupakan kain adat Pakpak yang dipadukan bersama baju Merapi-api, kalung Borgot, dan hiasan kepala Saong."
+    ),
+    BudayaImageQuestion(
+        level = 2,
+        imageRes = R.drawable.img_budaya_busana_pakpak,
+        question = "Baju tradisional hitam berhias keemasan pada busana adat Pakpak bernama?",
+        answer = "Merapi-api",
+        options = listOf("Merapi-api", "Cina Tuyung", "Merdohom", "Pinapah"),
+        fact = "Merapi-api berpadu dengan Bulang-bulang, Rante Abak, dan Borgot sebagai simbol wibawa budaya Pakpak."
+    ),
+    BudayaImageQuestion(
+        level = 2,
+        imageRes = R.drawable.img_budaya_gung,
+        question = "Alat musik gong perunggu gantung dalam iringan musik tradisional Pakpak disebut?",
+        answer = "Gung",
+        options = listOf("Gung", "Tongket", "Rabi Munduk", "Lapihen"),
+        fact = "Gung dimainkan bersama Kalondang untuk mengiringi tarian tradisional Pakpak seperti Tatak Mamuro."
+    ),
+
+    // LEVEL 3: Ornamen dan Kearifan Adat
+    BudayaImageQuestion(
+        level = 3,
+        imageRes = R.drawable.img_budaya_gerga_beraspati,
+        question = "Ornamen cicak pada ukiran rumah adat Pakpak yang dikenal sebagai simbol perlindungan disebut?",
+        answer = "Gerga Beraspati",
+        options = listOf("Gerga Beraspati", "Gerga Nengger", "Gerga Parsalimbat", "Gerga Perbunga Koning"),
+        fact = "Gerga Beraspati merupakan salah satu ornamen dalam ragam hias rumah adat Pakpak."
+    ),
+    BudayaImageQuestion(
+        level = 3,
+        imageRes = R.drawable.img_budaya_borgot,
+        question = "Nama aksesori kalung pada busana adat Pakpak ini adalah?",
+        answer = "Borgot",
+        options = listOf("Borgot", "Merbayo", "Runggu", "Menanda Tahun"),
+        fact = "Borgot bersama Saong, Leppa-leppa, dan Rempu Riar menjadi bagian perlengkapan busana adat Pakpak."
+    ),
+    BudayaImageQuestion(
+        level = 3,
+        imageRes = R.drawable.img_budaya_runggu,
+        question = "Kegiatan musyawarah adat bersama masyarakat Pakpak disebut?",
+        answer = "Runggu",
+        options = listOf("Runggu", "Meniktik", "Merburu", "Ginustung"),
+        fact = "Dalam Runggu, unsur Sulang Silima duduk bersama untuk mencapai mufakat adat."
+    )
+)
+
+@Composable
+fun TebakGambarBudayaScreen(
+    uiState: GplUiState,
+    onPlaySfx: (GplSfx) -> Unit,
+    onSpendCoins: suspend (Int, String) -> Boolean,
+    onRecordResult: (level: Int, score: Int, stars: Int, correctCount: Int, mistakes: Int) -> Unit,
+    onExitToHub: () -> Unit
+) {
+    val gplColors = LocalGplColors.current
+    val context = LocalContext.current
+    val activity = context.findActivity()
+    val scope = rememberCoroutineScope()
+
+    val unlockedLevel = (uiState.gameSummaries["tebak_gambar"]?.unlockedLevel ?: 1).coerceIn(1, 3)
+    var activeLevel by remember { mutableStateOf<Int?>(null) }
+    var replaySeed by remember { mutableIntStateOf(kotlin.random.Random.nextInt()) }
+    var notice by remember { mutableStateOf<String?>(null) }
+
+    BackHandler {
+        if (activeLevel != null) activeLevel = null else onExitToHub()
+    }
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        if (activeLevel == null) {
+            LazyColumn(
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.fillMaxSize()
+            ) {
+                item {
+                    GplCenteredContainer {
+                        Card(
+                            shape = RoundedCornerShape(22.dp),
+                            colors = CardDefaults.cardColors(containerColor = gplColors.navy),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(modifier = Modifier.padding(18.dp)) {
+                                Text("🖼️ Tebak Gambar Budaya", style = MaterialTheme.typography.headlineSmall, color = Color.White)
+                                Spacer(Modifier.height(4.dp))
+                                Text(
+                                    text = "Kisi penutup gambar terbuka perlahan — tebak warisan budaya Pakpak secepat mungkin untuk bonus poin!",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = Color.White.copy(alpha = 0.86f)
+                                )
+                            }
+                        }
+                    }
+                }
+
+                items(3) { idx ->
+                    val level = idx + 1
+                    val title = when (level) {
+                        1 -> "Ikon Budaya Pakpak"
+                        2 -> "Busana & Alat Musik"
+                        else -> "Ornamen & Kearifan"
+                    }
+                    val unlocked = level <= unlockedLevel
+                    GplCenteredContainer {
+                        Card(
+                            shape = RoundedCornerShape(18.dp),
+                            colors = CardDefaults.cardColors(
+                                containerColor = if (unlocked) gplColors.surface else gplColors.surfaceAlt
+                            ),
+                            border = BorderStroke(1.2.dp, if (unlocked) gplColors.gold else gplColors.border),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(18.dp))
+                                .clickable(enabled = unlocked) {
+                                    onPlaySfx(GplSfx.TAP)
+                                    replaySeed = kotlin.random.Random.nextInt()
+                                    activeLevel = level
+                                }
+                                .testTag("tg_level_$level")
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(16.dp)
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text("Level $level • $title", style = MaterialTheme.typography.titleMedium, color = gplColors.textPrimary)
+                                    Text("4 Soal Gambar Misteri + Fakta Budaya", style = MaterialTheme.typography.bodySmall, color = gplColors.textSecondary)
+                                }
+                                if (unlocked) {
+                                    Button(
+                                        onClick = {
+                                            onPlaySfx(GplSfx.TAP)
+                                            replaySeed = kotlin.random.Random.nextInt()
+                                            activeLevel = level
+                                        },
+                                        colors = ButtonDefaults.buttonColors(containerColor = gplColors.navy, contentColor = Color.White)
+                                    ) {
+                                        Text("Mainkan")
+                                    }
+                                } else {
+                                    Icon(Icons.Rounded.Lock, contentDescription = "Terkunci", tint = gplColors.textSecondary)
+                                }
+                            }
+                        }
+                    }
+                }
+
+                item {
+                    GplCenteredContainer {
+                        GplAdaptiveBannerSlot(placement = GPLAdsManager.BannerPlacement.GAME)
+                    }
+                }
+
+                item {
+                    GplCenteredContainer {
+                        GameDevelopmentNote()
+                    }
+                }
+            }
+        } else {
+            val level = activeLevel!!
+            val questions = remember(level, replaySeed) {
+                budayaImageBank.filter { it.level == level }
+                    .shuffled(kotlin.random.Random(replaySeed))
+                    .mapIndexed { index, q ->
+                        q.copy(
+                            options = q.options.shuffled(
+                                kotlin.random.Random(replaySeed + index + 1000)
+                            )
+                        )
+                    }
+            }
+            var roundIdx by remember(questions) { mutableIntStateOf(0) }
+            var score by remember(questions) { mutableIntStateOf(0) }
+            var combo by remember(questions) { mutableIntStateOf(0) }
+            var correctCount by remember(questions) { mutableIntStateOf(0) }
+            var mistakes by remember(questions) { mutableIntStateOf(0) }
+            var finished by remember(questions) { mutableStateOf(false) }
+            var freePeekUsed by remember(questions) { mutableStateOf(false) }
+            var confettiTrigger by remember(questions) { mutableIntStateOf(0) }
+            var shakeTrigger by remember(questions) { mutableIntStateOf(0) }
+
+            var chosenOption by remember(questions, roundIdx) { mutableStateOf<String?>(null) }
+            var hiddenOptions by remember(questions, roundIdx) { mutableStateOf(setOf<String>()) }
+            var revealedTiles by remember(questions, roundIdx) {
+                mutableStateOf(listOf(4, 1).toSet())
+            }
+
+            LaunchedEffect(roundIdx, chosenOption, finished) {
+                if (!finished && chosenOption == null) {
+                    val revealOrder = listOf(0, 8, 2, 6, 3, 5, 7)
+                    for (tile in revealOrder) {
+                        if (chosenOption != null) break
+                        delay(1350)
+                        if (chosenOption == null) {
+                            revealedTiles = revealedTiles + tile
+                        }
+                    }
+                }
+            }
+
+            LaunchedEffect(finished) {
+                if (finished && questions.isNotEmpty()) {
+                    val stars = when {
+                        correctCount >= questions.size && mistakes == 0 -> 3
+                        correctCount >= 3 -> 2
+                        else -> 1
+                    }
+                    confettiTrigger++
+                    onPlaySfx(GplSfx.LEVEL_WIN)
+                    onRecordResult(level, score, stars, correctCount, mistakes)
+                    if (level >= 1 && activity != null) {
+                        GPLAdsManager.showInterstitialIfReady(activity)
+                    }
+                }
+            }
+
+            LazyColumn(
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.fillMaxSize()
+            ) {
+                item {
+                    GplCenteredContainer {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column {
+                                Text("Tebak Gambar • Level $level", style = MaterialTheme.typography.titleMedium)
+                                Spacer(Modifier.height(4.dp))
+                                GplAnimatedScoreComboPill(score = score, combo = combo)
+                            }
+                            OutlinedButton(onClick = { activeLevel = null }) { Text("Level") }
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        GplAnimatedProgressBar(
+                            progress = if (questions.isEmpty()) 0f else (roundIdx + 1f) / questions.size.toFloat()
+                        )
+                    }
+                }
+
+                if (finished || questions.isEmpty()) {
+                    val stars = when {
+                        correctCount >= questions.size && mistakes == 0 -> 3
+                        correctCount >= 3 -> 2
+                        else -> 1
+                    }
+                    val xpReward = 40 + stars * 15
+                    val coinReward = 12 + stars * 6
+                    item {
+                        GplCenteredContainer {
+                            Card(
+                                shape = RoundedCornerShape(22.dp),
+                                colors = CardDefaults.cardColors(containerColor = gplColors.surface),
+                                border = BorderStroke(1.5.dp, gplColors.gold),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("tg_result_card")
+                            ) {
+                                Column(
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(24.dp)
+                                ) {
+                                    Text("🏆", style = MaterialTheme.typography.displaySmall)
+                                    Text("Level $level Selesai!", style = MaterialTheme.typography.headlineSmall)
+                                    Spacer(Modifier.height(8.dp))
+                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        repeat(3) { s ->
+                                            Icon(
+                                                Icons.Rounded.Star,
+                                                contentDescription = null,
+                                                tint = if (s < stars) gplColors.gold else gplColors.border,
+                                                modifier = Modifier.size(32.dp)
+                                            )
+                                        }
+                                    }
+                                    Spacer(Modifier.height(8.dp))
+                                    Text("Skor: $score • Benar: $correctCount/${questions.size}", style = MaterialTheme.typography.titleMedium, color = gplColors.gold)
+                                    Spacer(Modifier.height(8.dp))
+                                    GplRewardBannerPill(xp = xpReward, coins = coinReward)
+                                    Spacer(Modifier.height(16.dp))
+                                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                                        OutlinedButton(onClick = { replaySeed = kotlin.random.Random.nextInt() }, modifier = Modifier.weight(1f).height(48.dp)) {
+                                            Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
+                                            Spacer(Modifier.width(4.dp))
+                                            Text("Main Lagi")
+                                        }
+                                        Button(
+                                            onClick = {
+                                                if (level < 3) {
+                                                    replaySeed = kotlin.random.Random.nextInt()
+                                                    activeLevel = level + 1
+                                                } else {
+                                                    activeLevel = null
+                                                }
+                                            },
+                                            colors = ButtonDefaults.buttonColors(containerColor = gplColors.navy, contentColor = Color.White),
+                                            modifier = Modifier.weight(1f).height(48.dp)
+                                        ) {
+                                            Text(if (level < 3) "Level ${level + 1}" else "Daftar Level")
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    val q = questions[roundIdx]
+                    item {
+                        GplCenteredContainer {
+                            GplShakeContainer(shakeKey = shakeTrigger) {
+                                Card(
+                                    shape = RoundedCornerShape(22.dp),
+                                    colors = CardDefaults.cardColors(containerColor = gplColors.surface),
+                                    border = BorderStroke(1.2.dp, gplColors.border),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Column(modifier = Modifier.padding(16.dp)) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Text("Gambar ${roundIdx + 1}/${questions.size}", style = MaterialTheme.typography.labelLarge, color = gplColors.gold)
+                                            val hiddenCount = (9 - revealedTiles.size).coerceAtLeast(0)
+                                            Surface(
+                                                shape = RoundedCornerShape(50),
+                                                color = gplColors.goldSoft
+                                            ) {
+                                                Text(
+                                                    text = if (chosenOption != null || hiddenCount == 0) "Gambar Terbuka" else "Bonus Cepat +${hiddenCount * 15}",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = gplColors.navy,
+                                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
+                                                )
+                                            }
+                                        }
+                                        Spacer(Modifier.height(10.dp))
+
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .aspectRatio(4f / 3f)
+                                                .clip(RoundedCornerShape(16.dp))
+                                        ) {
+                                            Image(
+                                                painter = painterResource(id = q.imageRes),
+                                                contentDescription = "Ilustrasi budaya Pakpak",
+                                                contentScale = ContentScale.Crop,
+                                                modifier = Modifier.fillMaxSize()
+                                            )
+                                            if (chosenOption == null) {
+                                                Column(modifier = Modifier.fillMaxSize()) {
+                                                    for (row in 0..2) {
+                                                        Row(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                                                            for (col in 0..2) {
+                                                                val cellIdx = row * 3 + col
+                                                                val isOpen = cellIdx in revealedTiles
+                                                                val tileAlpha by animateFloatAsState(
+                                                                    targetValue = if (isOpen) 0f else 0.94f,
+                                                                    animationSpec = tween(380),
+                                                                    label = "shutter_$cellIdx"
+                                                                )
+                                                                Box(
+                                                                    contentAlignment = Alignment.Center,
+                                                                    modifier = Modifier
+                                                                        .weight(1f)
+                                                                        .fillMaxSize()
+                                                                        .alpha(tileAlpha)
+                                                                        .background(
+                                                                            if ((row + col) % 2 == 0) gplColors.navy else gplColors.navyElevated
+                                                                        )
+                                                                ) {
+                                                                    if (!isOpen) {
+                                                                        Text(
+                                                                            text = "?",
+                                                                            style = MaterialTheme.typography.titleMedium,
+                                                                            fontWeight = FontWeight.Bold,
+                                                                            color = gplColors.gold.copy(alpha = 0.7f)
+                                                                        )
+                                                                    }
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+
+                                        Spacer(Modifier.height(14.dp))
+                                        Text(
+                                            text = q.question,
+                                            style = MaterialTheme.typography.titleMedium,
+                                            color = gplColors.textPrimary
+                                        )
+                                        Spacer(Modifier.height(12.dp))
+
+                                        q.options.forEachIndexed { optIdx, opt ->
+                                            if (opt in hiddenOptions) return@forEachIndexed
+                                            val locked = chosenOption != null
+                                            val isRight = opt == q.answer
+                                            val isSelected = opt == chosenOption
+                                            val bg = when {
+                                                !locked -> gplColors.surfaceAlt
+                                                isRight -> gplColors.success.copy(alpha = 0.16f)
+                                                isSelected -> gplColors.error.copy(alpha = 0.16f)
+                                                else -> gplColors.surfaceAlt
+                                            }
+                                            val borderColor = when {
+                                                !locked -> gplColors.border
+                                                isRight -> gplColors.success
+                                                isSelected -> gplColors.error
+                                                else -> gplColors.border
+                                            }
+                                            Surface(
+                                                shape = RoundedCornerShape(14.dp),
+                                                color = bg,
+                                                border = BorderStroke(1.3.dp, borderColor),
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .padding(vertical = 4.dp)
+                                                    .clip(RoundedCornerShape(14.dp))
+                                                    .clickable(enabled = !locked) {
+                                                        chosenOption = opt
+                                                        revealedTiles = (0..8).toSet()
+                                                        if (isRight) {
+                                                            combo++
+                                                            correctCount++
+                                                            val speedBonus = (9 - revealedTiles.size).coerceAtLeast(0) * 15
+                                                            score += 110 + combo * 20 + speedBonus
+                                                            onPlaySfx(if (combo >= 3) GplSfx.COMBO else GplSfx.CORRECT)
+                                                        } else {
+                                                            combo = 0
+                                                            mistakes++
+                                                            shakeTrigger++
+                                                            onPlaySfx(GplSfx.WRONG)
+                                                        }
+                                                    }
+                                                    .testTag("tg_option_$optIdx")
+                                            ) {
+                                                Text(
+                                                    text = opt,
+                                                    style = MaterialTheme.typography.titleSmall,
+                                                    color = gplColors.textPrimary,
+                                                    modifier = Modifier.padding(14.dp)
+                                                )
+                                            }
+                                        }
+
+                                        if (chosenOption == null) {
+                                            Spacer(Modifier.height(10.dp))
+                                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                                                OutlinedButton(
+                                                    onClick = {
+                                                        scope.launch {
+                                                            val closed = (0..8).filter { it !in revealedTiles }
+                                                            if (closed.isEmpty()) {
+                                                                notice = "Semua kisi gambar sudah terbuka!"
+                                                                return@launch
+                                                            }
+                                                            val ok = !freePeekUsed || onSpendCoins(10, "Buka Kisi Tebak Gambar")
+                                                            if (ok) {
+                                                                freePeekUsed = true
+                                                                revealedTiles = revealedTiles + closed.shuffled().take(3)
+                                                                onPlaySfx(GplSfx.TAP)
+                                                            } else {
+                                                                notice = "Koin tidak cukup (butuh 10 koin)."
+                                                            }
+                                                        }
+                                                    },
+                                                    modifier = Modifier.weight(1f).height(48.dp)
+                                                ) {
+                                                    Icon(Icons.Rounded.Visibility, contentDescription = null, modifier = Modifier.size(16.dp))
+                                                    Spacer(Modifier.width(4.dp))
+                                                    Text(if (!freePeekUsed) "Buka Kisi Gratis" else "Buka (10)")
+                                                }
+                                                OutlinedButton(
+                                                    onClick = {
+                                                        scope.launch {
+                                                            val wrongs = q.options.filter { it != q.answer && it !in hiddenOptions }
+                                                            if (wrongs.isNotEmpty() && onSpendCoins(15, "Hint 50:50 Tebak Gambar")) {
+                                                                hiddenOptions = hiddenOptions + wrongs.take(2)
+                                                                onPlaySfx(GplSfx.TAP)
+                                                            } else {
+                                                                notice = "Koin tidak cukup (butuh 15 koin)."
+                                                            }
+                                                        }
+                                                    },
+                                                    modifier = Modifier.weight(1f).height(48.dp)
+                                                ) {
+                                                    Icon(Icons.Rounded.Lightbulb, contentDescription = null, modifier = Modifier.size(16.dp))
+                                                    Spacer(Modifier.width(4.dp))
+                                                    Text("50:50 (15)")
+                                                }
+                                            }
+                                        }
+
+                                        AnimatedVisibility(
+                                            visible = chosenOption != null,
+                                            enter = fadeIn(),
+                                            exit = fadeOut()
+                                        ) {
+                                            val isRight = chosenOption == q.answer
+                                            val fbColor = if (isRight) gplColors.success else gplColors.error
+                                            Column {
+                                                Spacer(Modifier.height(12.dp))
+                                                Surface(
+                                                    shape = RoundedCornerShape(14.dp),
+                                                    color = fbColor.copy(alpha = 0.14f),
+                                                    border = BorderStroke(1.dp, fbColor.copy(alpha = 0.5f)),
+                                                    modifier = Modifier.fillMaxWidth()
+                                                ) {
+                                                    Column(modifier = Modifier.padding(12.dp)) {
+                                                        Text(
+                                                            text = if (isRight) "Tepat! ${q.answer}" else "Jawaban benar: ${q.answer}",
+                                                            style = MaterialTheme.typography.titleSmall,
+                                                            color = fbColor
+                                                        )
+                                                        Spacer(Modifier.height(4.dp))
+                                                        Text(
+                                                            text = q.fact,
+                                                            style = MaterialTheme.typography.bodySmall,
+                                                            color = gplColors.textPrimary
+                                                        )
+                                                    }
+                                                }
+                                                Spacer(Modifier.height(10.dp))
+                                                Button(
+                                                    onClick = {
+                                                        if (roundIdx + 1 >= questions.size) finished = true else roundIdx++
+                                                    },
+                                                    colors = ButtonDefaults.buttonColors(containerColor = gplColors.navy, contentColor = Color.White),
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .height(48.dp)
+                                                        .testTag("tg_next_button")
+                                                ) {
+                                                    Text(if (roundIdx + 1 >= questions.size) "Lihat Hasil" else "Gambar Berikutnya")
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            GplConfettiBurstOverlay(triggerKey = confettiTrigger)
+        }
+
+        notice?.let { msg ->
+            LaunchedEffect(msg) {
+                delay(2200)
+                notice = null
+            }
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = gplColors.navy,
+                shadowElevation = 6.dp,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(16.dp)
+            ) {
+                Text(
+                    text = msg,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color.White,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
+                )
+            }
+        }
+    }
+}

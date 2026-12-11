@@ -1,0 +1,1309 @@
+package com.gopakpak.learn.ui.screens
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Backspace
+import androidx.compose.material.icons.rounded.ClearAll
+import androidx.compose.material.icons.rounded.Lightbulb
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.VideoLibrary
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import com.gopakpak.learn.GPLAdsManager
+import com.gopakpak.learn.GPLRewardLimitManager
+import com.gopakpak.learn.PakpakWordQuestEngine
+import com.gopakpak.learn.PakpakWordQuestProgress
+import com.gopakpak.learn.QuestMasterChoiceQuestion
+import com.gopakpak.learn.QuestRound
+import com.gopakpak.learn.QuestWorld
+import com.gopakpak.learn.audio.GplSfx
+import com.gopakpak.learn.ui.components.GplAdaptiveBannerSlot
+import com.gopakpak.learn.ui.components.GplAnimatedProgressBar
+import com.gopakpak.learn.ui.components.GplAnimatedScoreComboPill
+import com.gopakpak.learn.ui.components.GplCenteredContainer
+import com.gopakpak.learn.ui.components.GplConfettiBurstOverlay
+import com.gopakpak.learn.ui.components.GplRewardBannerPill
+import com.gopakpak.learn.ui.components.GplShakeContainer
+import com.gopakpak.learn.ui.components.GplStatBadgeCard
+import com.gopakpak.learn.ui.components.findActivity
+import com.gopakpak.learn.ui.theme.LocalGplColors
+import com.gopakpak.learn.ui.viewmodel.GplUiState
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+private enum class WordQuestViewMode {
+    MAP,
+    LEVELS,
+    ARENA,
+    STATS,
+    ACHIEVEMENTS
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun WordQuestScreen(
+    uiState: GplUiState,
+    onPlaySfx: (GplSfx) -> Unit,
+    onEarnCoins: (Int, String) -> Unit,
+    onSpendCoins: suspend (Int, String) -> Boolean,
+    onRecordResult: (
+        world: QuestWorld,
+        level: Int,
+        stars: Int,
+        score: Int,
+        correctCount: Int,
+        mistakes: Int,
+        passed: Boolean
+    ) -> Unit,
+    onExitToHub: () -> Unit
+) {
+    val gplColors = LocalGplColors.current
+    val context = LocalContext.current
+    val activity = context.findActivity()
+
+    val rewardedAdReady by GPLAdsManager.rewardedAdReadyFlow.collectAsState()
+    val rewardedSessionActive by GPLAdsManager.rewardedSessionActiveFlow.collectAsState()
+    var rewardCooldownRemaining by remember {
+        mutableStateOf(GPLRewardLimitManager.cooldownRemaining(context))
+    }
+    var rewardGateRevision by remember { mutableIntStateOf(0) }
+
+    LaunchedEffect(rewardGateRevision) {
+        while (true) {
+            val remaining = GPLRewardLimitManager.cooldownRemaining(context)
+            rewardCooldownRemaining = remaining
+            if (remaining <= 0L) break
+            delay(minOf(remaining, 1_000L))
+        }
+    }
+
+    val rewardCount = GPLRewardLimitManager.rewardCount(context)
+    val rewardButtonEnabled =
+        activity != null &&
+        rewardedAdReady &&
+        !rewardedSessionActive &&
+        rewardCooldownRemaining <= 0L &&
+        rewardCount < GPLRewardLimitManager.DAILY_LIMIT &&
+        GPLRewardLimitManager.canReceiveReward(context)
+
+    val rewardButtonStatus = when {
+        rewardedSessionActive -> "Iklan sedang berlangsung..."
+        rewardCount >= GPLRewardLimitManager.DAILY_LIMIT -> "Batas hadiah harian tercapai."
+        rewardCooldownRemaining > 0L ->
+            "Tunggu ${((rewardCooldownRemaining + 999L) / 1_000L)} detik."
+        !rewardedAdReady -> "Menyiapkan iklan..."
+        activity == null -> "Iklan belum tersedia di tampilan ini."
+        else -> "Siap mendapatkan 30 koin."
+    }
+    val scope = rememberCoroutineScope()
+
+    var mode by remember { mutableStateOf(WordQuestViewMode.MAP) }
+    var selectedWorld by remember { mutableStateOf(QuestWorld.INTRODUCTION) }
+    var selectedLevel by remember { mutableIntStateOf(1) }
+    var statusNotice by remember { mutableStateOf<String?>(null) }
+
+    BackHandler {
+        when (mode) {
+            WordQuestViewMode.ARENA -> mode = WordQuestViewMode.LEVELS
+            WordQuestViewMode.LEVELS,
+            WordQuestViewMode.STATS,
+            WordQuestViewMode.ACHIEVEMENTS -> mode = WordQuestViewMode.MAP
+            WordQuestViewMode.MAP -> onExitToHub()
+        }
+    }
+
+    fun isWorldUnlocked(world: QuestWorld): Boolean {
+        if (world == QuestWorld.INTRODUCTION) return true
+        val prev = QuestWorld.entries[world.id - 2]
+        val roomDone = uiState.wordQuestLevels["w${prev.id}_l${prev.levelCount}"]?.completed == true
+        return roomDone || PakpakWordQuestProgress.isWorldUnlocked(context, world)
+    }
+
+    fun isLevelUnlocked(world: QuestWorld, level: Int): Boolean {
+        if (!isWorldUnlocked(world)) return false
+        if (level == 1) return true
+        val roomPrev = uiState.wordQuestLevels["w${world.id}_l${level - 1}"]?.completed == true
+        return roomPrev || PakpakWordQuestProgress.isLevelUnlocked(context, world, level)
+    }
+
+    val totalCompleted = QuestWorld.entries.sumOf { w ->
+        (1..w.levelCount).count { lv ->
+            uiState.wordQuestLevels["w${w.id}_l$lv"]?.completed == true ||
+                PakpakWordQuestProgress.isLevelCompleted(context, w, lv)
+        }
+    }
+    val totalStars = uiState.wordQuestLevels.values.sumOf { it.bestStars }
+        .coerceAtLeast(PakpakWordQuestProgress.totalStars(context))
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        if (mode != WordQuestViewMode.ARENA) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(gplColors.surface)
+                    .padding(horizontal = 16.dp, vertical = 8.dp)
+            ) {
+                FilterChip(
+                    selected = mode == WordQuestViewMode.MAP || mode == WordQuestViewMode.LEVELS,
+                    onClick = { mode = WordQuestViewMode.MAP },
+                    label = { Text("Peta Dunia") },
+                    modifier = Modifier.testTag("wq_tab_map")
+                )
+                FilterChip(
+                    selected = mode == WordQuestViewMode.STATS,
+                    onClick = { mode = WordQuestViewMode.STATS },
+                    label = { Text("Statistik") },
+                    modifier = Modifier.testTag("wq_tab_stats")
+                )
+                FilterChip(
+                    selected = mode == WordQuestViewMode.ACHIEVEMENTS,
+                    onClick = { mode = WordQuestViewMode.ACHIEVEMENTS },
+                    label = { Text("Prestasi") },
+                    modifier = Modifier.testTag("wq_tab_achievements")
+                )
+            }
+        }
+
+        AnimatedContent(targetState = mode, label = "wq_mode") { currentMode ->
+            when (currentMode) {
+                WordQuestViewMode.MAP -> {
+                    LazyColumn(
+                        contentPadding = PaddingValues(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier = Modifier.fillMaxSize()
+                    ) {
+                        item {
+                            GplCenteredContainer {
+                                Card(
+                                    shape = RoundedCornerShape(20.dp),
+                                    colors = CardDefaults.cardColors(containerColor = gplColors.navy),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Column(modifier = Modifier.padding(18.dp)) {
+                                        Text(
+                                            text = "🗺️ Peta Petualangan Pakpak",
+                                            style = MaterialTheme.typography.titleLarge,
+                                            color = Color.White
+                                        )
+                                        Spacer(Modifier.height(4.dp))
+                                        Text(
+                                            text = "$totalCompleted/50 Level Selesai • ⭐ $totalStars/150 Bintang",
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = gplColors.gold
+                                        )
+                                        Spacer(Modifier.height(10.dp))
+                                        WorldTrailCanvas(
+                                            unlockedFlags = QuestWorld.entries.map { isWorldUnlocked(it) },
+                                            completedCounts = QuestWorld.entries.map { w ->
+                                                (1..w.levelCount).count { lv ->
+                                                    uiState.wordQuestLevels["w${w.id}_l$lv"]?.completed == true ||
+                                                        PakpakWordQuestProgress.isLevelCompleted(context, w, lv)
+                                                }
+                                            },
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .height(110.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        items(QuestWorld.entries, key = { it.id }) { world ->
+                            val unlocked = isWorldUnlocked(world)
+                            val worldCompleted = (1..world.levelCount).count { lv ->
+                                uiState.wordQuestLevels["w${world.id}_l$lv"]?.completed == true ||
+                                    PakpakWordQuestProgress.isLevelCompleted(context, world, lv)
+                            }
+                            val worldStars = (1..world.levelCount).sumOf { lv ->
+                                uiState.wordQuestLevels["w${world.id}_l$lv"]?.bestStars
+                                    ?: PakpakWordQuestProgress.getLevelProgress(context, world, lv).bestStars
+                            }
+                            GplCenteredContainer {
+                                Card(
+                                    shape = RoundedCornerShape(18.dp),
+                                    colors = CardDefaults.cardColors(
+                                        containerColor = if (unlocked) gplColors.surface else gplColors.surfaceAlt
+                                    ),
+                                    border = BorderStroke(
+                                        1.dp,
+                                        if (unlocked) gplColors.gold.copy(alpha = 0.55f) else gplColors.border
+                                    ),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(18.dp))
+                                        .clickable {
+                                            if (unlocked) {
+                                                onPlaySfx(GplSfx.TAP)
+                                                selectedWorld = world
+                                                mode = WordQuestViewMode.LEVELS
+                                            } else {
+                                                statusNotice = "Selesaikan Level 10 di dunia sebelumnya untuk membuka ${world.title}."
+                                            }
+                                        }
+                                        .testTag("wq_world_${world.id}")
+                                ) {
+                                    Column(modifier = Modifier.padding(16.dp)) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            modifier = Modifier.fillMaxWidth()
+                                        ) {
+                                            Text(
+                                                text = "Dunia ${world.id}: ${world.title}",
+                                                style = MaterialTheme.typography.titleMedium,
+                                                color = gplColors.textPrimary
+                                            )
+                                            if (!unlocked) {
+                                                Icon(
+                                                    Icons.Rounded.Lock,
+                                                    contentDescription = "Terkunci",
+                                                    tint = gplColors.textSecondary
+                                                )
+                                            } else {
+                                                Text(
+                                                    text = "⭐ $worldStars/30",
+                                                    style = MaterialTheme.typography.labelLarge,
+                                                    color = gplColors.gold
+                                                )
+                                            }
+                                        }
+                                        Spacer(Modifier.height(4.dp))
+                                        Text(
+                                            text = world.description,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = gplColors.textSecondary
+                                        )
+                                        Spacer(Modifier.height(10.dp))
+                                        GplAnimatedProgressBar(
+                                            progress = worldCompleted.toFloat() / world.levelCount.toFloat(),
+                                            height = 7.dp
+                                        )
+                                        Spacer(Modifier.height(4.dp))
+                                        Text(
+                                            text = if (unlocked) "$worldCompleted/${world.levelCount} Level" else "Terkunci",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = gplColors.textSecondary
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        item {
+                            GplCenteredContainer {
+                                GplAdaptiveBannerSlot(placement = GPLAdsManager.BannerPlacement.GAME)
+                            }
+                        }
+                    }
+                }
+
+                WordQuestViewMode.LEVELS -> {
+                    LazyColumn(
+                        contentPadding = PaddingValues(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier = Modifier.fillMaxSize()
+                    ) {
+                        item {
+                            GplCenteredContainer {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = "Dunia ${selectedWorld.id}: ${selectedWorld.title}",
+                                            style = MaterialTheme.typography.titleLarge,
+                                            color = gplColors.textPrimary
+                                        )
+                                        Text(
+                                            text = selectedWorld.description,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = gplColors.textSecondary
+                                        )
+                                    }
+                                    OutlinedButton(onClick = { mode = WordQuestViewMode.MAP }) {
+                                        Text("Peta")
+                                    }
+                                }
+                            }
+                        }
+
+                        item {
+                            GplCenteredContainer {
+                                FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    (1..selectedWorld.levelCount).forEach { level ->
+                                        val unlocked = isLevelUnlocked(selectedWorld, level)
+                                        val roomItem = uiState.wordQuestLevels["w${selectedWorld.id}_l$level"]
+                                        val legacyItem = PakpakWordQuestProgress.getLevelProgress(context, selectedWorld, level)
+                                        val stars = roomItem?.bestStars ?: legacyItem.bestStars
+                                        val completed = (roomItem?.completed == true) || legacyItem.completed
+
+                                        Card(
+                                            shape = RoundedCornerShape(16.dp),
+                                            colors = CardDefaults.cardColors(
+                                                containerColor = if (unlocked) gplColors.surface else gplColors.surfaceAlt
+                                            ),
+                                            border = BorderStroke(
+                                                1.dp,
+                                                when {
+                                                    completed -> gplColors.success
+                                                    unlocked -> gplColors.gold
+                                                    else -> gplColors.border
+                                                }
+                                            ),
+                                            modifier = Modifier
+                                                .width(102.dp)
+                                                .clip(RoundedCornerShape(16.dp))
+                                                .clickable(enabled = unlocked) {
+                                                    onPlaySfx(GplSfx.TAP)
+                                                    selectedLevel = level
+                                                    mode = WordQuestViewMode.ARENA
+                                                }
+                                                .testTag("wq_level_$level")
+                                        ) {
+                                            Column(
+                                                horizontalAlignment = Alignment.CenterHorizontally,
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .padding(12.dp)
+                                            ) {
+                                                Text(
+                                                    text = "Lv.$level",
+                                                    style = MaterialTheme.typography.titleMedium,
+                                                    color = gplColors.textPrimary
+                                                )
+                                                Spacer(Modifier.height(6.dp))
+                                                if (!unlocked) {
+                                                    Icon(
+                                                        Icons.Rounded.Lock,
+                                                        contentDescription = "Level terkunci",
+                                                        tint = gplColors.textSecondary,
+                                                        modifier = Modifier.size(20.dp)
+                                                    )
+                                                } else {
+                                                    Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                                                        repeat(3) { s ->
+                                                            Icon(
+                                                                Icons.Rounded.Star,
+                                                                contentDescription = null,
+                                                                tint = if (s < stars) gplColors.gold else gplColors.border,
+                                                                modifier = Modifier.size(16.dp)
+                                                            )
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                WordQuestViewMode.STATS -> {
+                    val summary = uiState.gameSummaries["wordquest"]
+                    LazyColumn(
+                        contentPadding = PaddingValues(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier = Modifier.fillMaxSize()
+                    ) {
+                        item {
+                            GplCenteredContainer {
+                                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                                    GplStatBadgeCard("🗺️", "Level", "$totalCompleted/50", modifier = Modifier.weight(1f))
+                                    GplStatBadgeCard("⭐", "Bintang", "$totalStars/150", modifier = Modifier.weight(1f))
+                                    GplStatBadgeCard("🏆", "Skor Terbaik", (summary?.bestScore ?: 0).toString(), modifier = Modifier.weight(1f))
+                                }
+                            }
+                        }
+                        item {
+                            GplCenteredContainer {
+                                Card(
+                                    shape = RoundedCornerShape(18.dp),
+                                    colors = CardDefaults.cardColors(containerColor = gplColors.surface),
+                                    border = BorderStroke(1.dp, gplColors.border),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        Text("Ringkasan Sesi Susun Kata", style = MaterialTheme.typography.titleMedium)
+                                        Text("Total Sesi Dimainkan: ${summary?.gamesPlayed ?: 0}")
+                                        Text("Jawaban Benar: ${summary?.totalCorrect ?: 0}")
+                                        Text("Kesalahan: ${summary?.totalMistakes ?: 0}")
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                WordQuestViewMode.ACHIEVEMENTS -> {
+                    AchievementsScreen(uiState = uiState)
+                }
+
+                WordQuestViewMode.ARENA -> {
+                    WordQuestArena(
+                        world = selectedWorld,
+                        level = selectedLevel,
+                        coins = uiState.profile.coins,
+                        rewardButtonEnabled = rewardButtonEnabled,
+                        rewardButtonStatus = rewardButtonStatus,
+                        onPlaySfx = onPlaySfx,
+                        onSpendCoins = onSpendCoins,
+                        onEarnAdCoins = {
+                            if (rewardButtonEnabled && activity != null) {
+                                GPLAdsManager.showRewarded(
+                                    activity = activity,
+                                    onRewardEarned = {
+                                        if (GPLRewardLimitManager.recordSuccessfulReward(context)) {
+                                            rewardGateRevision++
+                                            onEarnCoins(30, "Bonus Iklan Susun Kata")
+                                            statusNotice = "+30 Koin berhasil ditambahkan!"
+                                        }
+                                    },
+                                    onUnavailable = {
+                                        statusNotice = "Iklan hadiah belum tersedia saat ini."
+                                    }
+                                )
+                            } else {
+                                statusNotice = rewardButtonStatus
+                            }
+                        },
+                        onComplete = { stars, score, correctCount, mistakes, passed ->
+                            onRecordResult(selectedWorld, selectedLevel, stars, score, correctCount, mistakes, passed)
+                            if (selectedLevel >= 2 && activity != null) {
+                                GPLAdsManager.showInterstitialIfReady(activity)
+                            }
+                        },
+                        onNextLevel = {
+                            if (selectedLevel < selectedWorld.levelCount) {
+                                selectedLevel++
+                            } else {
+                                val nextWorldIndex = selectedWorld.id
+                                if (nextWorldIndex < QuestWorld.entries.size) {
+                                    selectedWorld = QuestWorld.entries[nextWorldIndex]
+                                    selectedLevel = 1
+                                } else {
+                                    mode = WordQuestViewMode.MAP
+                                }
+                            }
+                        },
+                        onBackToLevels = { mode = WordQuestViewMode.LEVELS }
+                    )
+                }
+            }
+        }
+    }
+
+    statusNotice?.let { msg ->
+        LaunchedEffect(msg) {
+            delay(2500)
+            statusNotice = null
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(16.dp),
+            contentAlignment = Alignment.BottomCenter
+        ) {
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = gplColors.navy,
+                shadowElevation = 6.dp
+            ) {
+                Text(
+                    text = msg,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color.White,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun WorldTrailCanvas(
+    unlockedFlags: List<Boolean>,
+    completedCounts: List<Int>,
+    modifier: Modifier = Modifier
+) {
+    val gplColors = LocalGplColors.current
+    Canvas(modifier = modifier) {
+        val count = unlockedFlags.size.coerceAtLeast(2)
+        val stepX = size.width / (count + 1)
+        val points = List(count) { i ->
+            val x = stepX * (i + 1)
+            val y = if (i % 2 == 0) size.height * 0.34f else size.height * 0.68f
+            Offset(x, y)
+        }
+        val path = Path().apply {
+            moveTo(points.first().x, points.first().y)
+            for (i in 1 until points.size) {
+                val p0 = points[i - 1]
+                val p1 = points[i]
+                val midX = (p0.x + p1.x) / 2f
+                cubicTo(midX, p0.y, midX, p1.y, p1.x, p1.y)
+            }
+        }
+        drawPath(
+            path = path,
+            color = Color.White.copy(alpha = 0.25f),
+            style = Stroke(
+                width = 5f,
+                cap = StrokeCap.Round,
+                pathEffect = PathEffect.dashPathEffect(floatArrayOf(14f, 10f))
+            )
+        )
+        points.forEachIndexed { idx, center ->
+            val unlocked = unlockedFlags.getOrElse(idx) { false }
+            val completed = completedCounts.getOrElse(idx) { 0 } >= 10
+            val nodeColor = when {
+                completed -> gplColors.success
+                unlocked -> gplColors.gold
+                else -> Color.White.copy(alpha = 0.28f)
+            }
+            drawCircle(color = nodeColor, radius = 18f, center = center)
+            drawCircle(color = gplColors.navy, radius = 8f, center = center)
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun WordQuestArena(
+    world: QuestWorld,
+    level: Int,
+    coins: Int,
+    rewardButtonEnabled: Boolean,
+    rewardButtonStatus: String,
+    onPlaySfx: (GplSfx) -> Unit,
+    onSpendCoins: suspend (Int, String) -> Boolean,
+    onEarnAdCoins: () -> Unit,
+    onComplete: (stars: Int, score: Int, correctCount: Int, mistakes: Int, passed: Boolean) -> Unit,
+    onNextLevel: () -> Unit,
+    onBackToLevels: () -> Unit
+) {
+    val gplColors = LocalGplColors.current
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var replaySeed by remember(world, level) { mutableIntStateOf(kotlin.random.Random.nextInt()) }
+
+    val isMasterChoice = world == QuestWorld.WORD_MASTER
+    val masterQuestions: List<QuestMasterChoiceQuestion> = remember(world, level, replaySeed) {
+        if (isMasterChoice) {
+            runCatching {
+                PakpakWordQuestEngine.createMasterChoiceSession(
+                    context, level, roundCount = 5,
+                    random = kotlin.random.Random(replaySeed + 100)
+                )
+            }.getOrDefault(emptyList())
+        } else {
+            emptyList()
+        }
+    }
+    val tileRounds: List<QuestRound> = remember(world, level, replaySeed) {
+        if (!isMasterChoice) {
+            runCatching {
+                if (level == 10 && world != QuestWorld.PAKPAK_CULTURE) {
+                    PakpakWordQuestEngine.createMasterSession(
+                        roundCount = 5,
+                        random = kotlin.random.Random(replaySeed + 200)
+                    )
+                } else {
+                    PakpakWordQuestEngine.createWorldLevelSession(
+                        context = context,
+                        level = level.coerceIn(1, 9),
+                        world = world,
+                        roundCount = 5,
+                        random = kotlin.random.Random(replaySeed + 300)
+                    )
+                }
+            }.getOrElse {
+                PakpakWordQuestEngine.createWorldLevelSession(
+                    context = context,
+                    level = level.coerceIn(1, 9),
+                    world = world,
+                    roundCount = 5,
+                        random = kotlin.random.Random(replaySeed + 300)
+                )
+            }
+        } else {
+            emptyList()
+        }
+    }
+
+    val totalRounds = if (isMasterChoice) masterQuestions.size else tileRounds.size
+    var roundIndex by remember(world, level, replaySeed) { mutableIntStateOf(0) }
+    var score by remember(world, level, replaySeed) { mutableIntStateOf(0) }
+    var correctCount by remember(world, level, replaySeed) { mutableIntStateOf(0) }
+    var mistakes by remember(world, level, replaySeed) { mutableIntStateOf(0) }
+    var combo by remember(world, level, replaySeed) { mutableIntStateOf(0) }
+    var finished by remember(world, level, replaySeed) { mutableStateOf(false) }
+
+    var selectedTileIds by remember(world, level, replaySeed, roundIndex) { mutableStateOf(listOf<Int>()) }
+    val currentAnswerText = tileRounds.getOrNull(roundIndex)?.answerText.orEmpty()
+    val automaticHintCount = when (currentAnswerText.count { it.isLetter() }) {
+        in 4..6 -> 1
+        in 7..8 -> 2
+        in 9..10 -> 3
+        in 11..Int.MAX_VALUE -> 4
+        else -> 0
+    }
+    var hintedAnswerIndices by remember(world, level, replaySeed, roundIndex) {
+        mutableStateOf(
+            currentAnswerText.indices
+                .filter {
+                    currentAnswerText[it].isLetter() &&
+                    it != currentAnswerText.indexOfFirst { char -> char.isLetter() }
+                }
+                .shuffled()
+                .take(automaticHintCount)
+                .toSet()
+        )
+    }
+    var chosenMasterOption by remember(world, level, replaySeed, roundIndex) { mutableStateOf<String?>(null) }
+    var roundFeedback by remember(world, level, replaySeed, roundIndex) { mutableStateOf<String?>(null) }
+    var freeHintUsed by remember(world, level, replaySeed) { mutableStateOf(false) }
+    var hintMessage by remember(world, level, replaySeed, roundIndex) { mutableStateOf<String?>(null) }
+    var masterTimeLeft by remember(world, level, replaySeed, roundIndex) { mutableIntStateOf(12) }
+    var masterLives by remember(world, level, replaySeed) { mutableIntStateOf(3) }
+    var confettiTrigger by remember(world, level, replaySeed) { mutableIntStateOf(0) }
+    var shakeTrigger by remember(world, level, replaySeed) { mutableIntStateOf(0) }
+
+    LaunchedEffect(isMasterChoice, roundIndex, replaySeed, chosenMasterOption, finished) {
+        if (isMasterChoice && !finished && totalRounds > 0 && chosenMasterOption == null) {
+            while (masterTimeLeft > 0 && chosenMasterOption == null) {
+                delay(1000)
+                masterTimeLeft--
+            }
+            if (masterTimeLeft == 0 && chosenMasterOption == null && roundIndex < masterQuestions.size) {
+                val timedOutQ = masterQuestions[roundIndex]
+                chosenMasterOption = "__TIMEOUT__"
+                combo = 0
+                mistakes++
+                shakeTrigger++
+                masterLives = (masterLives - 1).coerceAtLeast(0)
+                onPlaySfx(GplSfx.WRONG)
+                roundFeedback = "Waktu habis! Jawaban benar: ${timedOutQ.answerText}"
+            }
+        }
+    }
+
+    LaunchedEffect(finished) {
+        if (finished && totalRounds > 0) {
+            val stars = when {
+                correctCount >= totalRounds && mistakes <= 1 -> 3
+                correctCount >= 4 -> 2
+                correctCount >= 3 -> 1
+                else -> 0
+            }
+            val passed = stars >= 1 && (!isMasterChoice || masterLives > 0 || correctCount >= 3)
+            if (passed) confettiTrigger++
+            onPlaySfx(if (passed) GplSfx.LEVEL_WIN else GplSfx.WRONG)
+            onComplete(stars, score, correctCount, mistakes, passed)
+        }
+    }
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        LazyColumn(
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.fillMaxSize()
+        ) {
+        item {
+            GplCenteredContainer {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = "${world.title} • Level $level",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = gplColors.textPrimary
+                    )
+                    OutlinedButton(onClick = onBackToLevels) {
+                        Text("Daftar Level")
+                    }
+                }
+            }
+        }
+
+        if (finished || totalRounds == 0) {
+            val stars = when {
+                correctCount >= totalRounds && mistakes <= 1 -> 3
+                correctCount >= 4 -> 2
+                correctCount >= 3 -> 1
+                else -> 0
+            }
+            val passed = stars >= 1 && (!isMasterChoice || masterLives > 0 || correctCount >= 3)
+            val xpReward = if (passed) 40 + stars * 15 else 15
+            val coinReward = if (passed) 10 + stars * 5 else 3
+            item {
+                GplCenteredContainer {
+                    Card(
+                        shape = RoundedCornerShape(22.dp),
+                        colors = CardDefaults.cardColors(containerColor = gplColors.surface),
+                        border = BorderStroke(1.2.dp, gplColors.gold),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(24.dp)
+                        ) {
+                            Text(if (passed) "🎉" else "💪", style = MaterialTheme.typography.displaySmall)
+                            Spacer(Modifier.height(6.dp))
+                            Text(
+                                text = when {
+                                    isMasterChoice && masterLives <= 0 -> "Nyawa Habis!"
+                                    passed -> "Level $level Berhasil!"
+                                    else -> "Belum Tuntas"
+                                },
+                                style = MaterialTheme.typography.headlineSmall,
+                                color = gplColors.textPrimary
+                            )
+                            Spacer(Modifier.height(8.dp))
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                repeat(3) { s ->
+                                    Icon(
+                                        Icons.Rounded.Star,
+                                        contentDescription = null,
+                                        tint = if (s < stars) gplColors.gold else gplColors.border,
+                                        modifier = Modifier.size(32.dp)
+                                    )
+                                }
+                            }
+                            Spacer(Modifier.height(8.dp))
+                            Text("Skor: $score • Benar: $correctCount/$totalRounds", style = MaterialTheme.typography.titleMedium)
+                            Spacer(Modifier.height(8.dp))
+                            GplRewardBannerPill(xp = xpReward, coins = coinReward)
+                            Spacer(Modifier.height(16.dp))
+                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                                OutlinedButton(
+                                    onClick = { replaySeed = kotlin.random.Random.nextInt() },
+                                    modifier = Modifier.weight(1f).height(48.dp)
+                                ) {
+                                    Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Spacer(Modifier.width(4.dp))
+                                    Text("Ulangi")
+                                }
+                                if (passed) {
+                                    Button(
+                                        onClick = onNextLevel,
+                                        colors = ButtonDefaults.buttonColors(containerColor = gplColors.navy, contentColor = Color.White),
+                                        modifier = Modifier.weight(1f).height(48.dp)
+                                    ) {
+                                        Text("Level Berikutnya")
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        } else {
+            item {
+                GplCenteredContainer {
+                    GplShakeContainer(shakeKey = shakeTrigger) {
+                        Card(
+                            shape = RoundedCornerShape(20.dp),
+                            colors = CardDefaults.cardColors(containerColor = gplColors.surface),
+                            border = BorderStroke(1.2.dp, gplColors.border),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(modifier = Modifier.padding(18.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = "Ronde ${roundIndex + 1}/$totalRounds",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = gplColors.gold
+                                    )
+                                    GplAnimatedScoreComboPill(score = score, combo = combo)
+                                }
+                                Spacer(Modifier.height(8.dp))
+                                GplAnimatedProgressBar(progress = (roundIndex + 1f) / totalRounds.toFloat())
+                                Spacer(Modifier.height(16.dp))
+
+                            if (isMasterChoice) {
+                                val q = masterQuestions[roundIndex]
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = "❤️".repeat(masterLives) + "🤍".repeat((3 - masterLives).coerceAtLeast(0)),
+                                        style = MaterialTheme.typography.titleSmall
+                                    )
+                                    Surface(
+                                        shape = RoundedCornerShape(10.dp),
+                                        color = if (masterTimeLeft <= 4) gplColors.error.copy(alpha = 0.16f) else gplColors.goldSoft
+                                    ) {
+                                        Text(
+                                            text = "⏱️ ${masterTimeLeft} dtk",
+                                            style = MaterialTheme.typography.labelLarge,
+                                            color = if (masterTimeLeft <= 4) gplColors.error else gplColors.navy,
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                        )
+                                    }
+                                }
+                                Spacer(Modifier.height(6.dp))
+                                GplAnimatedProgressBar(
+                                    progress = masterTimeLeft / 12f,
+                                    height = 6.dp,
+                                    fillColor = if (masterTimeLeft <= 4) gplColors.error else gplColors.success
+                                )
+                                Spacer(Modifier.height(12.dp))
+                                Text(
+                                    text = if (q.direction.name.startsWith("PAKPAK")) {
+                                        "APA ARTI KATA PAKPAK INI?"
+                                    } else {
+                                        "APA BAHASA PAKPAK DARI?"
+                                    },
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = gplColors.textSecondary
+                                )
+                                Spacer(Modifier.height(6.dp))
+                                Text(
+                                    text = q.promptText,
+                                    style = MaterialTheme.typography.headlineSmall,
+                                    color = gplColors.textPrimary
+                                )
+                                Spacer(Modifier.height(14.dp))
+                                q.options.forEachIndexed { optIdx, opt ->
+                                    val locked = chosenMasterOption != null
+                                    val isRight = opt.equals(q.answerText, ignoreCase = true)
+                                    val isSelected = opt == chosenMasterOption
+                                    val bg = when {
+                                        !locked -> gplColors.surfaceAlt
+                                        isRight -> gplColors.success.copy(alpha = 0.18f)
+                                        isSelected -> gplColors.error.copy(alpha = 0.18f)
+                                        else -> gplColors.surfaceAlt
+                                    }
+                                    val border = when {
+                                        !locked -> gplColors.border
+                                        isRight -> gplColors.success
+                                        isSelected -> gplColors.error
+                                        else -> gplColors.border
+                                    }
+                                    Surface(
+                                        shape = RoundedCornerShape(14.dp),
+                                        color = bg,
+                                        border = BorderStroke(1.2.dp, border),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(vertical = 4.dp)
+                                            .clip(RoundedCornerShape(14.dp))
+                                            .clickable(enabled = !locked) {
+                                                chosenMasterOption = opt
+                                                if (isRight) {
+                                                    combo++
+                                                    correctCount++
+                                                    val speedBonus = masterTimeLeft * 5
+                                                    score += 100 + combo * 20 + speedBonus
+                                                    onPlaySfx(if (combo >= 3) GplSfx.COMBO else GplSfx.CORRECT)
+                                                    roundFeedback = "Benar! +$speedBonus bonus cepat • ${q.word.pakpak} = ${q.word.indonesia}"
+                                                } else {
+                                                    combo = 0
+                                                    mistakes++
+                                                    shakeTrigger++
+                                                    masterLives = (masterLives - 1).coerceAtLeast(0)
+                                                    onPlaySfx(GplSfx.WRONG)
+                                                    roundFeedback = "Kurang tepat. Jawaban: ${q.answerText}"
+                                                }
+                                            }
+                                            .testTag("wq_master_opt_$optIdx")
+                                    ) {
+                                        Text(opt, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(14.dp))
+                                    }
+                                }
+                            } else {
+                                val round = tileRounds[roundIndex]
+                                Text(
+                                    text = round.questionLabel,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = gplColors.textSecondary
+                                )
+                                Spacer(Modifier.height(6.dp))
+                                Text(
+                                    text = round.promptText,
+                                    style = MaterialTheme.typography.headlineSmall,
+                                    color = gplColors.textPrimary
+                                )
+                                Spacer(Modifier.height(14.dp))
+
+                                val tileMap = remember(round.tiles) { round.tiles.associateBy { it.id } }
+                                val selectedTiles = selectedTileIds.mapNotNull { tileMap[it] }
+                                val hintedTileIds = remember(round.tiles, hintedAnswerIndices) {
+                                    round.tiles.filter { it.answerIndex in hintedAnswerIndices }
+                                        .map { it.id }.toSet()
+                                }
+                                val builtAnswer = PakpakWordQuestEngine.buildAnswerWithHints(
+                                    round.answerText,
+                                    round.tiles,
+                                    selectedTileIds,
+                                    hintedAnswerIndices
+                                )
+                                val answerLetterPositions = remember(round.answerText) {
+                                    round.answerText.indices.filter { round.answerText[it].isLetter() }
+                                }
+                                val wordParts = remember(round.answerText) {
+                                    round.answerText.trim().split(Regex("\\s+")).filter { it.isNotBlank() }
+                                }
+
+                                Surface(
+                                    shape = RoundedCornerShape(16.dp),
+                                    color = gplColors.surfaceAlt,
+                                    border = BorderStroke(1.2.dp, gplColors.gold.copy(alpha = 0.55f)),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Column(
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(14.dp)
+                                    ) {
+                                        var cursor = 0
+                                        var selectedCursor = 0
+                                        FlowRow(
+                                            horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+                                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                                            modifier = Modifier.fillMaxWidth()
+                                        ) {
+                                            wordParts.forEach { part ->
+                                                FlowRow(
+                                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                                ) {
+                                                    part.forEach { answerCharacter ->
+                                                        if (answerCharacter == '-') {
+                                                            Surface(
+                                                                shape = RoundedCornerShape(8.dp),
+                                                                color = gplColors.navy,
+                                                                border = BorderStroke(1.dp, gplColors.gold),
+                                                                modifier = Modifier.size(34.dp)
+                                                            ) {
+                                                                Box(contentAlignment = Alignment.Center) {
+                                                                    Text(
+                                                                        text = "-",
+                                                                        style = MaterialTheme.typography.titleSmall,
+                                                                        fontWeight = FontWeight.Bold,
+                                                                        color = Color.White
+                                                                    )
+                                                                }
+                                                            }
+                                                        } else {
+                                                            val answerPosition = answerLetterPositions.getOrNull(cursor++)
+                                                            val locked = answerPosition in hintedAnswerIndices
+                                                            val tileAtSlot = if (locked) {
+                                                                round.tiles.firstOrNull {
+                                                                    it.answerIndex == answerPosition
+                                                                }
+                                                            } else {
+                                                                selectedTiles.getOrNull(selectedCursor++)
+                                                            }
+                                                            val filled = tileAtSlot != null
+                                                            Surface(
+                                                            shape = RoundedCornerShape(8.dp),
+                                                            color = if (filled) gplColors.navy else gplColors.surface,
+                                                            border = BorderStroke(
+                                                                1.dp,
+                                                                if (filled) gplColors.gold else gplColors.border
+                                                            ),
+                                                            modifier = Modifier.size(34.dp)
+                                                        ) {
+                                                            Box(contentAlignment = Alignment.Center) {
+                                                                Text(
+                                                                    text = tileAtSlot?.letter?.uppercaseChar()?.toString() ?: "",
+                                                                    style = MaterialTheme.typography.titleSmall,
+                                                                    fontWeight = FontWeight.Bold,
+                                                                    color = if (filled) Color.White else gplColors.textSecondary
+                                                                )
+                                                            }
+                                                        }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                        Spacer(Modifier.height(6.dp))
+                                        Text(
+                                            text = if (selectedTiles.isEmpty() && hintedTileIds.isEmpty()) {
+                                                "Ketuk huruf di bawah untuk mengisi ${round.tiles.size} kotak"
+                                            } else {
+                                                "${selectedTiles.size + hintedTileIds.size}/${round.tiles.size} huruf terisi"
+                                            },
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = gplColors.textSecondary
+                                        )
+                                    }
+                                }
+
+                                hintMessage?.let { hint ->
+                                    Spacer(Modifier.height(8.dp))
+                                    Text(hint, style = MaterialTheme.typography.bodySmall, color = gplColors.gold)
+                                }
+
+                                Spacer(Modifier.height(14.dp))
+                                FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    round.tiles.forEachIndexed { tileIdx, tile ->
+                                        val lockedHint = tile.id in hintedTileIds
+                                        val used = tile.id in selectedTileIds || lockedHint
+                                        val tileScale by animateFloatAsState(
+                                            targetValue = if (used) 0.92f else 1f,
+                                            animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
+                                            label = "wq_tile_scale_${tile.id}"
+                                        )
+                                        Surface(
+                                            shape = RoundedCornerShape(12.dp),
+                                            color = if (used) gplColors.surfaceAlt else gplColors.navy,
+                                            border = BorderStroke(1.dp, if (used) gplColors.border else gplColors.gold),
+                                            modifier = Modifier
+                                                .size(48.dp)
+                                                .scale(tileScale)
+                                                .clip(RoundedCornerShape(12.dp))
+                                                .clickable(enabled = roundFeedback == null && !lockedHint) {
+                                                    onPlaySfx(GplSfx.TAP)
+                                                    selectedTileIds = if (used) {
+                                                        selectedTileIds - tile.id
+                                                    } else {
+                                                        selectedTileIds + tile.id
+                                                    }
+                                                }
+                                                .testTag("wq_tile_$tileIdx")
+                                        ) {
+                                            Box(contentAlignment = Alignment.Center) {
+                                                Text(
+                                                    text = tile.letter.uppercaseChar().toString(),
+                                                    style = MaterialTheme.typography.titleMedium,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = if (used) gplColors.textSecondary else Color.White
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+
+                                if (roundFeedback == null) {
+                                    Spacer(Modifier.height(14.dp))
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                                        OutlinedButton(
+                                            onClick = {
+                                                if (selectedTileIds.isNotEmpty()) {
+                                                    selectedTileIds = selectedTileIds.dropLast(1)
+                                                    onPlaySfx(GplSfx.TAP)
+                                                }
+                                            },
+                                            modifier = Modifier.weight(1f).height(48.dp)
+                                        ) {
+                                            Icon(Icons.AutoMirrored.Rounded.Backspace, contentDescription = "Hapus satu huruf", modifier = Modifier.size(18.dp))
+                                        }
+                                        OutlinedButton(
+                                            onClick = {
+                                                if (selectedTileIds.isNotEmpty()) {
+                                                    selectedTileIds = emptyList()
+                                                    onPlaySfx(GplSfx.TAP)
+                                                }
+                                            },
+                                            modifier = Modifier.weight(1f).height(48.dp)
+                                        ) {
+                                            Icon(Icons.Rounded.ClearAll, contentDescription = "Bersihkan semua huruf", modifier = Modifier.size(18.dp))
+                                        }
+                                        OutlinedButton(
+                                            onClick = {
+                                                scope.launch {
+                                                    val cost = if (!freeHintUsed) 0 else 15
+                                                    val ok = cost == 0 || onSpendCoins(cost, "Petunjuk Susun Kata")
+                                                    if (ok) {
+                                                        freeHintUsed = true
+                                                        val expected = round.answerText.uppercase()
+                                                        val firstChar = expected.firstOrNull() ?: '?'
+                                                        hintMessage = "Petunjuk: Diawali huruf '$firstChar' (${expected.length} karakter)."
+                                                    } else {
+                                                        hintMessage = "Koin belum cukup (butuh 15 koin)."
+                                                    }
+                                                }
+                                            },
+                                            modifier = Modifier.weight(1.7f).height(48.dp)
+                                        ) {
+                                            Icon(Icons.Rounded.Lightbulb, contentDescription = null, modifier = Modifier.size(16.dp))
+                                            Spacer(Modifier.width(4.dp))
+                                            Text(if (!freeHintUsed) "Gratis" else "Hint (15)")
+                                        }
+                                    }
+                                    Spacer(Modifier.height(8.dp))
+                                    Button(
+                                        onClick = {
+                                            val ok = PakpakWordQuestEngine.isCorrect(round.answerText, builtAnswer)
+                                            if (ok) {
+                                                combo++
+                                                correctCount++
+                                                score += 100 + combo * 20
+                                                onPlaySfx(if (combo >= 3) GplSfx.COMBO else GplSfx.CORRECT)
+                                                roundFeedback = "Tepat! ${round.word.pakpak} = ${round.word.indonesia}"
+                                            } else {
+                                                combo = 0
+                                                mistakes++
+                                                shakeTrigger++
+                                                onPlaySfx(GplSfx.WRONG)
+                                                roundFeedback = "Belum tepat. Jawaban benar: ${round.answerText}"
+                                            }
+                                        },
+                                        enabled = selectedTileIds.isNotEmpty(),
+                                        colors = ButtonDefaults.buttonColors(containerColor = gplColors.navy, contentColor = Color.White),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(48.dp)
+                                            .testTag("wq_check_btn")
+                                    ) {
+                                        Text("Periksa Jawaban")
+                                    }
+                                }
+                            }
+
+                            roundFeedback?.let { fb ->
+                                Spacer(Modifier.height(14.dp))
+                                val isSuccess = fb.startsWith("Benar") || fb.startsWith("Tepat")
+                                val color = if (isSuccess) gplColors.success else gplColors.error
+                                Surface(
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = color.copy(alpha = 0.14f),
+                                    border = BorderStroke(1.dp, color.copy(alpha = 0.5f)),
+                                    modifier = Modifier.fillMaxWidth().testTag("wq_feedback_banner")
+                                ) {
+                                    Text(fb, style = MaterialTheme.typography.bodyMedium, color = color, modifier = Modifier.padding(12.dp))
+                                }
+                                Spacer(Modifier.height(10.dp))
+                                val outOfLives = isMasterChoice && masterLives <= 0
+                                Button(
+                                    onClick = {
+                                        if (outOfLives || roundIndex + 1 >= totalRounds) {
+                                            finished = true
+                                        } else {
+                                            roundIndex++
+                                        }
+                                    },
+                                    colors = ButtonDefaults.buttonColors(containerColor = gplColors.navy, contentColor = Color.White),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(48.dp)
+                                        .testTag("wq_next_btn")
+                                ) {
+                                    Text(
+                                        if (outOfLives || roundIndex + 1 >= totalRounds) {
+                                            "Lihat Hasil"
+                                        } else {
+                                            "Ronde Berikutnya"
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    }
+                }
+            }
+
+                item {
+                    GplCenteredContainer {
+                        OutlinedButton(
+                            onClick = onEarnAdCoins,
+                            enabled = rewardButtonEnabled,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Icon(Icons.Rounded.VideoLibrary, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("Tonton Video Hadiah (+30 Koin)")
+                        }
+                        Text(
+                            text = rewardButtonStatus,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = gplColors.textSecondary
+                        )
+                    }
+                }
+        }
+        }
+
+        GplConfettiBurstOverlay(triggerKey = confettiTrigger)
+    }
+}

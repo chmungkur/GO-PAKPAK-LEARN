@@ -1,0 +1,172 @@
+package com.gopakpak.learn.data.local
+
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface ProfileDao {
+    @Query("SELECT * FROM learner_profile WHERE id = 1")
+    fun observeProfile(): Flow<LearnerProfileEntity?>
+
+    @Query("SELECT * FROM learner_profile WHERE id = 1")
+    suspend fun getProfile(): LearnerProfileEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertProfile(profile: LearnerProfileEntity)
+}
+
+@Dao
+interface SettingsDao {
+    @Query("SELECT * FROM user_settings WHERE id = 1")
+    fun observeSettings(): Flow<UserSettingsEntity?>
+
+    @Query("SELECT * FROM user_settings WHERE id = 1")
+    suspend fun getSettings(): UserSettingsEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertSettings(settings: UserSettingsEntity)
+}
+
+@Dao
+interface LessonProgressDao {
+    @Query("SELECT * FROM lesson_progress")
+    fun observeAll(): Flow<List<LessonProgressEntity>>
+
+    @Query("SELECT * FROM lesson_progress WHERE lessonId = :lessonId")
+    suspend fun getById(lessonId: String): LessonProgressEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(item: LessonProgressEntity)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertAll(items: List<LessonProgressEntity>)
+
+    @Query("DELETE FROM lesson_progress")
+    suspend fun clearAll()
+}
+
+@Dao
+interface FavoriteDao {
+    @Query("SELECT * FROM favorites ORDER BY createdAt DESC")
+    fun observeAll(): Flow<List<FavoriteEntity>>
+
+    @Query("SELECT EXISTS(SELECT 1 FROM favorites WHERE key = :key)")
+    suspend fun exists(key: String): Boolean
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insert(item: FavoriteEntity)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAll(items: List<FavoriteEntity>)
+
+    @Query("DELETE FROM favorites WHERE key = :key")
+    suspend fun deleteByKey(key: String)
+
+    @Query("SELECT COUNT(*) FROM favorites")
+    suspend fun count(): Int
+}
+
+@Dao
+interface HistoryDao {
+    @Query("SELECT * FROM learning_history ORDER BY timestamp DESC LIMIT :limit")
+    fun observeRecent(limit: Int = 80): Flow<List<HistoryEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insert(item: HistoryEntity)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAll(items: List<HistoryEntity>)
+
+    @Query("DELETE FROM learning_history")
+    suspend fun clearAll()
+}
+
+@Dao
+interface CoinTransactionDao {
+    @Query("SELECT * FROM coin_transactions ORDER BY timestamp DESC LIMIT :limit")
+    fun observeRecent(limit: Int = 100): Flow<List<CoinTransactionEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insert(item: CoinTransactionEntity)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAll(items: List<CoinTransactionEntity>)
+
+    @Query("DELETE FROM coin_transactions")
+    suspend fun clearAll()
+}
+
+@Dao
+interface WordQuestDao {
+    @Query("SELECT * FROM word_quest_levels ORDER BY worldId ASC, level ASC")
+    fun observeAllLevels(): Flow<List<WordQuestLevelEntity>>
+
+    @Query("SELECT * FROM word_quest_levels WHERE levelKey = :key")
+    suspend fun getLevel(key: String): WordQuestLevelEntity?
+
+    @Query("SELECT * FROM word_quest_levels")
+    suspend fun getAllLevelsSync(): List<WordQuestLevelEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(item: WordQuestLevelEntity)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertAll(items: List<WordQuestLevelEntity>)
+
+    @Query("DELETE FROM word_quest_levels")
+    suspend fun clearAll()
+}
+
+@Dao
+interface GameSummaryDao {
+    @Query("SELECT * FROM game_summaries")
+    fun observeAll(): Flow<List<GameSummaryEntity>>
+
+    @Query("SELECT * FROM game_summaries WHERE gameId = :gameId")
+    suspend fun getById(gameId: String): GameSummaryEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(summary: GameSummaryEntity)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertAll(summaries: List<GameSummaryEntity>)
+
+    @Query("DELETE FROM game_summaries")
+    suspend fun clearAll()
+}
+
+@Dao
+interface AchievementDao {
+    @Query("SELECT * FROM achievements ORDER BY unlocked DESC, id ASC")
+    fun observeAll(): Flow<List<AchievementEntity>>
+
+    @Query("SELECT * FROM achievements")
+    suspend fun getAllSync(): List<AchievementEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertAll(items: List<AchievementEntity>)
+}
+
+@Dao
+interface LearnedWordDao {
+    @Query("SELECT * FROM learned_words ORDER BY learnedAt DESC")
+    fun observeAll(): Flow<List<LearnedWordEntity>>
+
+    @Query("SELECT COUNT(*) FROM learned_words")
+    fun observeCount(): Flow<Int>
+
+    @Query("SELECT COUNT(*) FROM learned_words")
+    suspend fun count(): Int
+
+    @Query("SELECT EXISTS(SELECT 1 FROM learned_words WHERE normalizedWord = :normalizedWord)")
+    suspend fun exists(normalizedWord: String): Boolean
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertIgnore(item: LearnedWordEntity)
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertAllIgnore(items: List<LearnedWordEntity>)
+}

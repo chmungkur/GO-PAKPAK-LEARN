@@ -21,7 +21,8 @@ data class QuestWord(
 data class QuestLetterTile(
     val id: Int,
     val letter: Char,
-    val wordIndex: Int = 0
+    val wordIndex: Int = 0,
+    val answerIndex: Int = -1
 )
 
 enum class QuestDirection {
@@ -685,19 +686,22 @@ object PakpakWordQuestEngine {
         random: Random
     ): QuestRound {
         var tileId = 0
-        val tiles = answerText.trim()
-            .split(Regex("\\s+"))
-            .filter { it.isNotBlank() }
-            .flatMapIndexed { wordIndex, wordPart ->
-                wordPart.map { letter ->
-                    QuestLetterTile(
-                        id = tileId++,
-                        letter = letter,
-                        wordIndex = wordIndex
-                    )
+        var wordIndex = 0
+        val tiles = answerText.mapIndexedNotNull { answerIndex, character ->
+            when {
+                character.isLetter() -> QuestLetterTile(
+                    id = tileId++,
+                    letter = character,
+                    wordIndex = wordIndex,
+                    answerIndex = answerIndex
+                )
+                character.isWhitespace() -> {
+                    wordIndex++
+                    null
                 }
+                else -> null
             }
-            .shuffled(random)
+        }.shuffled(random)
 
         return QuestRound(
             word = word,
@@ -739,6 +743,39 @@ object PakpakWordQuestEngine {
                     append(' ')
                 }
                 append(tile.letter)
+            }
+        }.uppercase()
+    }
+
+    /**
+     * Membentuk jawaban dengan huruf hint tetap pada posisi aslinya.
+     * Pilihan pemain mengisi slot huruf yang tidak terkunci secara berurutan.
+     */
+    fun buildAnswerWithHints(
+        answerText: String,
+        tiles: List<QuestLetterTile>,
+        selectedIds: List<Int>,
+        hintedAnswerIndices: Set<Int>
+    ): String {
+        val hintedTiles = tiles
+            .filter { it.answerIndex in hintedAnswerIndices }
+            .associateBy { it.answerIndex }
+        val tileMap = tiles.associateBy { it.id }
+        val selectedTiles = selectedIds.mapNotNull { tileMap[it] }
+        var selectedCursor = 0
+
+        return buildString {
+            answerText.forEachIndexed { answerIndex, character ->
+                if (character.isLetter()) {
+                    val tile = if (answerIndex in hintedAnswerIndices) {
+                        hintedTiles[answerIndex]
+                    } else {
+                        selectedTiles.getOrNull(selectedCursor++)
+                    }
+                    append(tile?.letter ?: ' ')
+                } else {
+                    append(character)
+                }
             }
         }.uppercase()
     }

@@ -2,6 +2,7 @@ package com.gopakpak.learn
 
 import android.content.Context
 import java.util.Locale
+import kotlin.random.Random
 
 /**
  * Deck manager Game 2.
@@ -50,7 +51,8 @@ internal object CocokkanKataDeckManager {
     fun select(
         context: Context,
         source: List<QuizPair>,
-        requestedCount: Int
+        requestedCount: Int,
+        random: Random = Random.Default
     ): List<QuizPair> {
 
         if (requestedCount <= 0) return emptyList()
@@ -81,7 +83,7 @@ internal object CocokkanKataDeckManager {
 
         val unused = candidates
             .filter { key(it) !in used }
-            .shuffled()
+            .shuffled(random)
 
         // Satu arti Indonesia hanya boleh muncul sekali per ronde.
         val picked = mutableListOf<QuizPair>()

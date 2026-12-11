@@ -4,21 +4,26 @@ import android.app.Activity
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
-import android.os.SystemClock
 import com.google.android.libraries.ads.mobile.sdk.MobileAds
 import com.google.android.libraries.ads.mobile.sdk.initialization.InitializationConfig
 import com.google.android.libraries.ads.mobile.sdk.common.AdLoadCallback
 import com.google.android.libraries.ads.mobile.sdk.common.AdRequest
+import com.google.android.libraries.ads.mobile.sdk.common.PreloadConfiguration
+import com.google.android.libraries.ads.mobile.sdk.common.PreloadCallback
 import com.google.android.libraries.ads.mobile.sdk.common.LoadAdError
 import com.google.android.libraries.ads.mobile.sdk.common.FullScreenContentError
 import com.google.android.libraries.ads.mobile.sdk.interstitial.InterstitialAd
 import com.google.android.libraries.ads.mobile.sdk.interstitial.InterstitialAdEventCallback
-import com.google.android.libraries.ads.mobile.sdk.rewarded.RewardedAd
+import com.google.android.libraries.ads.mobile.sdk.rewarded.RewardedAdPreloader
 import com.google.android.libraries.ads.mobile.sdk.rewarded.RewardedAdEventCallback
 import com.google.android.libraries.ads.mobile.sdk.rewarded.OnUserEarnedRewardListener
 import com.google.android.ump.ConsentInformation
 import com.google.android.ump.ConsentRequestParameters
 import com.google.android.ump.UserMessagingPlatform
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import java.util.concurrent.atomic.AtomicBoolean
 
 object GPLAdsManager {
 
@@ -50,6 +55,20 @@ object GPLAdsManager {
     val rewardedAdUnitId: String
         get() = BuildConfig.ADMOB_REWARDED_ID
 
+    private val _initializedFlow = MutableStateFlow(false)
+    val initializedFlow: StateFlow<Boolean> = _initializedFlow.asStateFlow()
+
+    private val _rewardedAdReadyFlow = MutableStateFlow(false)
+    val rewardedAdReadyFlow: StateFlow<Boolean> =
+        _rewardedAdReadyFlow.asStateFlow()
+
+    private val _rewardedSessionActiveFlow = MutableStateFlow(false)
+    val rewardedSessionActiveFlow: StateFlow<Boolean> =
+        _rewardedSessionActiveFlow.asStateFlow()
+
+    private var rewardedPreloaderStarted = false
+    private val rewardedSessionLock = Any()
+
     @Volatile
     private var initialized = false
 
@@ -60,18 +79,16 @@ object GPLAdsManager {
     private var interstitialAd: InterstitialAd? = null
 
     @Volatile
-    private var rewardedAd: RewardedAd? = null
-
-    @Volatile
     private var loadingInterstitial = false
-
-    @Volatile
-    private var loadingRewarded = false
 
     private val mainHandler = Handler(Looper.getMainLooper())
     private val pendingCallbacks = mutableListOf<() -> Unit>()
 
     private const val INTERSTITIAL_COOLDOWN_MS = 3 * 60 * 1000L
+    private const val INTERSTITIAL_PREFS = "gpl_interstitial_cooldown"
+    private const val KEY_LAST_INTERSTITIAL_SHOWN = "last_shown_at"
+
+    @Volatile
     private var lastInterstitialShownAt = 0L
 
     fun requestConsentAndInitialize(
@@ -139,6 +156,7 @@ object GPLAdsManager {
                     initialized = true
                     initializing = false
                 }
+                _initializedFlow.value = true
             } catch (_: Exception) {
                 synchronized(this) {
                     initializing = false
@@ -158,7 +176,7 @@ object GPLAdsManager {
     fun preloadFullscreenAds(context: Context) {
         if (!initialized) return
         loadInterstitial(context.applicationContext)
-        loadRewarded(context.applicationContext)
+        startRewardedPreloader(context.applicationContext)
     }
 
     fun loadInterstitial(context: Context) {
@@ -190,9 +208,22 @@ object GPLAdsManager {
     fun showInterstitialIfReady(activity: Activity) {
         if (activity.isFinishing || activity.isDestroyed) return
 
-        val now = SystemClock.elapsedRealtime()
-        if (lastInterstitialShownAt > 0L &&
-            now - lastInterstitialShownAt < INTERSTITIAL_COOLDOWN_MS
+        val appContext = activity.applicationContext
+        val preferences = appContext.getSharedPreferences(
+            INTERSTITIAL_PREFS,
+            Context.MODE_PRIVATE
+        )
+
+        val lastShownAt = preferences.getLong(
+            KEY_LAST_INTERSTITIAL_SHOWN,
+            lastInterstitialShownAt
+        )
+        lastInterstitialShownAt = lastShownAt
+
+        val now = System.currentTimeMillis()
+        if (lastShownAt > 0L &&
+            (now < lastShownAt ||
+                now - lastShownAt < INTERSTITIAL_COOLDOWN_MS)
         ) {
             return
         }
@@ -204,51 +235,88 @@ object GPLAdsManager {
         }
 
         interstitialAd = null
-        lastInterstitialShownAt = now
 
         ad.adEventCallback = object : InterstitialAdEventCallback {
+            override fun onAdShowedFullScreenContent() {
+                val shownAt = System.currentTimeMillis()
+                lastInterstitialShownAt = shownAt
+                preferences.edit()
+                    .putLong(KEY_LAST_INTERSTITIAL_SHOWN, shownAt)
+                    .apply()
+            }
+
             override fun onAdDismissedFullScreenContent() {
-                loadInterstitial(activity.applicationContext)
+                loadInterstitial(appContext)
             }
 
             override fun onAdFailedToShowFullScreenContent(
                 error: FullScreenContentError
             ) {
-                loadInterstitial(activity.applicationContext)
+                loadInterstitial(appContext)
             }
         }
 
         try {
             ad.show(activity)
         } catch (_: Exception) {
-            loadInterstitial(activity.applicationContext)
+            loadInterstitial(appContext)
         }
     }
 
-    fun loadRewarded(context: Context) {
-        if (!initialized || rewardedAd != null || loadingRewarded) return
+    fun startRewardedPreloader(context: Context) {
+        if (!initialized) return
 
-        synchronized(this) {
-            if (rewardedAd != null || loadingRewarded) return
-            loadingRewarded = true
+        synchronized(rewardedSessionLock) {
+            if (rewardedPreloaderStarted) {
+                _rewardedAdReadyFlow.value =
+                    RewardedAdPreloader.isAdAvailable(rewardedAdUnitId)
+                return
+            }
+            rewardedPreloaderStarted = true
         }
 
         val request = AdRequest.Builder(rewardedAdUnitId).build()
+        val configuration = PreloadConfiguration(request, 1)
 
-        RewardedAd.load(
-            request,
-            object : AdLoadCallback<RewardedAd> {
-                override fun onAdLoaded(ad: RewardedAd) {
-                    rewardedAd = ad
-                    loadingRewarded = false
+        val started = RewardedAdPreloader.start(
+            rewardedAdUnitId,
+            configuration,
+            object : PreloadCallback {
+                override fun onAdPreloaded(
+                    adUnitId: String,
+                    responseInfo: com.google.android.libraries.ads.mobile.sdk.common.ResponseInfo
+                ) {
+                    _rewardedAdReadyFlow.value =
+                        RewardedAdPreloader.isAdAvailable(rewardedAdUnitId)
                 }
 
-                override fun onAdFailedToLoad(error: LoadAdError) {
-                    rewardedAd = null
-                    loadingRewarded = false
+                override fun onAdsExhausted(adUnitId: String) {
+                    _rewardedAdReadyFlow.value = false
+                }
+
+                override fun onAdFailedToPreload(
+                    adUnitId: String,
+                    error: LoadAdError
+                ) {
+                    _rewardedAdReadyFlow.value = false
                 }
             }
         )
+
+        if (!started) {
+            synchronized(rewardedSessionLock) {
+                rewardedPreloaderStarted = false
+            }
+            _rewardedAdReadyFlow.value = false
+        } else {
+            _rewardedAdReadyFlow.value =
+                RewardedAdPreloader.isAdAvailable(rewardedAdUnitId)
+        }
+    }
+
+    // Kompatibilitas untuk pemanggil lama selama migrasi layar.
+    fun loadRewarded(context: Context) {
+        startRewardedPreloader(context.applicationContext)
     }
 
     fun showRewarded(
@@ -256,68 +324,60 @@ object GPLAdsManager {
         onRewardEarned: () -> Unit,
         onUnavailable: () -> Unit
     ) {
-        if (activity.isFinishing || activity.isDestroyed) return
-
-        val ad = rewardedAd
-        if (ad == null) {
-            loadRewarded(activity.applicationContext)
-            onUnavailable()
+        if (activity.isFinishing || activity.isDestroyed) {
+            mainHandler.post(onUnavailable)
             return
         }
 
-        rewardedAd = null
-        var rewardEarned = false
-        var adDismissed = false
-        var rewardDelivered = false
-        var sessionEnded = false
-
-        val mainHandler = Handler(Looper.getMainLooper())
-
-        fun deliverRewardIfReady() {
-            if (rewardEarned && adDismissed &&
-                !rewardDelivered && !sessionEnded
+        val ad = synchronized(rewardedSessionLock) {
+            if (_rewardedSessionActiveFlow.value) {
+                null
+            } else if (!initialized ||
+                !RewardedAdPreloader.isAdAvailable(rewardedAdUnitId)
             ) {
-                rewardDelivered = true
-                sessionEnded = true
-                activity.runOnUiThread {
-                    if (!activity.isFinishing && !activity.isDestroyed) {
-                        onRewardEarned()
-                    }
+                null
+            } else {
+                val polled = RewardedAdPreloader.pollAd(rewardedAdUnitId)
+                if (polled != null) {
+                    _rewardedSessionActiveFlow.value = true
+                    _rewardedAdReadyFlow.value =
+                        RewardedAdPreloader.isAdAvailable(rewardedAdUnitId)
                 }
+                polled
             }
         }
 
-        fun notifyUnavailable() {
-            if (!sessionEnded) {
-                sessionEnded = true
-                activity.runOnUiThread {
-                    if (!activity.isFinishing && !activity.isDestroyed) {
-                        onUnavailable()
-                    }
-                }
+        if (ad == null) {
+            _rewardedAdReadyFlow.value =
+                RewardedAdPreloader.isAdAvailable(rewardedAdUnitId)
+            startRewardedPreloader(activity.applicationContext)
+            mainHandler.post(onUnavailable)
+            return
+        }
+
+        val rewardDelivered = AtomicBoolean(false)
+        val sessionEnded = AtomicBoolean(false)
+
+        fun finishSession() {
+            if (!sessionEnded.compareAndSet(false, true)) return
+
+            synchronized(rewardedSessionLock) {
+                _rewardedSessionActiveFlow.value = false
+                _rewardedAdReadyFlow.value =
+                    RewardedAdPreloader.isAdAvailable(rewardedAdUnitId)
             }
         }
 
         ad.adEventCallback = object : RewardedAdEventCallback {
             override fun onAdDismissedFullScreenContent() {
-                adDismissed = true
-                loadRewarded(activity.applicationContext)
-
-                // Beri waktu singkat jika callback reward terlambat diterima.
-                mainHandler.postDelayed({
-                    if (rewardEarned) {
-                        deliverRewardIfReady()
-                    } else {
-                        notifyUnavailable()
-                    }
-                }, 1500L)
+                finishSession()
             }
 
             override fun onAdFailedToShowFullScreenContent(
                 error: FullScreenContentError
             ) {
-                loadRewarded(activity.applicationContext)
-                notifyUnavailable()
+                finishSession()
+                mainHandler.post(onUnavailable)
             }
         }
 
@@ -328,15 +388,18 @@ object GPLAdsManager {
                     override fun onUserEarnedReward(
                         reward: com.google.android.libraries.ads.mobile.sdk.rewarded.RewardItem
                     ) {
-                        if (sessionEnded) return
-                        rewardEarned = true
-                        deliverRewardIfReady()
+                        if (rewardDelivered.compareAndSet(false, true)) {
+                            // Reward diberikan tepat saat callback SDK diterima.
+                            // Tidak bergantung pada Activity masih aktif atau belum.
+                            mainHandler.post(onRewardEarned)
+                        }
                     }
                 }
             )
         } catch (_: Exception) {
-            loadRewarded(activity.applicationContext)
-            notifyUnavailable()
+            finishSession()
+            mainHandler.post(onUnavailable)
         }
     }
+
 }

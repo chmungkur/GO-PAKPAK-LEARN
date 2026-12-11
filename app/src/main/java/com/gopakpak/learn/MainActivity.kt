@@ -1,125 +1,93 @@
 package com.gopakpak.learn
 
-import android.content.Intent
-import android.content.res.ColorStateList
-import android.graphics.Color
 import android.os.Bundle
-import android.widget.TextView
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.gopakpak.learn.ui.GplAppShell
+import com.gopakpak.learn.ui.theme.GplAppTheme
+import com.gopakpak.learn.ui.viewmodel.GplMainViewModel
 
-class MainActivity : GPLBaseActivity() {
+class MainActivity : ComponentActivity() {
+
+    private val viewModel: GplMainViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+        )
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_main)
 
-        setupNavbar()
-
-        if (savedInstanceState == null) {
-            showHome()
-        }
-
-    }
-
-    private fun setupNavbar() {
-        findViewById<TextView>(R.id.btnHome).setOnClickListener {
-            showHome()
-        }
-
-        findViewById<TextView>(R.id.btnBelajarNav).setOnClickListener {
-            showLesson()
-        }
-
-        findViewById<TextView>(R.id.btnFavorite).setOnClickListener {
-            showHub("favorite")
-        }
-
-        findViewById<TextView>(R.id.btnHistoryNav).setOnClickListener {
-            showHub("history")
-        }
-
-        findViewById<TextView>(R.id.btnPengaturan).setOnClickListener {
-            showHub("settings")
-        }
-    }
-
-    private fun setupNavbarAppearance() {
-        findViewById<android.view.View>(R.id.homeBottomNav)
-            .setBackgroundColor(globalColors.navy)
-
-        selectNavbar(R.id.btnHome)
-    }
-
-    private fun selectNavbar(activeId: Int) {
-        val navIds = listOf(
-            R.id.btnHome,
-            R.id.btnBelajarNav,
-            R.id.btnFavorite,
-            R.id.btnHistoryNav,
-            R.id.btnPengaturan
+        lifecycle.addObserver(
+            LifecycleEventObserver { _, event ->
+                when (event) {
+                    Lifecycle.Event.ON_START -> viewModel.audio.onForegroundChanged(true)
+                    Lifecycle.Event.ON_STOP -> viewModel.audio.onForegroundChanged(false)
+                    else -> Unit
+                }
+            }
         )
 
-        navIds.forEach { id ->
-            val item = findViewById<TextView>(id)
-            val active = id == activeId
-            val color = if (active) globalColors.gold else Color.WHITE
-
-            item.setTextColor(color)
-            item.setTextSize(
-                android.util.TypedValue.COMPLEX_UNIT_SP,
-                GPLTypography.textSize(this, 12f)
-            )
-            item.setCompoundDrawableTintList(
-                ColorStateList.valueOf(color)
-            )
-        }
-    }
-
-    private fun showLesson() {
-        selectNavbar(R.id.btnBelajarNav)
-
-        supportFragmentManager.beginTransaction()
-            .replace(
-                R.id.mainContentContainer,
-                LessonFragment(),
-                "lesson"
-            )
-            .commit()
-    }
-
-    private fun showHome() {
-        selectNavbar(R.id.btnHome)
-
-        supportFragmentManager.beginTransaction()
-            .replace(
-                R.id.mainContentContainer,
-                HomeFragment(),
-                "home"
-            )
-            .commit()
-    }
-
-    private fun showHub(page: String) {
-        val activeId = when (page) {
-            "favorite" -> R.id.btnFavorite
-            "history" -> R.id.btnHistoryNav
-            else -> R.id.btnPengaturan
+        GPLAdsManager.requestConsentAndInitialize(this) {
+            GPLAdsManager.preloadFullscreenAds(applicationContext)
         }
 
-        selectNavbar(activeId)
+        setContent {
+            val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
-        supportFragmentManager.beginTransaction()
-            .replace(
-                R.id.mainContentContainer,
-                GPLHubFragment.newInstance(page),
-                "hub_$page"
-            )
-            .commit()
-    }
+            LaunchedEffect(uiState.settings.darkMode) {
+                enableEdgeToEdge(
+                    statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+                    navigationBarStyle = if (uiState.settings.darkMode) {
+                        SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+                    } else {
+                        SystemBarStyle.light(
+                            android.graphics.Color.TRANSPARENT,
+                            android.graphics.Color.TRANSPARENT
+                        )
+                    }
+                )
+            }
 
-    private fun openHub(page: String) {
-        startActivity(
-            Intent(this, GPLHubActivity::class.java)
-                .putExtra("hub_page", page)
-        )
+            GplAppTheme(
+                darkTheme = uiState.settings.darkMode,
+                fontScalePreset = uiState.settings.fontScalePreset
+            ) {
+                GplAppShell(
+                    uiState = uiState,
+                    onPlaySfx = viewModel::playSfx,
+                    onToggleSound = viewModel::setSoundEnabled,
+                    onSetDarkMode = viewModel::setDarkMode,
+                    onSetBgmEnabled = viewModel::setBgmEnabled,
+                    onSetSfxVolume = viewModel::setSfxVolume,
+                    onSetBgmVolume = viewModel::setBgmVolume,
+                    onSetFontScalePreset = viewModel::setFontScalePreset,
+                    onSetRemindersEnabled = viewModel::setRemindersEnabled,
+                    onUpdateIdentity = viewModel::updateProfileIdentity,
+                    onToggleLessonCompleted = viewModel::toggleLessonCompleted,
+                    onMarkWordLearned = viewModel::markWordLearned,
+                    onToggleFavorite = viewModel::toggleFavorite,
+                    onLogActivity = viewModel::logActivity,
+                    onEarnCoins = viewModel::earnCoins,
+                    onSpendCoins = viewModel::trySpendCoins,
+                    onRecordWordQuestResult = viewModel::recordWordQuestResult,
+                    onRecordCocokkanKataResult = viewModel::recordCocokkanKataResult,
+                    onRecordSusunKalimatResult = viewModel::recordSusunKalimatResult,
+                    onUnlockBonusGame = viewModel::unlockBonusGame,
+                    onRecordBonusGameResult = viewModel::recordBonusGameResult,
+                    onRecordQuizSession = viewModel::recordQuizSession,
+                    onClearHistory = viewModel::clearLearningHistory,
+                    onClearCoinTransactions = viewModel::clearCoinTransactions,
+                    onResetGameProgress = viewModel::resetGameProgress
+                )
+            }
+        }
     }
 }
