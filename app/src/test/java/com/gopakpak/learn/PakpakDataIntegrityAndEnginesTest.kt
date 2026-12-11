@@ -88,13 +88,14 @@ class PakpakDataIntegrityAndEnginesTest {
     }
 
     @Test
-    fun susunKalimatQuestionsHaveValidBlankIndices() {
-        assertTrue(SusunKalimatData.questions.isNotEmpty())
-        SusunKalimatData.questions.forEach { q ->
+    fun susunKalimatQuestionsHaveValidSentencesAndMeanings() {
+        val questions = SusunKalimatData.load(context)
+        assertEquals(114, questions.size)
+        questions.forEach { q ->
             val tokens = q.sentence.trim().split(Regex("\\s+"))
             assertTrue(
-                "Invalid blankIndex ${q.blankIndex} for '${q.sentence}'",
-                q.blankIndex in tokens.indices
+                "Expected valid tokens for '${q.sentence}'",
+                tokens.isNotEmpty() && tokens.first().isNotBlank()
             )
             assertFalse(q.meaning.isBlank())
         }

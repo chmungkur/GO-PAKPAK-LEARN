@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -20,6 +21,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoFixHigh
@@ -27,8 +29,6 @@ import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.Star
-import androidx.compose.material.icons.rounded.VideoLibrary
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -39,13 +39,13 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -60,7 +60,6 @@ import androidx.compose.ui.unit.dp
 import com.gopakpak.learn.CocokkanKataData
 import com.gopakpak.learn.CocokkanKataDeckManager
 import com.gopakpak.learn.GPLAdsManager
-import com.gopakpak.learn.GPLRewardLimitManager
 import com.gopakpak.learn.QuizPair
 import com.gopakpak.learn.audio.GplSfx
 import com.gopakpak.learn.ui.components.GplAdaptiveBannerSlot
@@ -68,9 +67,13 @@ import com.gopakpak.learn.ui.components.GplAnimatedProgressBar
 import com.gopakpak.learn.ui.components.GplAnimatedScoreComboPill
 import com.gopakpak.learn.ui.components.GplCenteredContainer
 import com.gopakpak.learn.ui.components.GplConfettiBurstOverlay
+import com.gopakpak.learn.ui.components.GplGameProgressSummaryPill
 import com.gopakpak.learn.ui.components.GplRewardBannerPill
+import com.gopakpak.learn.ui.components.GplRewardedCoinsButton
 import com.gopakpak.learn.ui.components.GplShakeContainer
+import com.gopakpak.learn.ui.components.GplStarRatingRow
 import com.gopakpak.learn.ui.components.findActivity
+import com.gopakpak.learn.ui.components.intSetSaver
 import com.gopakpak.learn.ui.theme.LocalGplColors
 import com.gopakpak.learn.ui.viewmodel.GplUiState
 import kotlinx.coroutines.delay
@@ -83,7 +86,7 @@ fun CocokkanKataScreen(
     onPlaySfx: (GplSfx) -> Unit,
     onEarnCoins: (Int, String) -> Unit,
     onSpendCoins: suspend (Int, String) -> Boolean,
-    onRecordResult: (level: Int, score: Int, stars: Int, matchedPairs: Int, mistakes: Int) -> Unit,
+    onRecordResult: (level: Int, score: Int, stars: Int, matchedPairs: Int, mistakes: Int, passed: Boolean) -> Unit,
     onExitToHub: () -> Unit
 ) {
     val gplColors = LocalGplColors.current
@@ -91,44 +94,10 @@ fun CocokkanKataScreen(
     val activity = context.findActivity()
     val scope = rememberCoroutineScope()
 
-    val rewardedAdReady by GPLAdsManager.rewardedAdReadyFlow.collectAsState()
-    val rewardedSessionActive by GPLAdsManager.rewardedSessionActiveFlow.collectAsState()
-    var rewardCooldownRemaining by remember {
-        mutableStateOf(GPLRewardLimitManager.cooldownRemaining(context))
-    }
-    var rewardGateRevision by remember { mutableIntStateOf(0) }
-
-    LaunchedEffect(rewardGateRevision) {
-        while (true) {
-            val remaining = GPLRewardLimitManager.cooldownRemaining(context)
-            rewardCooldownRemaining = remaining
-            if (remaining <= 0L) break
-            delay(minOf(remaining, 1_000L))
-        }
-    }
-
-    val rewardCount = GPLRewardLimitManager.rewardCount(context)
-    val rewardButtonEnabled =
-        activity != null &&
-        rewardedAdReady &&
-        !rewardedSessionActive &&
-        rewardCooldownRemaining <= 0L &&
-        rewardCount < GPLRewardLimitManager.DAILY_LIMIT &&
-        GPLRewardLimitManager.canReceiveReward(context)
-
-    val rewardButtonStatus = when {
-        rewardedSessionActive -> "Iklan sedang berlangsung..."
-        rewardCount >= GPLRewardLimitManager.DAILY_LIMIT -> "Batas hadiah harian tercapai."
-        rewardCooldownRemaining > 0L ->
-            "Tunggu ${((rewardCooldownRemaining + 999L) / 1_000L)} detik."
-        !rewardedAdReady -> "Menyiapkan iklan..."
-        activity == null -> "Iklan belum tersedia di tampilan ini."
-        else -> "Siap mendapatkan 30 koin."
-    }
-
-    val unlockedLevel = (uiState.gameSummaries["cocokkan_kata"]?.unlockedLevel ?: 1).coerceIn(1, 10)
-    var activeLevel by remember { mutableStateOf<Int?>(null) }
-    var seed by remember { mutableIntStateOf(Random.nextInt()) }
+    val gameSummary = uiState.gameSummaries["cocokkan_kata"]
+    val unlockedLevel = (gameSummary?.unlockedLevel ?: 1).coerceIn(1, 10)
+    var activeLevel by rememberSaveable { mutableStateOf<Int?>(null) }
+    var seed by rememberSaveable { mutableIntStateOf(Random.nextInt()) }
     var notice by remember { mutableStateOf<String?>(null) }
 
     BackHandler {
@@ -161,6 +130,12 @@ fun CocokkanKataScreen(
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = Color.White.copy(alpha = 0.84f)
                                 )
+                                Spacer(Modifier.height(10.dp))
+                                GplGameProgressSummaryPill(
+                                    unlockedLevel = unlockedLevel,
+                                    maxLevel = 10,
+                                    bestScore = gameSummary?.bestScore ?: 0
+                                )
                             }
                         }
                     }
@@ -175,13 +150,21 @@ fun CocokkanKataScreen(
                         else -> 8
                     }
                     val unlocked = level <= unlockedLevel
+                    val completed = level < unlockedLevel
                     GplCenteredContainer {
                         Card(
                             shape = RoundedCornerShape(18.dp),
                             colors = CardDefaults.cardColors(
                                 containerColor = if (unlocked) gplColors.surface else gplColors.surfaceAlt
                             ),
-                            border = BorderStroke(1.dp, if (unlocked) gplColors.gold else gplColors.border),
+                            border = BorderStroke(
+                                1.dp,
+                                when {
+                                    completed -> gplColors.success
+                                    unlocked -> gplColors.gold
+                                    else -> gplColors.border
+                                }
+                            ),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(18.dp))
@@ -199,8 +182,12 @@ fun CocokkanKataScreen(
                                     .fillMaxWidth()
                                     .padding(16.dp)
                             ) {
-                                Column {
-                                    Text("Level $level", style = MaterialTheme.typography.titleMedium, color = gplColors.textPrimary)
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = if (completed) "Level $level • Selesai ✓" else "Level $level",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = if (completed) gplColors.success else gplColors.textPrimary
+                                    )
                                     Text("$pairCount Pasangan Kosakata", style = MaterialTheme.typography.bodySmall, color = gplColors.textSecondary)
                                 }
                                 if (unlocked) {
@@ -210,12 +197,15 @@ fun CocokkanKataScreen(
                                             seed = Random.nextInt()
                                             activeLevel = level
                                         },
-                                        colors = ButtonDefaults.buttonColors(containerColor = gplColors.navy, contentColor = Color.White)
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = gplColors.actionContainer,
+                                            contentColor = gplColors.onActionContainer
+                                        )
                                     ) {
-                                        Text("Mainkan")
+                                        Text(if (completed) "Ulangi" else "Mainkan")
                                     }
                                 } else {
-                                    Icon(Icons.Rounded.Lock, contentDescription = "Terkunci", tint = gplColors.textSecondary)
+                                    Icon(Icons.Rounded.Lock, contentDescription = "Level $level terkunci", tint = gplColors.textSecondary)
                                 }
                             }
                         }
@@ -238,24 +228,42 @@ fun CocokkanKataScreen(
             }
             val deck: List<QuizPair> = remember(level, seed) {
                 val picked = CocokkanKataDeckManager.select(context, CocokkanKataData.pairs, pairCount, Random(seed + 100))
-                if (picked.size == pairCount) picked
-                else CocokkanKataData.pairs.shuffled(Random(seed + 200)).take(pairCount)
+                if (picked.size == pairCount) {
+                    picked
+                } else {
+                    val seenIndo = HashSet<String>()
+                    val seenPakpak = HashSet<String>()
+                    CocokkanKataData.pairs
+                        .shuffled(Random(seed + 200))
+                        .filter { pair ->
+                            val indoKey = pair.indonesia.trim().lowercase()
+                            val pakpakKey = pair.pakpak.trim().lowercase()
+                            indoKey.isNotBlank() && pakpakKey.isNotBlank() &&
+                                seenIndo.add(indoKey) && seenPakpak.add(pakpakKey)
+                        }
+                        .take(pairCount)
+                }
             }
-            val rightShuffled: List<QuizPair> = remember(deck, seed) { deck.shuffled(Random(seed + 300)) }
+            val rightShuffled: List<IndexedValue<QuizPair>> = remember(deck, seed) {
+                deck.withIndex().shuffled(Random(seed + 300))
+            }
 
-            var previewLeft by remember(deck) { mutableIntStateOf(3) }
-            var matchedKeys by remember(deck) { mutableStateOf(setOf<String>()) }
-            var selectedLeft by remember(deck) { mutableStateOf<QuizPair?>(null) }
-            var wrongPair by remember(deck) { mutableStateOf<Pair<String, String>?>(null) }
-            var hintedKey by remember(deck) { mutableStateOf<String?>(null) }
-            var mistakes by remember(deck) { mutableIntStateOf(0) }
-            var combo by remember(deck) { mutableIntStateOf(0) }
-            var score by remember(deck) { mutableIntStateOf(0) }
-            var finished by remember(deck) { mutableStateOf(false) }
-            var confettiTrigger by remember(deck) { mutableIntStateOf(0) }
-            var shakeTrigger by remember(deck) { mutableIntStateOf(0) }
+            var previewLeft by rememberSaveable(level, seed) { mutableIntStateOf(3) }
+            var matchedIndices by rememberSaveable(level, seed, stateSaver = intSetSaver()) {
+                mutableStateOf(setOf<Int>())
+            }
+            var selectedLeftIdx by rememberSaveable(level, seed) { mutableStateOf<Int?>(null) }
+            var wrongPair by remember(level, seed) { mutableStateOf<Pair<Int, Int>?>(null) }
+            var hintedIdx by rememberSaveable(level, seed) { mutableStateOf<Int?>(null) }
+            var mistakes by rememberSaveable(level, seed) { mutableIntStateOf(0) }
+            var combo by rememberSaveable(level, seed) { mutableIntStateOf(0) }
+            var score by rememberSaveable(level, seed) { mutableIntStateOf(0) }
+            var finished by rememberSaveable(level, seed) { mutableStateOf(false) }
+            var resultRecorded by rememberSaveable(level, seed) { mutableStateOf(false) }
+            var confettiTrigger by remember(level, seed) { mutableIntStateOf(0) }
+            var shakeTrigger by remember(level, seed) { mutableIntStateOf(0) }
 
-            LaunchedEffect(deck) {
+            LaunchedEffect(level, seed) {
                 while (previewLeft > 0) {
                     delay(1000)
                     previewLeft--
@@ -269,27 +277,41 @@ fun CocokkanKataScreen(
                 }
             }
 
-            LaunchedEffect(matchedKeys.size) {
-                if (deck.isNotEmpty() && matchedKeys.size == deck.size && !finished) {
-                    finished = true
-                    confettiTrigger++
-                    val stars = when {
-                        mistakes == 0 -> 3
-                        mistakes <= 2 -> 2
-                        else -> 1
-                    }
-                    onPlaySfx(GplSfx.LEVEL_WIN)
-                    onRecordResult(level, score, stars, deck.size, mistakes)
-                    if (level >= 2 && activity != null) {
-                        GPLAdsManager.showInterstitialIfReady(activity)
+            LaunchedEffect(matchedIndices.size, level, seed) {
+                if (deck.isNotEmpty() && matchedIndices.size == deck.size) {
+                    if (!finished) finished = true
+                    if (!resultRecorded) {
+                        resultRecorded = true
+                        val passed = mistakes <= deck.size
+                        val stars = when {
+                            !passed -> 0
+                            mistakes == 0 -> 3
+                            mistakes <= 2 -> 2
+                            else -> 1
+                        }
+                        if (passed) confettiTrigger++
+                        onPlaySfx(if (passed) GplSfx.LEVEL_WIN else GplSfx.WRONG)
+                        onRecordResult(level, score, stars, deck.size, mistakes, passed)
+                        if (level >= 2 && activity != null) {
+                            GPLAdsManager.showInterstitialIfReady(activity)
+                        }
                     }
                 }
             }
 
+            val arenaListState = rememberLazyListState()
+
+            LaunchedEffect(level, seed, finished) {
+                arenaListState.scrollToItem(0)
+            }
+
             LazyColumn(
+                state = arenaListState,
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier
+                    .fillMaxSize()
+                    .testTag("ck_arena_list")
             ) {
                 item {
                     GplCenteredContainer {
@@ -299,7 +321,11 @@ fun CocokkanKataScreen(
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column {
-                                Text("Cocokkan Kata • Level $level", style = MaterialTheme.typography.titleMedium)
+                                Text(
+                                    text = "Cocokkan Kata • Level $level",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = gplColors.textPrimary
+                                )
                                 Spacer(Modifier.height(4.dp))
                                 GplAnimatedScoreComboPill(score = score, combo = combo)
                             }
@@ -307,7 +333,7 @@ fun CocokkanKataScreen(
                         }
                         Spacer(Modifier.height(8.dp))
                         GplAnimatedProgressBar(
-                            progress = if (deck.isEmpty()) 0f else matchedKeys.size.toFloat() / deck.size.toFloat()
+                            progress = if (deck.isEmpty()) 0f else matchedIndices.size.toFloat() / deck.size.toFloat()
                         )
                     }
                 }
@@ -323,40 +349,45 @@ fun CocokkanKataScreen(
                                 Text(
                                     text = "👀 Mode Pratinjau Memori ($previewLeft dtk) — Ingat posisinya!",
                                     style = MaterialTheme.typography.labelLarge,
-                                    color = gplColors.navy,
+                                    color = gplColors.onGoldSoft,
                                     modifier = Modifier.padding(12.dp)
                                 )
                             }
                         }
                     }
-                } else if (!finished && selectedLeft != null) {
-                    item {
-                        GplCenteredContainer {
-                            Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = gplColors.goldSoft,
-                                border = BorderStroke(1.dp, gplColors.gold.copy(alpha = 0.6f)),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Text(
-                                    text = "Dipilih: \"${selectedLeft?.pakpak}\" — ketuk padanan Indonesianya di kanan.",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = gplColors.navy,
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp)
-                                )
+                } else if (!finished && selectedLeftIdx != null) {
+                    val chosenLeft = selectedLeftIdx?.let { deck.getOrNull(it) }
+                    if (chosenLeft != null) {
+                        item {
+                            GplCenteredContainer {
+                                Surface(
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = gplColors.goldSoft,
+                                    border = BorderStroke(1.dp, gplColors.gold.copy(alpha = 0.6f)),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Text(
+                                        text = "Dipilih: \"${chosenLeft.pakpak}\" — ketuk padanan Indonesianya di kanan.",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = gplColors.onGoldSoft,
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp)
+                                    )
+                                }
                             }
                         }
                     }
                 }
 
                 if (finished) {
+                    val passed = mistakes <= deck.size
                     val stars = when {
+                        !passed -> 0
                         mistakes == 0 -> 3
                         mistakes <= 2 -> 2
                         else -> 1
                     }
-                    val xpReward = 35 + stars * 15
-                    val coinReward = 12 + stars * 6
+                    val xpReward = if (passed) 35 + stars * 15 else 15
+                    val coinReward = if (passed) 12 + stars * 6 else 3
                     item {
                         GplCenteredContainer {
                             Card(
@@ -371,21 +402,16 @@ fun CocokkanKataScreen(
                                         .fillMaxWidth()
                                         .padding(24.dp)
                                 ) {
-                                    Text("🎊", style = MaterialTheme.typography.displaySmall)
-                                    Text("Semua Pasangan Cocok!", style = MaterialTheme.typography.headlineSmall)
+                                    Text(if (passed) "🎊" else "💪", style = MaterialTheme.typography.displaySmall)
+                                    Text(
+                                        text = if (passed) "Semua Pasangan Cocok!" else "Terlalu Banyak Salah ($mistakes)",
+                                        style = MaterialTheme.typography.headlineSmall,
+                                        color = gplColors.textPrimary
+                                    )
                                     Spacer(Modifier.height(6.dp))
-                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                        repeat(3) { s ->
-                                            Icon(
-                                                Icons.Rounded.Star,
-                                                contentDescription = null,
-                                                tint = if (s < stars) gplColors.gold else gplColors.border,
-                                                modifier = Modifier.size(30.dp)
-                                            )
-                                        }
-                                    }
+                                    GplStarRatingRow(stars = stars, starSize = 30.dp)
                                     Spacer(Modifier.height(6.dp))
-                                    Text("Skor Akhir: $score", style = MaterialTheme.typography.titleMedium, color = gplColors.gold)
+                                    Text("Skor Akhir: $score", style = MaterialTheme.typography.titleMedium, color = gplColors.brandAccent)
                                     Spacer(Modifier.height(8.dp))
                                     GplRewardBannerPill(xp = xpReward, coins = coinReward)
                                     Spacer(Modifier.height(16.dp))
@@ -397,17 +423,20 @@ fun CocokkanKataScreen(
                                         }
                                         Button(
                                             onClick = {
-                                                if (level < 4) {
+                                                if (passed && level < 10) {
                                                     seed = Random.nextInt()
                                                     activeLevel = level + 1
                                                 } else {
                                                     activeLevel = null
                                                 }
                                             },
-                                            colors = ButtonDefaults.buttonColors(containerColor = gplColors.navy, contentColor = Color.White),
+                                            colors = ButtonDefaults.buttonColors(
+                                                containerColor = gplColors.actionContainer,
+                                                contentColor = gplColors.onActionContainer
+                                            ),
                                             modifier = Modifier.weight(1f).height(48.dp)
                                         ) {
-                                            Text(if (level < 4) "Level ${level + 1}" else "Daftar Level")
+                                            Text(if (passed && level < 10) "Level ${level + 1}" else "Daftar Level")
                                         }
                                     }
                                 }
@@ -428,12 +457,12 @@ fun CocokkanKataScreen(
                                         verticalArrangement = Arrangement.spacedBy(8.dp),
                                         modifier = Modifier.weight(1f)
                                     ) {
-                                        Text("Pakpak", style = MaterialTheme.typography.labelLarge, color = gplColors.gold)
+                                        Text("Pakpak", style = MaterialTheme.typography.labelLarge, color = gplColors.brandAccent)
                                         deck.forEachIndexed { idx, pair ->
-                                            val isMatched = pair.pakpak in matchedKeys
-                                            val isSelected = selectedLeft?.pakpak == pair.pakpak
-                                            val isHinted = hintedKey == pair.pakpak
-                                            val isWrong = wrongPair?.first == pair.pakpak
+                                            val isMatched = idx in matchedIndices
+                                            val isSelected = selectedLeftIdx == idx
+                                            val isHinted = hintedIdx == idx
+                                            val isWrong = wrongPair?.first == idx
                                             MatchTileCard(
                                                 text = pair.pakpak,
                                                 isMatched = isMatched,
@@ -444,7 +473,7 @@ fun CocokkanKataScreen(
                                                 onClick = {
                                                     onPlaySfx(GplSfx.TAP)
                                                     wrongPair = null
-                                                    selectedLeft = pair
+                                                    selectedLeftIdx = idx
                                                 }
                                             )
                                         }
@@ -454,29 +483,31 @@ fun CocokkanKataScreen(
                                         verticalArrangement = Arrangement.spacedBy(8.dp),
                                         modifier = Modifier.weight(1f)
                                     ) {
-                                        Text("Indonesia", style = MaterialTheme.typography.labelLarge, color = gplColors.gold)
-                                        val displayRight = if (previewLeft > 0) deck else rightShuffled
-                                        displayRight.forEachIndexed { idx, pair ->
-                                            val isMatched = pair.pakpak in matchedKeys
-                                            val isHinted = hintedKey == pair.pakpak
-                                            val isWrong = wrongPair?.second == pair.indonesia
+                                        Text("Indonesia", style = MaterialTheme.typography.labelLarge, color = gplColors.brandAccent)
+                                        val displayRight = if (previewLeft > 0) deck.withIndex().toList() else rightShuffled
+                                        displayRight.forEachIndexed { visualIdx, indexedPair ->
+                                            val pairIdx = indexedPair.index
+                                            val pair = indexedPair.value
+                                            val isMatched = pairIdx in matchedIndices
+                                            val isHinted = hintedIdx == pairIdx
+                                            val isWrong = wrongPair?.second == pairIdx
                                             MatchTileCard(
                                                 text = pair.indonesia,
                                                 isMatched = isMatched,
                                                 isSelected = isHinted,
                                                 isWrong = isWrong,
                                                 enabled = previewLeft == 0 && !isMatched,
-                                                tag = "ck_right_$idx",
+                                                tag = "ck_right_$visualIdx",
                                                 onClick = {
-                                                    val left = selectedLeft
-                                                    if (left == null) {
+                                                    val leftIdx = selectedLeftIdx
+                                                    if (leftIdx == null) {
                                                         notice = "Pilih kata Pakpak di sebelah kiri terlebih dahulu."
                                                         return@MatchTileCard
                                                     }
-                                                    if (left.pakpak == pair.pakpak) {
-                                                        matchedKeys = matchedKeys + left.pakpak
-                                                        selectedLeft = null
-                                                        hintedKey = null
+                                                    if (leftIdx == pairIdx) {
+                                                        matchedIndices = matchedIndices + leftIdx
+                                                        selectedLeftIdx = null
+                                                        hintedIdx = null
                                                         combo++
                                                         score += 100 + combo * 25
                                                         onPlaySfx(if (combo >= 3) GplSfx.COMBO else GplSfx.CORRECT)
@@ -484,8 +515,8 @@ fun CocokkanKataScreen(
                                                         mistakes++
                                                         combo = 0
                                                         shakeTrigger++
-                                                        wrongPair = left.pakpak to pair.indonesia
-                                                        selectedLeft = null
+                                                        wrongPair = leftIdx to pairIdx
+                                                        selectedLeftIdx = null
                                                         onPlaySfx(GplSfx.WRONG)
                                                     }
                                                 }
@@ -503,10 +534,10 @@ fun CocokkanKataScreen(
                                 OutlinedButton(
                                     onClick = {
                                         scope.launch {
-                                            val nextUnmatched = deck.firstOrNull { it.pakpak !in matchedKeys }
-                                            if (nextUnmatched != null && onSpendCoins(20, "Petunjuk Cocokkan Kata")) {
-                                                hintedKey = nextUnmatched.pakpak
-                                                selectedLeft = nextUnmatched
+                                            val nextUnmatchedIdx = deck.indices.firstOrNull { it !in matchedIndices }
+                                            if (nextUnmatchedIdx != null && onSpendCoins(20, "Petunjuk Cocokkan Kata")) {
+                                                hintedIdx = nextUnmatchedIdx
+                                                selectedLeftIdx = nextUnmatchedIdx
                                             } else {
                                                 notice = "Koin tidak cukup (butuh 20 koin)."
                                             }
@@ -521,11 +552,11 @@ fun CocokkanKataScreen(
                                 OutlinedButton(
                                     onClick = {
                                         scope.launch {
-                                            val nextUnmatched = deck.firstOrNull { it.pakpak !in matchedKeys }
-                                            if (nextUnmatched != null && onSpendCoins(30, "Auto-Match Cocokkan Kata")) {
-                                                matchedKeys = matchedKeys + nextUnmatched.pakpak
-                                                selectedLeft = null
-                                                hintedKey = null
+                                            val nextUnmatchedIdx = deck.indices.firstOrNull { it !in matchedIndices }
+                                            if (nextUnmatchedIdx != null && onSpendCoins(30, "Auto-Match Cocokkan Kata")) {
+                                                matchedIndices = matchedIndices + nextUnmatchedIdx
+                                                selectedLeftIdx = null
+                                                hintedIdx = null
                                                 score += 80
                                                 onPlaySfx(GplSfx.CORRECT)
                                             } else {
@@ -541,35 +572,10 @@ fun CocokkanKataScreen(
                                 }
                             }
                             Spacer(Modifier.height(8.dp))
-                            OutlinedButton(
-                                onClick = {
-                                    if (rewardButtonEnabled && activity != null) {
-                                        GPLAdsManager.showRewarded(
-                                            activity = activity,
-                                            onRewardEarned = {
-                                                if (GPLRewardLimitManager.recordSuccessfulReward(context)) {
-                                                    rewardGateRevision++
-                                                    onEarnCoins(30, "Bonus Iklan Cocokkan Kata")
-                                                    notice = "+30 Koin berhasil ditambahkan!"
-                                                }
-                                            },
-                                            onUnavailable = { notice = "Iklan hadiah belum siap." }
-                                        )
-                                    } else {
-                                        notice = rewardButtonStatus
-                                    }
-                                },
-                                enabled = rewardButtonEnabled,
-                                modifier = Modifier.fillMaxWidth().height(48.dp)
-                            ) {
-                                Icon(Icons.Rounded.VideoLibrary, contentDescription = null, modifier = Modifier.size(16.dp))
-                                Spacer(Modifier.width(6.dp))
-                                Text("Iklan Berhadiah +30 Koin")
-                            }
-                            Text(
-                                text = rewardButtonStatus,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = gplColors.textSecondary
+                            GplRewardedCoinsButton(
+                                rewardSourceLabel = "Bonus Iklan Cocokkan Kata",
+                                onCoinsEarned = onEarnCoins,
+                                onStatusMessage = { notice = it }
                             )
                         }
                     }
@@ -586,7 +592,8 @@ fun CocokkanKataScreen(
             }
             Surface(
                 shape = RoundedCornerShape(14.dp),
-                color = gplColors.navy,
+                color = gplColors.toastContainer,
+                border = BorderStroke(1.dp, gplColors.gold.copy(alpha = 0.55f)),
                 shadowElevation = 6.dp,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
@@ -642,6 +649,7 @@ private fun MatchTileCard(
         border = BorderStroke(if (isSelected || isMatched) 1.6.dp else 1.2.dp, border),
         modifier = Modifier
             .fillMaxWidth()
+            .defaultMinSize(minHeight = 48.dp)
             .scale(scale)
             .clip(RoundedCornerShape(14.dp))
             .clickable(enabled = enabled, onClick = onClick)

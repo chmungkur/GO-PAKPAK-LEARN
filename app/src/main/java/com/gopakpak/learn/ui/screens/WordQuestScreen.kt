@@ -9,6 +9,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -25,6 +27,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -35,7 +39,6 @@ import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Star
-import androidx.compose.material.icons.rounded.VideoLibrary
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -47,13 +50,14 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -67,11 +71,12 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.gopakpak.learn.GPLAdsManager
-import com.gopakpak.learn.GPLRewardLimitManager
 import com.gopakpak.learn.PakpakWordQuestEngine
 import com.gopakpak.learn.PakpakWordQuestProgress
 import com.gopakpak.learn.QuestMasterChoiceQuestion
@@ -84,9 +89,13 @@ import com.gopakpak.learn.ui.components.GplAnimatedScoreComboPill
 import com.gopakpak.learn.ui.components.GplCenteredContainer
 import com.gopakpak.learn.ui.components.GplConfettiBurstOverlay
 import com.gopakpak.learn.ui.components.GplRewardBannerPill
+import com.gopakpak.learn.ui.components.GplRewardedCoinsButton
 import com.gopakpak.learn.ui.components.GplShakeContainer
+import com.gopakpak.learn.ui.components.GplStarRatingRow
 import com.gopakpak.learn.ui.components.GplStatBadgeCard
 import com.gopakpak.learn.ui.components.findActivity
+import com.gopakpak.learn.ui.components.intListSaver
+import com.gopakpak.learn.ui.components.intSetSaver
 import com.gopakpak.learn.ui.theme.LocalGplColors
 import com.gopakpak.learn.ui.viewmodel.GplUiState
 import kotlinx.coroutines.delay
@@ -122,45 +131,19 @@ fun WordQuestScreen(
     val context = LocalContext.current
     val activity = context.findActivity()
 
-    val rewardedAdReady by GPLAdsManager.rewardedAdReadyFlow.collectAsState()
-    val rewardedSessionActive by GPLAdsManager.rewardedSessionActiveFlow.collectAsState()
-    var rewardCooldownRemaining by remember {
-        mutableStateOf(GPLRewardLimitManager.cooldownRemaining(context))
-    }
-    var rewardGateRevision by remember { mutableIntStateOf(0) }
-
-    LaunchedEffect(rewardGateRevision) {
-        while (true) {
-            val remaining = GPLRewardLimitManager.cooldownRemaining(context)
-            rewardCooldownRemaining = remaining
-            if (remaining <= 0L) break
-            delay(minOf(remaining, 1_000L))
-        }
-    }
-
-    val rewardCount = GPLRewardLimitManager.rewardCount(context)
-    val rewardButtonEnabled =
-        activity != null &&
-        rewardedAdReady &&
-        !rewardedSessionActive &&
-        rewardCooldownRemaining <= 0L &&
-        rewardCount < GPLRewardLimitManager.DAILY_LIMIT &&
-        GPLRewardLimitManager.canReceiveReward(context)
-
-    val rewardButtonStatus = when {
-        rewardedSessionActive -> "Iklan sedang berlangsung..."
-        rewardCount >= GPLRewardLimitManager.DAILY_LIMIT -> "Batas hadiah harian tercapai."
-        rewardCooldownRemaining > 0L ->
-            "Tunggu ${((rewardCooldownRemaining + 999L) / 1_000L)} detik."
-        !rewardedAdReady -> "Menyiapkan iklan..."
-        activity == null -> "Iklan belum tersedia di tampilan ini."
-        else -> "Siap mendapatkan 30 koin."
-    }
-    val scope = rememberCoroutineScope()
-
-    var mode by remember { mutableStateOf(WordQuestViewMode.MAP) }
-    var selectedWorld by remember { mutableStateOf(QuestWorld.INTRODUCTION) }
-    var selectedLevel by remember { mutableIntStateOf(1) }
+    var mode by rememberSaveable(
+        stateSaver = Saver(
+            save = { it.name },
+            restore = { runCatching { WordQuestViewMode.valueOf(it) }.getOrDefault(WordQuestViewMode.MAP) }
+        )
+    ) { mutableStateOf(WordQuestViewMode.MAP) }
+    var selectedWorld by rememberSaveable(
+        stateSaver = Saver(
+            save = { it.name },
+            restore = { runCatching { QuestWorld.valueOf(it) }.getOrDefault(QuestWorld.INTRODUCTION) }
+        )
+    ) { mutableStateOf(QuestWorld.INTRODUCTION) }
+    var selectedLevel by rememberSaveable { mutableIntStateOf(1) }
     var statusNotice by remember { mutableStateOf<String?>(null) }
 
     BackHandler {
@@ -203,6 +186,7 @@ fun WordQuestScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(gplColors.surface)
+                    .horizontalScroll(rememberScrollState())
                     .padding(horizontal = 16.dp, vertical = 8.dp)
             ) {
                 FilterChip(
@@ -326,7 +310,7 @@ fun WordQuestScreen(
                                                 Text(
                                                     text = "⭐ $worldStars/30",
                                                     style = MaterialTheme.typography.labelLarge,
-                                                    color = gplColors.gold
+                                                    color = gplColors.brandAccent
                                                 )
                                             }
                                         }
@@ -494,10 +478,26 @@ fun WordQuestScreen(
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
                                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                        Text("Ringkasan Sesi Susun Kata", style = MaterialTheme.typography.titleMedium)
-                                        Text("Total Sesi Dimainkan: ${summary?.gamesPlayed ?: 0}")
-                                        Text("Jawaban Benar: ${summary?.totalCorrect ?: 0}")
-                                        Text("Kesalahan: ${summary?.totalMistakes ?: 0}")
+                                        Text(
+                                            text = "Ringkasan Sesi Susun Kata",
+                                            style = MaterialTheme.typography.titleMedium,
+                                            color = gplColors.textPrimary
+                                        )
+                                        Text(
+                                            text = "Total Sesi Dimainkan: ${summary?.gamesPlayed ?: 0}",
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = gplColors.textSecondary
+                                        )
+                                        Text(
+                                            text = "Jawaban Benar: ${summary?.totalCorrect ?: 0}",
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = gplColors.textSecondary
+                                        )
+                                        Text(
+                                            text = "Kesalahan: ${summary?.totalMistakes ?: 0}",
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = gplColors.textSecondary
+                                        )
                                     }
                                 }
                             }
@@ -513,30 +513,10 @@ fun WordQuestScreen(
                     WordQuestArena(
                         world = selectedWorld,
                         level = selectedLevel,
-                        coins = uiState.profile.coins,
-                        rewardButtonEnabled = rewardButtonEnabled,
-                        rewardButtonStatus = rewardButtonStatus,
                         onPlaySfx = onPlaySfx,
+                        onEarnCoins = onEarnCoins,
                         onSpendCoins = onSpendCoins,
-                        onEarnAdCoins = {
-                            if (rewardButtonEnabled && activity != null) {
-                                GPLAdsManager.showRewarded(
-                                    activity = activity,
-                                    onRewardEarned = {
-                                        if (GPLRewardLimitManager.recordSuccessfulReward(context)) {
-                                            rewardGateRevision++
-                                            onEarnCoins(30, "Bonus Iklan Susun Kata")
-                                            statusNotice = "+30 Koin berhasil ditambahkan!"
-                                        }
-                                    },
-                                    onUnavailable = {
-                                        statusNotice = "Iklan hadiah belum tersedia saat ini."
-                                    }
-                                )
-                            } else {
-                                statusNotice = rewardButtonStatus
-                            }
-                        },
+                        onStatusNotice = { statusNotice = it },
                         onComplete = { stars, score, correctCount, mistakes, passed ->
                             onRecordResult(selectedWorld, selectedLevel, stars, score, correctCount, mistakes, passed)
                             if (selectedLevel >= 2 && activity != null) {
@@ -576,7 +556,8 @@ fun WordQuestScreen(
         ) {
             Surface(
                 shape = RoundedCornerShape(14.dp),
-                color = gplColors.navy,
+                color = gplColors.toastContainer,
+                border = BorderStroke(1.dp, gplColors.gold.copy(alpha = 0.55f)),
                 shadowElevation = 6.dp
             ) {
                 Text(
@@ -642,12 +623,10 @@ private fun WorldTrailCanvas(
 private fun WordQuestArena(
     world: QuestWorld,
     level: Int,
-    coins: Int,
-    rewardButtonEnabled: Boolean,
-    rewardButtonStatus: String,
     onPlaySfx: (GplSfx) -> Unit,
+    onEarnCoins: (Int, String) -> Unit,
     onSpendCoins: suspend (Int, String) -> Boolean,
-    onEarnAdCoins: () -> Unit,
+    onStatusNotice: (String) -> Unit,
     onComplete: (stars: Int, score: Int, correctCount: Int, mistakes: Int, passed: Boolean) -> Unit,
     onNextLevel: () -> Unit,
     onBackToLevels: () -> Unit
@@ -655,7 +634,7 @@ private fun WordQuestArena(
     val gplColors = LocalGplColors.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var replaySeed by remember(world, level) { mutableIntStateOf(kotlin.random.Random.nextInt()) }
+    var replaySeed by rememberSaveable(world.id, level) { mutableIntStateOf(kotlin.random.Random.nextInt()) }
 
     val isMasterChoice = world == QuestWorld.WORD_MASTER
     val masterQuestions: List<QuestMasterChoiceQuestion> = remember(world, level, replaySeed) {
@@ -702,14 +681,17 @@ private fun WordQuestArena(
     }
 
     val totalRounds = if (isMasterChoice) masterQuestions.size else tileRounds.size
-    var roundIndex by remember(world, level, replaySeed) { mutableIntStateOf(0) }
-    var score by remember(world, level, replaySeed) { mutableIntStateOf(0) }
-    var correctCount by remember(world, level, replaySeed) { mutableIntStateOf(0) }
-    var mistakes by remember(world, level, replaySeed) { mutableIntStateOf(0) }
-    var combo by remember(world, level, replaySeed) { mutableIntStateOf(0) }
-    var finished by remember(world, level, replaySeed) { mutableStateOf(false) }
+    var roundIndex by rememberSaveable(world.id, level, replaySeed) { mutableIntStateOf(0) }
+    var score by rememberSaveable(world.id, level, replaySeed) { mutableIntStateOf(0) }
+    var correctCount by rememberSaveable(world.id, level, replaySeed) { mutableIntStateOf(0) }
+    var mistakes by rememberSaveable(world.id, level, replaySeed) { mutableIntStateOf(0) }
+    var combo by rememberSaveable(world.id, level, replaySeed) { mutableIntStateOf(0) }
+    var finished by rememberSaveable(world.id, level, replaySeed) { mutableStateOf(false) }
+    var resultRecorded by rememberSaveable(world.id, level, replaySeed) { mutableStateOf(false) }
 
-    var selectedTileIds by remember(world, level, replaySeed, roundIndex) { mutableStateOf(listOf<Int>()) }
+    var selectedTileIds by rememberSaveable(world.id, level, replaySeed, roundIndex, stateSaver = intListSaver()) {
+        mutableStateOf(listOf<Int>())
+    }
     val currentAnswerText = tileRounds.getOrNull(roundIndex)?.answerText.orEmpty()
     val automaticHintCount = when (currentAnswerText.count { it.isLetter() }) {
         in 4..6 -> 1
@@ -718,26 +700,26 @@ private fun WordQuestArena(
         in 11..Int.MAX_VALUE -> 4
         else -> 0
     }
-    var hintedAnswerIndices by remember(world, level, replaySeed, roundIndex) {
+    var hintedAnswerIndices by rememberSaveable(world.id, level, replaySeed, roundIndex, stateSaver = intSetSaver()) {
         mutableStateOf(
             currentAnswerText.indices
                 .filter {
                     currentAnswerText[it].isLetter() &&
                     it != currentAnswerText.indexOfFirst { char -> char.isLetter() }
                 }
-                .shuffled()
+                .shuffled(kotlin.random.Random(replaySeed + roundIndex * 31))
                 .take(automaticHintCount)
                 .toSet()
         )
     }
-    var chosenMasterOption by remember(world, level, replaySeed, roundIndex) { mutableStateOf<String?>(null) }
-    var roundFeedback by remember(world, level, replaySeed, roundIndex) { mutableStateOf<String?>(null) }
-    var freeHintUsed by remember(world, level, replaySeed) { mutableStateOf(false) }
-    var hintMessage by remember(world, level, replaySeed, roundIndex) { mutableStateOf<String?>(null) }
-    var masterTimeLeft by remember(world, level, replaySeed, roundIndex) { mutableIntStateOf(12) }
-    var masterLives by remember(world, level, replaySeed) { mutableIntStateOf(3) }
-    var confettiTrigger by remember(world, level, replaySeed) { mutableIntStateOf(0) }
-    var shakeTrigger by remember(world, level, replaySeed) { mutableIntStateOf(0) }
+    var chosenMasterOption by rememberSaveable(world.id, level, replaySeed, roundIndex) { mutableStateOf<String?>(null) }
+    var roundFeedback by rememberSaveable(world.id, level, replaySeed, roundIndex) { mutableStateOf<String?>(null) }
+    var freeHintUsed by rememberSaveable(world.id, level, replaySeed) { mutableStateOf(false) }
+    var hintMessage by rememberSaveable(world.id, level, replaySeed, roundIndex) { mutableStateOf<String?>(null) }
+    var masterTimeLeft by rememberSaveable(world.id, level, replaySeed, roundIndex) { mutableIntStateOf(12) }
+    var masterLives by rememberSaveable(world.id, level, replaySeed) { mutableIntStateOf(3) }
+    var confettiTrigger by remember(world.id, level, replaySeed) { mutableIntStateOf(0) }
+    var shakeTrigger by remember(world.id, level, replaySeed) { mutableIntStateOf(0) }
 
     LaunchedEffect(isMasterChoice, roundIndex, replaySeed, chosenMasterOption, finished) {
         if (isMasterChoice && !finished && totalRounds > 0 && chosenMasterOption == null) {
@@ -758,26 +740,37 @@ private fun WordQuestArena(
         }
     }
 
-    LaunchedEffect(finished) {
-        if (finished && totalRounds > 0) {
-            val stars = when {
+    LaunchedEffect(finished, world.id, level, replaySeed) {
+        if (finished && totalRounds > 0 && !resultRecorded) {
+            resultRecorded = true
+            val rawStars = when {
                 correctCount >= totalRounds && mistakes <= 1 -> 3
                 correctCount >= 4 -> 2
                 correctCount >= 3 -> 1
                 else -> 0
             }
-            val passed = stars >= 1 && (!isMasterChoice || masterLives > 0 || correctCount >= 3)
+            val passed = rawStars >= 1 && (!isMasterChoice || masterLives > 0)
+            val stars = if (passed) rawStars else 0
             if (passed) confettiTrigger++
             onPlaySfx(if (passed) GplSfx.LEVEL_WIN else GplSfx.WRONG)
             onComplete(stars, score, correctCount, mistakes, passed)
         }
     }
 
+    val arenaListState = rememberLazyListState()
+
+    LaunchedEffect(world.id, level, replaySeed, roundIndex, finished) {
+        arenaListState.scrollToItem(0)
+    }
+
     Box(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
+            state = arenaListState,
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier
+                .fillMaxSize()
+                .testTag("wq_arena_list")
         ) {
         item {
             GplCenteredContainer {
@@ -799,13 +792,14 @@ private fun WordQuestArena(
         }
 
         if (finished || totalRounds == 0) {
-            val stars = when {
+            val rawStars = when {
                 correctCount >= totalRounds && mistakes <= 1 -> 3
                 correctCount >= 4 -> 2
                 correctCount >= 3 -> 1
                 else -> 0
             }
-            val passed = stars >= 1 && (!isMasterChoice || masterLives > 0 || correctCount >= 3)
+            val passed = rawStars >= 1 && (!isMasterChoice || masterLives > 0)
+            val stars = if (passed) rawStars else 0
             val xpReward = if (passed) 40 + stars * 15 else 15
             val coinReward = if (passed) 10 + stars * 5 else 3
             item {
@@ -834,18 +828,13 @@ private fun WordQuestArena(
                                 color = gplColors.textPrimary
                             )
                             Spacer(Modifier.height(8.dp))
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                repeat(3) { s ->
-                                    Icon(
-                                        Icons.Rounded.Star,
-                                        contentDescription = null,
-                                        tint = if (s < stars) gplColors.gold else gplColors.border,
-                                        modifier = Modifier.size(32.dp)
-                                    )
-                                }
-                            }
+                            GplStarRatingRow(stars = stars, starSize = 32.dp)
                             Spacer(Modifier.height(8.dp))
-                            Text("Skor: $score • Benar: $correctCount/$totalRounds", style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                text = "Skor: $score • Benar: $correctCount/$totalRounds",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = gplColors.brandAccent
+                            )
                             Spacer(Modifier.height(8.dp))
                             GplRewardBannerPill(xp = xpReward, coins = coinReward)
                             Spacer(Modifier.height(16.dp))
@@ -861,7 +850,10 @@ private fun WordQuestArena(
                                 if (passed) {
                                     Button(
                                         onClick = onNextLevel,
-                                        colors = ButtonDefaults.buttonColors(containerColor = gplColors.navy, contentColor = Color.White),
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = gplColors.actionContainer,
+                                            contentColor = gplColors.onActionContainer
+                                        ),
                                         modifier = Modifier.weight(1f).height(48.dp)
                                     ) {
                                         Text("Level Berikutnya")
@@ -891,7 +883,7 @@ private fun WordQuestArena(
                                     Text(
                                         text = "Ronde ${roundIndex + 1}/$totalRounds",
                                         style = MaterialTheme.typography.labelLarge,
-                                        color = gplColors.gold
+                                        color = gplColors.brandAccent
                                     )
                                     GplAnimatedScoreComboPill(score = score, combo = combo)
                                 }
@@ -908,7 +900,10 @@ private fun WordQuestArena(
                                 ) {
                                     Text(
                                         text = "❤️".repeat(masterLives) + "🤍".repeat((3 - masterLives).coerceAtLeast(0)),
-                                        style = MaterialTheme.typography.titleSmall
+                                        style = MaterialTheme.typography.titleSmall,
+                                        modifier = Modifier.semantics {
+                                            contentDescription = "Sisa $masterLives dari 3 nyawa"
+                                        }
                                     )
                                     Surface(
                                         shape = RoundedCornerShape(10.dp),
@@ -917,7 +912,7 @@ private fun WordQuestArena(
                                         Text(
                                             text = "⏱️ ${masterTimeLeft} dtk",
                                             style = MaterialTheme.typography.labelLarge,
-                                            color = if (masterTimeLeft <= 4) gplColors.error else gplColors.navy,
+                                            color = if (masterTimeLeft <= 4) gplColors.error else gplColors.onGoldSoft,
                                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                                         )
                                     }
@@ -968,6 +963,7 @@ private fun WordQuestArena(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .padding(vertical = 4.dp)
+                                            .defaultMinSize(minHeight = 48.dp)
                                             .clip(RoundedCornerShape(14.dp))
                                             .clickable(enabled = !locked) {
                                                 chosenMasterOption = opt
@@ -989,7 +985,12 @@ private fun WordQuestArena(
                                             }
                                             .testTag("wq_master_opt_$optIdx")
                                     ) {
-                                        Text(opt, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(14.dp))
+                                        Text(
+                                            text = opt,
+                                            style = MaterialTheme.typography.bodyLarge,
+                                            color = gplColors.textPrimary,
+                                            modifier = Modifier.padding(14.dp)
+                                        )
                                     }
                                 }
                             } else {
@@ -1054,7 +1055,7 @@ private fun WordQuestArena(
                                                         if (answerCharacter == '-') {
                                                             Surface(
                                                                 shape = RoundedCornerShape(8.dp),
-                                                                color = gplColors.navy,
+                                                                color = gplColors.tileContainer,
                                                                 border = BorderStroke(1.dp, gplColors.gold),
                                                                 modifier = Modifier.size(34.dp)
                                                             ) {
@@ -1063,7 +1064,7 @@ private fun WordQuestArena(
                                                                         text = "-",
                                                                         style = MaterialTheme.typography.titleSmall,
                                                                         fontWeight = FontWeight.Bold,
-                                                                        color = Color.White
+                                                                        color = gplColors.onTileContainer
                                                                     )
                                                                 }
                                                             }
@@ -1080,7 +1081,7 @@ private fun WordQuestArena(
                                                             val filled = tileAtSlot != null
                                                             Surface(
                                                             shape = RoundedCornerShape(8.dp),
-                                                            color = if (filled) gplColors.navy else gplColors.surface,
+                                                            color = if (filled) gplColors.tileContainer else gplColors.surface,
                                                             border = BorderStroke(
                                                                 1.dp,
                                                                 if (filled) gplColors.gold else gplColors.border
@@ -1092,7 +1093,7 @@ private fun WordQuestArena(
                                                                     text = tileAtSlot?.letter?.uppercaseChar()?.toString() ?: "",
                                                                     style = MaterialTheme.typography.titleSmall,
                                                                     fontWeight = FontWeight.Bold,
-                                                                    color = if (filled) Color.White else gplColors.textSecondary
+                                                                    color = if (filled) gplColors.onTileContainer else gplColors.textSecondary
                                                                 )
                                                             }
                                                         }
@@ -1116,7 +1117,7 @@ private fun WordQuestArena(
 
                                 hintMessage?.let { hint ->
                                     Spacer(Modifier.height(8.dp))
-                                    Text(hint, style = MaterialTheme.typography.bodySmall, color = gplColors.gold)
+                                    Text(hint, style = MaterialTheme.typography.bodySmall, color = gplColors.brandAccent)
                                 }
 
                                 Spacer(Modifier.height(14.dp))
@@ -1135,7 +1136,7 @@ private fun WordQuestArena(
                                         )
                                         Surface(
                                             shape = RoundedCornerShape(12.dp),
-                                            color = if (used) gplColors.surfaceAlt else gplColors.navy,
+                                            color = if (used) gplColors.surfaceAlt else gplColors.tileContainer,
                                             border = BorderStroke(1.dp, if (used) gplColors.border else gplColors.gold),
                                             modifier = Modifier
                                                 .size(48.dp)
@@ -1156,7 +1157,7 @@ private fun WordQuestArena(
                                                     text = tile.letter.uppercaseChar().toString(),
                                                     style = MaterialTheme.typography.titleMedium,
                                                     fontWeight = FontWeight.Bold,
-                                                    color = if (used) gplColors.textSecondary else Color.White
+                                                    color = if (used) gplColors.textSecondary else gplColors.onTileContainer
                                                 )
                                             }
                                         }
@@ -1228,8 +1229,11 @@ private fun WordQuestArena(
                                                 roundFeedback = "Belum tepat. Jawaban benar: ${round.answerText}"
                                             }
                                         },
-                                        enabled = selectedTileIds.isNotEmpty(),
-                                        colors = ButtonDefaults.buttonColors(containerColor = gplColors.navy, contentColor = Color.White),
+                                        enabled = selectedTileIds.isNotEmpty() || (round.tiles.isNotEmpty() && hintedTileIds.size >= round.tiles.size),
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = gplColors.actionContainer,
+                                            contentColor = gplColors.onActionContainer
+                                        ),
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .height(48.dp)
@@ -1262,7 +1266,10 @@ private fun WordQuestArena(
                                             roundIndex++
                                         }
                                     },
-                                    colors = ButtonDefaults.buttonColors(containerColor = gplColors.navy, contentColor = Color.White),
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = gplColors.actionContainer,
+                                        contentColor = gplColors.onActionContainer
+                                    ),
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .height(48.dp)
@@ -1285,19 +1292,10 @@ private fun WordQuestArena(
 
                 item {
                     GplCenteredContainer {
-                        OutlinedButton(
-                            onClick = onEarnAdCoins,
-                            enabled = rewardButtonEnabled,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Icon(Icons.Rounded.VideoLibrary, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text("Tonton Video Hadiah (+30 Koin)")
-                        }
-                        Text(
-                            text = rewardButtonStatus,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = gplColors.textSecondary
+                        GplRewardedCoinsButton(
+                            rewardSourceLabel = "Bonus Iklan Susun Kata",
+                            onCoinsEarned = onEarnCoins,
+                            onStatusMessage = onStatusNotice
                         )
                     }
                 }

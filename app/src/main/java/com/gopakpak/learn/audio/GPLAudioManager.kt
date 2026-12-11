@@ -58,16 +58,34 @@ class GPLAudioManager private constructor(context: Context) {
         }
     }
 
+    @androidx.annotation.VisibleForTesting
+    @Volatile
+    var bgmSyncCountForTest: Int = 0
+        private set
+
     fun applySettings(
         soundEnabled: Boolean,
         bgmEnabled: Boolean,
         sfxVolume: Float,
         bgmVolume: Float
     ) {
+        val normalizedSfx = sfxVolume.coerceIn(0f, 1f)
+        val normalizedBgm = bgmVolume.coerceIn(0f, 1f)
+        val shouldBePlaying = isForeground && soundEnabled && bgmEnabled && normalizedBgm > 0.01f
+        val needsStartRecovery = shouldBePlaying && bgmPlayer?.isPlaying != true
+        if (
+            this.soundEnabled == soundEnabled &&
+            this.bgmEnabled == bgmEnabled &&
+            this.sfxVolume == normalizedSfx &&
+            this.bgmVolume == normalizedBgm &&
+            !needsStartRecovery
+        ) {
+            return
+        }
         this.soundEnabled = soundEnabled
         this.bgmEnabled = bgmEnabled
-        this.sfxVolume = sfxVolume.coerceIn(0f, 1f)
-        this.bgmVolume = bgmVolume.coerceIn(0f, 1f)
+        this.sfxVolume = normalizedSfx
+        this.bgmVolume = normalizedBgm
         syncBgmState()
     }
 
@@ -82,16 +100,28 @@ class GPLAudioManager private constructor(context: Context) {
     }
 
     fun onForegroundChanged(foreground: Boolean) {
+        if (isForeground == foreground) return
         isForeground = foreground
         syncBgmState()
     }
 
     private fun syncBgmState() {
-        val shouldPlay = isForeground && soundEnabled && bgmEnabled && bgmVolume > 0.01f
+        bgmSyncCountForTest++
+        val bgmActive = soundEnabled && bgmEnabled
+        val shouldPlay = isForeground && bgmActive && bgmVolume > 0.01f
         try {
+            if (!bgmActive) {
+                releaseBgmPlayer()
+                return
+            }
             if (shouldPlay) {
                 val player = bgmPlayer ?: MediaPlayer.create(appContext, R.raw.bgm_pakpak_calm)?.apply {
                     isLooping = true
+                    setOnErrorListener { mp, _, _ ->
+                        runCatching { mp.release() }
+                        if (bgmPlayer === mp) bgmPlayer = null
+                        true
+                    }
                 }?.also { bgmPlayer = it }
                 player?.setVolume(bgmVolume, bgmVolume)
                 if (player != null && !player.isPlaying) {
@@ -103,18 +133,24 @@ class GPLAudioManager private constructor(context: Context) {
                 }
             }
         } catch (_: Throwable) {
-            // Safe fallback
+            releaseBgmPlayer()
         }
     }
 
-    fun release() {
+    private fun releaseBgmPlayer() {
         try {
-            bgmPlayer?.stop()
-            bgmPlayer?.release()
+            bgmPlayer?.let { player ->
+                if (player.isPlaying) player.stop()
+                player.release()
+            }
         } catch (_: Throwable) {
         } finally {
             bgmPlayer = null
         }
+    }
+
+    fun release() {
+        releaseBgmPlayer()
         try {
             soundPool?.release()
         } catch (_: Throwable) {

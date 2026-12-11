@@ -180,7 +180,13 @@ object GPLAdsManager {
     }
 
     fun loadInterstitial(context: Context) {
-        if (!initialized || interstitialAd != null || loadingInterstitial) return
+        if (
+            BuildConfig.ADMOB_SCREENSHOT_MODE ||
+            interstitialAdUnitId.isBlank() ||
+            !initialized ||
+            interstitialAd != null ||
+            loadingInterstitial
+        ) return
 
         synchronized(this) {
             if (interstitialAd != null || loadingInterstitial) return
@@ -246,12 +252,14 @@ object GPLAdsManager {
             }
 
             override fun onAdDismissedFullScreenContent() {
+                ad.adEventCallback = null
                 loadInterstitial(appContext)
             }
 
             override fun onAdFailedToShowFullScreenContent(
                 error: FullScreenContentError
             ) {
+                ad.adEventCallback = null
                 loadInterstitial(appContext)
             }
         }
@@ -259,12 +267,13 @@ object GPLAdsManager {
         try {
             ad.show(activity)
         } catch (_: Exception) {
+            ad.adEventCallback = null
             loadInterstitial(appContext)
         }
     }
 
     fun startRewardedPreloader(context: Context) {
-        if (!initialized) return
+        if (BuildConfig.ADMOB_SCREENSHOT_MODE || rewardedAdUnitId.isBlank() || !initialized) return
 
         synchronized(rewardedSessionLock) {
             if (rewardedPreloaderStarted) {
@@ -370,12 +379,14 @@ object GPLAdsManager {
 
         ad.adEventCallback = object : RewardedAdEventCallback {
             override fun onAdDismissedFullScreenContent() {
+                ad.adEventCallback = null
                 finishSession()
             }
 
             override fun onAdFailedToShowFullScreenContent(
                 error: FullScreenContentError
             ) {
+                ad.adEventCallback = null
                 finishSession()
                 mainHandler.post(onUnavailable)
             }
@@ -397,6 +408,7 @@ object GPLAdsManager {
                 }
             )
         } catch (_: Exception) {
+            ad.adEventCallback = null
             finishSession()
             mainHandler.post(onUnavailable)
         }

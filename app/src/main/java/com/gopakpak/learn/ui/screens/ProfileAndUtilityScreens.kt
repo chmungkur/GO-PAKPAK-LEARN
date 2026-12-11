@@ -7,12 +7,14 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -21,6 +23,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -64,6 +67,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.gopakpak.learn.BuildConfig
@@ -271,7 +277,7 @@ fun ProfileScreen(
         var avatarChoice by remember { mutableStateOf(profile.avatarEmoji) }
         AlertDialog(
             onDismissRequest = { showEditDialog = false },
-            title = { Text("Ubah Profil Pelajar") },
+            title = { Text("Ubah Profil Pelajar", color = gplColors.textPrimary) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     OutlinedTextField(
@@ -279,9 +285,15 @@ fun ProfileScreen(
                         onValueChange = { nameInput = it },
                         label = { Text("Nama Tampilan") },
                         singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("profile_name_input")
                     )
-                    Text("Pilih Ikon Avatar", style = MaterialTheme.typography.labelLarge)
+                    Text(
+                        "Pilih Ikon Avatar",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = gplColors.textPrimary
+                    )
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = Modifier.fillMaxWidth()
@@ -296,8 +308,9 @@ fun ProfileScreen(
                                     if (selected) gplColors.gold else gplColors.border
                                 ),
                                 modifier = Modifier
-                                    .size(44.dp)
+                                    .size(48.dp)
                                     .clip(CircleShape)
+                                    .semantics { contentDescription = "Pilih avatar $emoji" }
                                     .clickable { avatarChoice = emoji }
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
@@ -313,13 +326,19 @@ fun ProfileScreen(
                     onClick = {
                         onUpdateIdentity(nameInput, avatarChoice)
                         showEditDialog = false
-                    }
+                    },
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .testTag("profile_save_button")
                 ) {
                     Text("Simpan")
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showEditDialog = false }) {
+                TextButton(
+                    onClick = { showEditDialog = false },
+                    modifier = Modifier.minimumInteractiveComponentSize()
+                ) {
                     Text("Batal")
                 }
             }
@@ -356,7 +375,7 @@ private fun ProfileMenuRow(
                     .size(42.dp)
                     .background(gplColors.goldSoft, CircleShape)
             ) {
-                Icon(icon, contentDescription = title, tint = gplColors.navy)
+                Icon(icon, contentDescription = title, tint = gplColors.onGoldSoft)
             }
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
@@ -390,12 +409,18 @@ fun FavoritesScreen(
         if (types.size > 1) {
             item {
                 GplCenteredContainer {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        types.take(5).forEach { t ->
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState())
+                    ) {
+                        types.forEach { t ->
                             FilterChip(
                                 selected = filterType == t,
                                 onClick = { filterType = t },
-                                label = { Text(t) }
+                                label = { Text(t) },
+                                modifier = Modifier.testTag("favorites_filter_$t")
                             )
                         }
                     }
@@ -431,7 +456,7 @@ fun FavoritesScreen(
                                     Text(
                                         text = item.type,
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = gplColors.navy,
+                                        color = gplColors.onGoldSoft,
                                         modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
                                     )
                                 }
@@ -480,7 +505,9 @@ fun HistoryScreen(
                 GplCenteredContainer {
                     OutlinedButton(
                         onClick = { showConfirm = true },
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .defaultMinSize(minHeight = 48.dp)
                     ) {
                         Icon(Icons.Rounded.DeleteOutline, contentDescription = null)
                         Spacer(Modifier.width(6.dp))
@@ -514,7 +541,7 @@ fun HistoryScreen(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                Text(item.type, style = MaterialTheme.typography.labelMedium, color = gplColors.gold)
+                                Text(item.type, style = MaterialTheme.typography.labelMedium, color = gplColors.brandAccent)
                                 Text(
                                     formatter.format(Date(item.timestamp)),
                                     style = MaterialTheme.typography.labelSmall,
@@ -544,18 +571,29 @@ fun HistoryScreen(
     if (showConfirm) {
         AlertDialog(
             onDismissRequest = { showConfirm = false },
-            title = { Text("Hapus Riwayat Belajar?") },
-            text = { Text("Daftar riwayat aktivitas akan dikosongkan. XP, koin, dan progres materi tetap aman.") },
+            title = { Text("Hapus Riwayat Belajar?", color = gplColors.textPrimary) },
+            text = {
+                Text(
+                    "Daftar riwayat aktivitas akan dikosongkan. XP, koin, dan progres materi tetap aman.",
+                    color = gplColors.textSecondary
+                )
+            },
             confirmButton = {
-                TextButton(onClick = {
-                    onClearHistory()
-                    showConfirm = false
-                }) {
-                    Text("Hapus")
+                TextButton(
+                    onClick = {
+                        onClearHistory()
+                        showConfirm = false
+                    },
+                    modifier = Modifier.minimumInteractiveComponentSize()
+                ) {
+                    Text("Hapus", color = gplColors.error)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showConfirm = false }) { Text("Batal") }
+                TextButton(
+                    onClick = { showConfirm = false },
+                    modifier = Modifier.minimumInteractiveComponentSize()
+                ) { Text("Batal") }
             }
         )
     }
@@ -760,16 +798,27 @@ fun CoinHistoryScreen(
     if (showConfirm) {
         AlertDialog(
             onDismissRequest = { showConfirm = false },
-            title = { Text("Hapus Riwayat Transaksi?") },
-            text = { Text("Catatan transaksi koin akan dihapus tanpa mengubah saldo koin aktif saat ini.") },
+            title = { Text("Hapus Riwayat Transaksi?", color = gplColors.textPrimary) },
+            text = {
+                Text(
+                    "Catatan transaksi koin akan dihapus tanpa mengubah saldo koin aktif saat ini.",
+                    color = gplColors.textSecondary
+                )
+            },
             confirmButton = {
-                TextButton(onClick = {
-                    onClearTransactions()
-                    showConfirm = false
-                }) { Text("Hapus") }
+                TextButton(
+                    onClick = {
+                        onClearTransactions()
+                        showConfirm = false
+                    },
+                    modifier = Modifier.minimumInteractiveComponentSize()
+                ) { Text("Hapus", color = gplColors.error) }
             },
             dismissButton = {
-                TextButton(onClick = { showConfirm = false }) { Text("Batal") }
+                TextButton(
+                    onClick = { showConfirm = false },
+                    modifier = Modifier.minimumInteractiveComponentSize()
+                ) { Text("Batal") }
             }
         )
     }
@@ -819,14 +868,19 @@ fun SettingsScreen(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text("Tampilan & Kenyamanan", style = MaterialTheme.typography.titleMedium, color = gplColors.textPrimary)
+                        Text(
+                            "Tampilan & Kenyamanan",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = gplColors.textPrimary,
+                            modifier = Modifier.semantics { heading() }
+                        )
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween,
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
-                                Text("Mode Gelap", style = MaterialTheme.typography.titleSmall)
+                                Text("Mode Gelap", style = MaterialTheme.typography.titleSmall, color = gplColors.textPrimary)
                                 Text("Nyaman dibaca pada malam hari", style = MaterialTheme.typography.bodySmall, color = gplColors.textSecondary)
                             }
                             Switch(
@@ -836,18 +890,19 @@ fun SettingsScreen(
                             )
                         }
 
-                        Text("Ukuran Teks", style = MaterialTheme.typography.titleSmall)
+                        Text("Ukuran Teks", style = MaterialTheme.typography.titleSmall, color = gplColors.textPrimary)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                             listOf("Kecil", "Normal", "Besar").forEachIndexed { idx, label ->
                                 val selected = settings.fontScalePreset == idx
                                 Button(
                                     onClick = { onSetFontScalePreset(idx) },
                                     colors = ButtonDefaults.buttonColors(
-                                        containerColor = if (selected) gplColors.navy else gplColors.surfaceAlt,
-                                        contentColor = if (selected) Color.White else gplColors.textPrimary
+                                        containerColor = if (selected) gplColors.actionContainer else gplColors.surfaceAlt,
+                                        contentColor = if (selected) gplColors.onActionContainer else gplColors.textPrimary
                                     ),
                                     modifier = Modifier
                                         .weight(1f)
+                                        .defaultMinSize(minHeight = 48.dp)
                                         .testTag("settings_font_$idx")
                                 ) {
                                     Text(label)
@@ -868,14 +923,19 @@ fun SettingsScreen(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text("Audio Permainan & Interaksi", style = MaterialTheme.typography.titleMedium, color = gplColors.textPrimary)
+                        Text(
+                            "Audio Permainan & Interaksi",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = gplColors.textPrimary,
+                            modifier = Modifier.semantics { heading() }
+                        )
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween,
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
-                                Text("Efek Suara (SFX)", style = MaterialTheme.typography.titleSmall)
+                                Text("Efek Suara (SFX)", style = MaterialTheme.typography.titleSmall, color = gplColors.textPrimary)
                                 Text("Suara tombol, benar/salah, kombo, & menang", style = MaterialTheme.typography.bodySmall, color = gplColors.textSecondary)
                             }
                             Switch(
@@ -897,7 +957,7 @@ fun SettingsScreen(
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
-                                Text("Musik Latar (BGM)", style = MaterialTheme.typography.titleSmall)
+                                Text("Musik Latar (BGM)", style = MaterialTheme.typography.titleSmall, color = gplColors.textPrimary)
                                 Text("Alunan pentatonik tenang selama aplikasi aktif", style = MaterialTheme.typography.bodySmall, color = gplColors.textSecondary)
                             }
                             Switch(
@@ -926,14 +986,19 @@ fun SettingsScreen(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Pengingat Belajar", style = MaterialTheme.typography.titleMedium, color = gplColors.textPrimary)
+                        Text(
+                            "Pengingat Belajar",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = gplColors.textPrimary,
+                            modifier = Modifier.semantics { heading() }
+                        )
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween,
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
-                                Text("Pengingat Harian (19:00)", style = MaterialTheme.typography.titleSmall)
+                                Text("Pengingat Harian (19:00)", style = MaterialTheme.typography.titleSmall, color = gplColors.textPrimary)
                                 Text("Pengingat ringan lokal tanpa koneksi internet", style = MaterialTheme.typography.bodySmall, color = gplColors.textSecondary)
                             }
                             Switch(
@@ -971,7 +1036,12 @@ fun SettingsScreen(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Kelola Progres Permainan", style = MaterialTheme.typography.titleMedium, color = gplColors.textPrimary)
+                        Text(
+                            "Kelola Progres Permainan",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = gplColors.textPrimary,
+                            modifier = Modifier.semantics { heading() }
+                        )
                         listOf(
                             "wordquest" to "Susun Kata (Word Quest)",
                             "cocokkan_kata" to "Cocokkan Kata",
@@ -982,7 +1052,10 @@ fun SettingsScreen(
                         ).forEach { (id, label) ->
                             OutlinedButton(
                                 onClick = { resetTarget = id to label },
-                                modifier = Modifier.fillMaxWidth()
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .defaultMinSize(minHeight = 48.dp)
+                                    .testTag("settings_reset_$id")
                             ) {
                                 Text("Reset Progres $label", color = gplColors.error)
                             }
@@ -996,18 +1069,29 @@ fun SettingsScreen(
     resetTarget?.let { (id, label) ->
         AlertDialog(
             onDismissRequest = { resetTarget = null },
-            title = { Text("Reset Progres $label?") },
-            text = { Text("Level terbuka dan skor terbaik untuk $label akan dikembalikan ke awal. Profil XP & Koin tidak hilang.") },
+            title = { Text("Reset Progres $label?", color = gplColors.textPrimary) },
+            text = {
+                Text(
+                    "Level terbuka dan skor terbaik untuk $label akan dikembalikan ke awal. Profil XP & Koin tidak hilang.",
+                    color = gplColors.textSecondary
+                )
+            },
             confirmButton = {
-                TextButton(onClick = {
-                    onResetGameProgress(id)
-                    resetTarget = null
-                }) {
+                TextButton(
+                    onClick = {
+                        onResetGameProgress(id)
+                        resetTarget = null
+                    },
+                    modifier = Modifier.minimumInteractiveComponentSize()
+                ) {
                     Text("Reset", color = gplColors.error)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { resetTarget = null }) { Text("Batal") }
+                TextButton(
+                    onClick = { resetTarget = null },
+                    modifier = Modifier.minimumInteractiveComponentSize()
+                ) { Text("Batal") }
             }
         )
     }

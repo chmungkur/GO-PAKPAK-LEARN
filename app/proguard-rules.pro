@@ -24,3 +24,4 @@
 # BuildConfig & BroadcastReceiver
 -keep class com.gopakpak.learn.BuildConfig { *; }
 -keep class com.gopakpak.learn.notifications.StudyReminderReceiver { *; }
+-keep class com.gopakpak.learn.notifications.StudyReminderBootReceiver { *; }

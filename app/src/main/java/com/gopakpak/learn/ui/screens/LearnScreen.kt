@@ -65,12 +65,19 @@ fun LearnScreen(
 
     val topics = PakpakContentRepository.lessonTopics
     val completedCount = topics.count { uiState.lessonProgress[it.id]?.completed == true }
+    val umpamaReadCount = uiState.completedContentKeys.count { it.startsWith("umpama:") }
+    val conversationCategories = PakpakContentRepository.conversationsByCategory
+    val totalDialogs = conversationCategories.sumOf { (_, list) -> list.size }
+    val completedDialogs = conversationCategories.sumOf { (cat, list) ->
+        list.count { "chat:$cat:${it.title}" in uiState.completedContentKeys }
+    }
+    val quizSummary = uiState.gameSummaries["quiz"]
 
     Column(modifier = Modifier.fillMaxSize()) {
         PrimaryScrollableTabRow(
             selectedTabIndex = selectedTab,
             containerColor = gplColors.surface,
-            contentColor = gplColors.navy,
+            contentColor = gplColors.brandAccent,
             edgePadding = 12.dp
         ) {
             tabs.forEachIndexed { index, title ->
@@ -82,7 +89,7 @@ fun LearnScreen(
                         Text(
                             text = title,
                             style = MaterialTheme.typography.labelLarge,
-                            color = if (selectedTab == index) gplColors.gold else gplColors.textSecondary
+                            color = if (selectedTab == index) gplColors.brandAccent else gplColors.textSecondary
                         )
                     }
                 )
@@ -147,7 +154,7 @@ fun LearnScreen(
                                 emoji = "🌾",
                                 title = "Umpama & Kearifan Pakpak",
                                 subtitle = "Koleksi peribahasa dan petuah tradisional Pakpak.",
-                                badge = "Koleksi Budaya",
+                                badge = if (umpamaReadCount > 0) "$umpamaReadCount Dibaca" else "Koleksi Budaya",
                                 completed = false,
                                 tag = "learn_topic_umpama",
                                 onClick = onOpenUmpama
@@ -157,8 +164,37 @@ fun LearnScreen(
                 }
 
                 1 -> {
-                    val categories = PakpakContentRepository.conversationsByCategory
-                    items(categories, key = { it.first }) { (category, list) ->
+                    item {
+                        GplCenteredContainer {
+                            Card(
+                                shape = RoundedCornerShape(20.dp),
+                                colors = CardDefaults.cardColors(containerColor = gplColors.navy),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(modifier = Modifier.padding(16.dp)) {
+                                    Text(
+                                        text = "Progres Percakapan Sehari-hari",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = Color.White
+                                    )
+                                    Spacer(Modifier.height(4.dp))
+                                    Text(
+                                        text = "$completedDialogs dari $totalDialogs dialog selesai dipelajari",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = gplColors.gold
+                                    )
+                                    Spacer(Modifier.height(10.dp))
+                                    GplAnimatedProgressBar(
+                                        progress = completedDialogs.toFloat() / totalDialogs.coerceAtLeast(1),
+                                        trackColor = Color.White.copy(alpha = 0.16f),
+                                        fillColor = gplColors.gold
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    items(conversationCategories, key = { it.first }) { (category, list) ->
                         val emoji = when {
                             category.contains("Perkenalan") -> "🤝"
                             category.contains("Keluarga") -> "👨‍👩‍👧"
@@ -166,13 +202,15 @@ fun LearnScreen(
                             category.contains("Pasar") -> "🧺"
                             else -> "☀️"
                         }
+                        val catDone = list.count { "chat:$category:${it.title}" in uiState.completedContentKeys }
+                        val isCatComplete = list.isNotEmpty() && catDone == list.size
                         GplCenteredContainer {
                             LearnTopicRowCard(
                                 emoji = emoji,
                                 title = category,
                                 subtitle = list.take(2).joinToString(" • ") { it.title },
-                                badge = "${list.size} Dialog",
-                                completed = false,
+                                badge = if (catDone > 0) "$catDone/${list.size} Dialog" else "${list.size} Dialog",
+                                completed = isCatComplete,
                                 tag = "learn_chat_$category",
                                 onClick = { onOpenConversationCategory(category) }
                             )
@@ -181,6 +219,30 @@ fun LearnScreen(
                 }
 
                 2 -> {
+                    item {
+                        GplCenteredContainer {
+                            Card(
+                                shape = RoundedCornerShape(20.dp),
+                                colors = CardDefaults.cardColors(containerColor = gplColors.navy),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(modifier = Modifier.padding(16.dp)) {
+                                    Text(
+                                        text = "Latihan Membaca & Menulis",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = Color.White
+                                    )
+                                    Spacer(Modifier.height(4.dp))
+                                    Text(
+                                        text = "Pilih 1 dari 4 mode interaktif untuk melatih kosakata, ejaan, dan susunan kalimat.",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = Color.White.copy(alpha = 0.84f)
+                                    )
+                                }
+                            }
+                        }
+                    }
+
                     val rwModes = listOf(
                         Triple("membaca", "Membaca Kosakata", "Cocokkan ejaan kata Pakpak dengan maknanya secara cepat."),
                         Triple("menyalin", "Menyalin Kata", "Latih ketelitian menulis ulang kosakata Pakpak dengan benar."),
@@ -208,6 +270,30 @@ fun LearnScreen(
                 }
 
                 else -> {
+                    item {
+                        GplCenteredContainer {
+                            Card(
+                                shape = RoundedCornerShape(20.dp),
+                                colors = CardDefaults.cardColors(containerColor = gplColors.navy),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(modifier = Modifier.padding(16.dp)) {
+                                    Text(
+                                        text = "Evaluasi & Kuis Pemahaman",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = Color.White
+                                    )
+                                    Spacer(Modifier.height(4.dp))
+                                    Text(
+                                        text = "Sesi Selesai: ${quizSummary?.gamesPlayed ?: 0} • Nilai Terbaik: ${quizSummary?.bestScore ?: 0}%",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = gplColors.gold
+                                    )
+                                }
+                            }
+                        }
+                    }
+
                     val quizModes = listOf(
                         Triple("kuis", "Kuis Pilihan Ganda", "Evaluasi campuran kosakata, salam, dan ungkapan harian."),
                         Triple("latihan", "Latihan Pemahaman", "Uji kemampuan memahami arti kalimat dalam konteks percakapan."),
@@ -329,7 +415,7 @@ private fun LearnTopicRowCard(
             Icon(
                 imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                 contentDescription = "Buka $title",
-                tint = gplColors.gold
+                tint = gplColors.brandAccent
             )
         }
     }

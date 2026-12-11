@@ -69,7 +69,7 @@ class SplashActivity : ComponentActivity() {
                             )
                         )
                     }
-                    delay(1150L)
+                    delay(750L)
                     if (!isFinishing && !isDestroyed) {
                         startActivity(Intent(this@SplashActivity, MainActivity::class.java))
                         finish()

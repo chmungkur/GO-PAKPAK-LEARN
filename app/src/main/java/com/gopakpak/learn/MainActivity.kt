@@ -75,6 +75,7 @@ class MainActivity : ComponentActivity() {
                     onMarkWordLearned = viewModel::markWordLearned,
                     onToggleFavorite = viewModel::toggleFavorite,
                     onLogActivity = viewModel::logActivity,
+                    onMarkContentCompletedOnce = viewModel::markContentCompletedOnce,
                     onEarnCoins = viewModel::earnCoins,
                     onSpendCoins = viewModel::trySpendCoins,
                     onRecordWordQuestResult = viewModel::recordWordQuestResult,
@@ -85,7 +86,8 @@ class MainActivity : ComponentActivity() {
                     onRecordQuizSession = viewModel::recordQuizSession,
                     onClearHistory = viewModel::clearLearningHistory,
                     onClearCoinTransactions = viewModel::clearCoinTransactions,
-                    onResetGameProgress = viewModel::resetGameProgress
+                    onResetGameProgress = viewModel::resetGameProgress,
+                    onDismissOnboarding = viewModel::dismissOnboarding
                 )
             }
         }

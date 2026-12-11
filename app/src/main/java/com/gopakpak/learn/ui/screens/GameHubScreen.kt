@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -34,12 +35,14 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -64,6 +67,8 @@ import com.gopakpak.learn.ui.theme.LocalGplColors
 import com.gopakpak.learn.ui.viewmodel.GplUiState
 import kotlinx.coroutines.launch
 
+private const val BONUS_GAME_UNLOCK_COIN_COST = 60
+
 private data class BonusGameSpec(
     val id: String,
     val emoji: String,
@@ -84,7 +89,8 @@ fun GameHubScreen(
     onOpenTebakGambar: () -> Unit,
     onOpenPuzzleGambar: () -> Unit,
     onOpenTekaTeki: () -> Unit,
-    onUnlockBonusGame: (gameId: String, viaAd: Boolean) -> Unit
+    onUnlockBonusGame: (gameId: String, viaAd: Boolean) -> Unit,
+    onSpendCoins: suspend (Int, String) -> Boolean = { _, _ -> false }
 ) {
     val gplColors = LocalGplColors.current
     val context = LocalContext.current
@@ -93,9 +99,8 @@ fun GameHubScreen(
     val rewardedSessionActive by GPLAdsManager.rewardedSessionActiveFlow.collectAsState()
     val scope = rememberCoroutineScope()
 
-    var unlockDialogTarget by remember { mutableStateOf<BonusGameSpec?>(null) }
+    var unlockDialogTargetId by rememberSaveable { mutableStateOf<String?>(null) }
     var adStatusMessage by remember { mutableStateOf<String?>(null) }
-    var adUnavailable by remember { mutableStateOf(false) }
 
 
     val wqCompleted = uiState.wordQuestLevels.values.count { it.completed }
@@ -120,7 +125,7 @@ fun GameHubScreen(
             emoji = "🧩",
             title = "Puzzle Gambar Pakpak",
             description = "Geser kepingan 3x3 untuk menyusun ilustrasi warisan budaya dan alam Pakpak.",
-            maxLevel = 5,
+            maxLevel = 10,
             playTag = "game_play_puzzlegambar",
             lockedTag = "game_locked_puzzlegambar",
             onOpen = onOpenPuzzleGambar
@@ -139,6 +144,7 @@ fun GameHubScreen(
 
     val unlockedBonus = bonusGames.filter { it.id in uiState.unlockedBonusGames }
     val lockedBonus = bonusGames.filter { it.id !in uiState.unlockedBonusGames }
+    val unlockDialogTarget = lockedBonus.find { it.id == unlockDialogTargetId }
 
     LazyColumn(
         contentPadding = PaddingValues(16.dp),
@@ -283,7 +289,7 @@ fun GameHubScreen(
         if (lockedBonus.isNotEmpty()) {
             item {
                 GplCenteredContainer {
-                    GplSectionTitle(title = "Game Bonus Budaya • Tonton Iklan Reward (${lockedBonus.size})")
+                    GplSectionTitle(title = "Game Bonus Budaya • Buka Permanen (${lockedBonus.size})")
                     Spacer(Modifier.height(10.dp))
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         lockedBonus.forEach { spec ->
@@ -294,8 +300,7 @@ fun GameHubScreen(
                                 tag = spec.lockedTag,
                                 onClick = {
                                     adStatusMessage = null
-                                    adUnavailable = false
-                                    unlockDialogTarget = spec
+                                    unlockDialogTargetId = spec.id
                                 }
                             )
                         }
@@ -312,23 +317,30 @@ fun GameHubScreen(
     }
 
     unlockDialogTarget?.let { target ->
+        val canAffordCoins = uiState.profile.coins >= BONUS_GAME_UNLOCK_COIN_COST
         AlertDialog(
-            onDismissRequest = { unlockDialogTarget = null },
-            title = { Text("🔓 Buka ${target.title}") },
+            onDismissRequest = { unlockDialogTargetId = null },
+            title = {
+                Text(
+                    text = "🔓 Buka ${target.title}",
+                    color = gplColors.textPrimary
+                )
+            },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = "Tonton 1 iklan reward singkat untuk membuka permainan \"${target.title}\" secara permanen dan gratis!",
-                        style = MaterialTheme.typography.bodyMedium
+                        text = "Tonton 1 iklan reward singkat atau gunakan $BONUS_GAME_UNLOCK_COIN_COST Koin untuk membuka permainan \"${target.title}\" secara permanen!",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = gplColors.textPrimary
                     )
                     Surface(
                         shape = RoundedCornerShape(12.dp),
                         color = gplColors.goldSoft
                     ) {
                         Text(
-                            text = "💡 Petunjuk: Ketuk tombol \"Tonton Iklan Reward\" di bawah ini agar game langsung terbuka selamanya.",
+                            text = "💡 Petunjuk: Ketuk tombol \"Tonton Iklan Reward\" di bawah ini atau pakai koin belajar saat sedang offline (saldo: ${uiState.profile.coins} Koin).",
                             style = MaterialTheme.typography.bodySmall,
-                            color = gplColors.navy,
+                            color = gplColors.onGoldSoft,
                             modifier = Modifier.padding(10.dp)
                         )
                     }
@@ -342,7 +354,7 @@ fun GameHubScreen(
                 }
             },
             confirmButton = {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                     Button(
                         enabled = rewardedAdReady && !rewardedSessionActive && activity != null,
                         onClick = {
@@ -351,41 +363,73 @@ fun GameHubScreen(
                                     activity = activity,
                                     onRewardEarned = {
                                         onUnlockBonusGame(target.id, true)
-                                        unlockDialogTarget = null
+                                        unlockDialogTargetId = null
                                         target.onOpen()
                                     },
                                     onUnavailable = {
-                                        adUnavailable = true
-                                        adStatusMessage = "Iklan reward belum tersedia saat ini (periksa koneksi atau coba lagi)."
+                                        adStatusMessage = "Iklan reward belum tersedia saat ini (periksa koneksi atau buka dengan koin)."
                                     }
                                 )
                             } else {
-                                adUnavailable = true
                                 adStatusMessage = "Iklan reward belum siap di tampilan ini."
                             }
                         },
-                        colors = ButtonDefaults.buttonColors(containerColor = gplColors.navy, contentColor = Color.White),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = gplColors.actionContainer,
+                            contentColor = gplColors.onActionContainer
+                        ),
                         modifier = Modifier
                             .fillMaxWidth()
+                            .defaultMinSize(minHeight = 48.dp)
                             .testTag("unlock_ad_button_${target.id}")
                     ) {
                         Icon(Icons.Rounded.VideoLibrary, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
                         Text("Tonton Iklan Reward")
                     }
+                    OutlinedButton(
+                        enabled = canAffordCoins,
+                        onClick = {
+                            scope.launch {
+                                val paid = onSpendCoins(BONUS_GAME_UNLOCK_COIN_COST, "Buka Game: ${target.title}")
+                                if (paid) {
+                                    onUnlockBonusGame(target.id, false)
+                                    unlockDialogTargetId = null
+                                    target.onOpen()
+                                } else {
+                                    adStatusMessage = "Koin tidak mencukupi (butuh $BONUS_GAME_UNLOCK_COIN_COST Koin)."
+                                }
+                            }
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .defaultMinSize(minHeight = 48.dp)
+                            .testTag("unlock_coin_button_${target.id}")
+                    ) {
+                        Text(
+                            text = if (canAffordCoins) {
+                                "🪙 Buka dengan $BONUS_GAME_UNLOCK_COIN_COST Koin"
+                            } else {
+                                "🪙 Butuh $BONUS_GAME_UNLOCK_COIN_COST Koin (Saldo ${uiState.profile.coins})"
+                            }
+                        )
+                    }
                     Text(
                         text = when {
                             rewardedSessionActive -> "Iklan sedang berlangsung..."
                             activity == null -> "Iklan belum tersedia di tampilan ini."
-                            !rewardedAdReady -> "Menyiapkan iklan..."
+                            !rewardedAdReady -> "Iklan belum siap — Anda tetap bisa membuka permanen memakai koin."
                             else -> "Iklan siap ditonton."
                         },
-                        style = MaterialTheme.typography.bodySmall
+                        style = MaterialTheme.typography.bodySmall,
+                        color = gplColors.textSecondary
                     )
 
                     TextButton(
-                        onClick = { unlockDialogTarget = null },
-                        modifier = Modifier.align(Alignment.End)
+                        onClick = { unlockDialogTargetId = null },
+                        modifier = Modifier
+                            .align(Alignment.End)
+                            .minimumInteractiveComponentSize()
                     ) {
                         Text("Nanti Saja")
                     }
@@ -449,11 +493,13 @@ private fun PlayableGameCard(
                 Button(
                     onClick = onPlay,
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = gplColors.navy,
-                        contentColor = Color.White
+                        containerColor = gplColors.actionContainer,
+                        contentColor = gplColors.onActionContainer
                     ),
                     shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.testTag(tag)
+                    modifier = Modifier
+                        .defaultMinSize(minHeight = 48.dp)
+                        .testTag(tag)
                 ) {
                     Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(4.dp))
@@ -513,15 +559,15 @@ private fun LockedGameCard(
                         Icon(
                             imageVector = Icons.Rounded.Lock,
                             contentDescription = "Terkunci",
-                            tint = gplColors.navy,
+                            tint = gplColors.onGoldSoft,
                             modifier = Modifier.size(13.dp)
                         )
                         Spacer(Modifier.width(5.dp))
                         Text(
-                            text = "TERKUNCI • TONTON IKLAN UNTUK BUKA",
+                            text = "TERKUNCI • BUKA VIA IKLAN ATAU $BONUS_GAME_UNLOCK_COIN_COST KOIN",
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
-                            color = gplColors.navy
+                            color = gplColors.onGoldSoft
                         )
                     }
                 }

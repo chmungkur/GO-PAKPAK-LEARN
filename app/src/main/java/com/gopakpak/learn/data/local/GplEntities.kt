@@ -36,6 +36,7 @@ data class LessonProgressEntity(
     @PrimaryKey val lessonId: String,
     val completed: Boolean = false,
     val progressPercent: Int = 0,
+    val rewardClaimed: Boolean = false,
     val updatedAt: Long = System.currentTimeMillis()
 )
 
@@ -108,4 +109,11 @@ data class LearnedWordEntity(
     val pakpak: String,
     val indonesia: String,
     val learnedAt: Long = System.currentTimeMillis()
+)
+
+@Entity(tableName = "completed_content")
+data class CompletedContentEntity(
+    @PrimaryKey val contentKey: String,
+    val type: String,
+    val completedAt: Long = System.currentTimeMillis()
 )

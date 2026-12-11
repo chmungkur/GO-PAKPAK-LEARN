@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -25,12 +26,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -48,6 +49,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -68,9 +70,13 @@ import com.gopakpak.learn.ui.components.GplAnimatedProgressBar
 import com.gopakpak.learn.ui.components.GplAnimatedScoreComboPill
 import com.gopakpak.learn.ui.components.GplCenteredContainer
 import com.gopakpak.learn.ui.components.GplConfettiBurstOverlay
+import com.gopakpak.learn.ui.components.GplGameProgressSummaryPill
 import com.gopakpak.learn.ui.components.GplRewardBannerPill
 import com.gopakpak.learn.ui.components.GplShakeContainer
+import com.gopakpak.learn.ui.components.GplStarRatingRow
 import com.gopakpak.learn.ui.components.findActivity
+import com.gopakpak.learn.ui.components.intSetSaver
+import com.gopakpak.learn.ui.components.stringSetSaver
 import com.gopakpak.learn.ui.theme.LocalGplColors
 import com.gopakpak.learn.ui.viewmodel.GplUiState
 import kotlinx.coroutines.delay
@@ -178,7 +184,7 @@ fun TebakGambarBudayaScreen(
     uiState: GplUiState,
     onPlaySfx: (GplSfx) -> Unit,
     onSpendCoins: suspend (Int, String) -> Boolean,
-    onRecordResult: (level: Int, score: Int, stars: Int, correctCount: Int, mistakes: Int) -> Unit,
+    onRecordResult: (level: Int, score: Int, stars: Int, correctCount: Int, mistakes: Int, passed: Boolean) -> Unit,
     onExitToHub: () -> Unit
 ) {
     val gplColors = LocalGplColors.current
@@ -186,9 +192,10 @@ fun TebakGambarBudayaScreen(
     val activity = context.findActivity()
     val scope = rememberCoroutineScope()
 
-    val unlockedLevel = (uiState.gameSummaries["tebak_gambar"]?.unlockedLevel ?: 1).coerceIn(1, 3)
-    var activeLevel by remember { mutableStateOf<Int?>(null) }
-    var replaySeed by remember { mutableIntStateOf(kotlin.random.Random.nextInt()) }
+    val gameSummary = uiState.gameSummaries["tebak_gambar"]
+    val unlockedLevel = (gameSummary?.unlockedLevel ?: 1).coerceIn(1, 3)
+    var activeLevel by rememberSaveable { mutableStateOf<Int?>(null) }
+    var replaySeed by rememberSaveable { mutableIntStateOf(kotlin.random.Random.nextInt()) }
     var notice by remember { mutableStateOf<String?>(null) }
 
     BackHandler {
@@ -217,6 +224,12 @@ fun TebakGambarBudayaScreen(
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = Color.White.copy(alpha = 0.86f)
                                 )
+                                Spacer(Modifier.height(10.dp))
+                                GplGameProgressSummaryPill(
+                                    unlockedLevel = unlockedLevel,
+                                    maxLevel = 3,
+                                    bestScore = gameSummary?.bestScore ?: 0
+                                )
                             }
                         }
                     }
@@ -230,13 +243,21 @@ fun TebakGambarBudayaScreen(
                         else -> "Ornamen & Kearifan"
                     }
                     val unlocked = level <= unlockedLevel
+                    val completed = level < unlockedLevel
                     GplCenteredContainer {
                         Card(
                             shape = RoundedCornerShape(18.dp),
                             colors = CardDefaults.cardColors(
                                 containerColor = if (unlocked) gplColors.surface else gplColors.surfaceAlt
                             ),
-                            border = BorderStroke(1.2.dp, if (unlocked) gplColors.gold else gplColors.border),
+                            border = BorderStroke(
+                                1.2.dp,
+                                when {
+                                    completed -> gplColors.success
+                                    unlocked -> gplColors.gold
+                                    else -> gplColors.border
+                                }
+                            ),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(18.dp))
@@ -255,7 +276,11 @@ fun TebakGambarBudayaScreen(
                                     .padding(16.dp)
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
-                                    Text("Level $level • $title", style = MaterialTheme.typography.titleMedium, color = gplColors.textPrimary)
+                                    Text(
+                                        text = if (completed) "Level $level • $title ✓" else "Level $level • $title",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = if (completed) gplColors.success else gplColors.textPrimary
+                                    )
                                     Text("4 Soal Gambar Misteri + Fakta Budaya", style = MaterialTheme.typography.bodySmall, color = gplColors.textSecondary)
                                 }
                                 if (unlocked) {
@@ -265,12 +290,15 @@ fun TebakGambarBudayaScreen(
                                             replaySeed = kotlin.random.Random.nextInt()
                                             activeLevel = level
                                         },
-                                        colors = ButtonDefaults.buttonColors(containerColor = gplColors.navy, contentColor = Color.White)
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = gplColors.actionContainer,
+                                            contentColor = gplColors.onActionContainer
+                                        )
                                     ) {
-                                        Text("Mainkan")
+                                        Text(if (completed) "Ulangi" else "Mainkan")
                                     }
                                 } else {
-                                    Icon(Icons.Rounded.Lock, contentDescription = "Terkunci", tint = gplColors.textSecondary)
+                                    Icon(Icons.Rounded.Lock, contentDescription = "Level $level terkunci", tint = gplColors.textSecondary)
                                 }
                             }
                         }
@@ -302,27 +330,31 @@ fun TebakGambarBudayaScreen(
                         )
                     }
             }
-            var roundIdx by remember(questions) { mutableIntStateOf(0) }
-            var score by remember(questions) { mutableIntStateOf(0) }
-            var combo by remember(questions) { mutableIntStateOf(0) }
-            var correctCount by remember(questions) { mutableIntStateOf(0) }
-            var mistakes by remember(questions) { mutableIntStateOf(0) }
-            var finished by remember(questions) { mutableStateOf(false) }
-            var freePeekUsed by remember(questions) { mutableStateOf(false) }
-            var confettiTrigger by remember(questions) { mutableIntStateOf(0) }
-            var shakeTrigger by remember(questions) { mutableIntStateOf(0) }
+            var roundIdx by rememberSaveable(level, replaySeed) { mutableIntStateOf(0) }
+            var score by rememberSaveable(level, replaySeed) { mutableIntStateOf(0) }
+            var combo by rememberSaveable(level, replaySeed) { mutableIntStateOf(0) }
+            var correctCount by rememberSaveable(level, replaySeed) { mutableIntStateOf(0) }
+            var mistakes by rememberSaveable(level, replaySeed) { mutableIntStateOf(0) }
+            var finished by rememberSaveable(level, replaySeed) { mutableStateOf(false) }
+            var resultRecorded by rememberSaveable(level, replaySeed) { mutableStateOf(false) }
+            var freePeekUsed by rememberSaveable(level, replaySeed) { mutableStateOf(false) }
+            var confettiTrigger by remember(level, replaySeed) { mutableIntStateOf(0) }
+            var shakeTrigger by remember(level, replaySeed) { mutableIntStateOf(0) }
 
-            var chosenOption by remember(questions, roundIdx) { mutableStateOf<String?>(null) }
-            var hiddenOptions by remember(questions, roundIdx) { mutableStateOf(setOf<String>()) }
-            var revealedTiles by remember(questions, roundIdx) {
+            var chosenOption by rememberSaveable(level, replaySeed, roundIdx) { mutableStateOf<String?>(null) }
+            var hiddenOptions by rememberSaveable(level, replaySeed, roundIdx, stateSaver = stringSetSaver()) {
+                mutableStateOf(setOf<String>())
+            }
+            var revealedTiles by rememberSaveable(level, replaySeed, roundIdx, stateSaver = intSetSaver()) {
                 mutableStateOf(listOf(4, 1).toSet())
             }
 
-            LaunchedEffect(roundIdx, chosenOption, finished) {
+            LaunchedEffect(level, replaySeed, roundIdx, chosenOption, finished) {
                 if (!finished && chosenOption == null) {
                     val revealOrder = listOf(0, 8, 2, 6, 3, 5, 7)
                     for (tile in revealOrder) {
                         if (chosenOption != null) break
+                        if (tile in revealedTiles) continue
                         delay(1350)
                         if (chosenOption == null) {
                             revealedTiles = revealedTiles + tile
@@ -331,26 +363,39 @@ fun TebakGambarBudayaScreen(
                 }
             }
 
-            LaunchedEffect(finished) {
-                if (finished && questions.isNotEmpty()) {
+            LaunchedEffect(finished, level, replaySeed) {
+                if (finished && questions.isNotEmpty() && !resultRecorded) {
+                    resultRecorded = true
+                    val minToPass = ((questions.size + 1) / 2).coerceAtLeast(2)
+                    val passed = correctCount >= minToPass
                     val stars = when {
+                        !passed -> 0
                         correctCount >= questions.size && mistakes == 0 -> 3
                         correctCount >= 3 -> 2
                         else -> 1
                     }
-                    confettiTrigger++
-                    onPlaySfx(GplSfx.LEVEL_WIN)
-                    onRecordResult(level, score, stars, correctCount, mistakes)
-                    if (level >= 1 && activity != null) {
+                    if (passed) confettiTrigger++
+                    onPlaySfx(if (passed) GplSfx.LEVEL_WIN else GplSfx.WRONG)
+                    onRecordResult(level, score, stars, correctCount, mistakes, passed)
+                    if (level >= 2 && activity != null) {
                         GPLAdsManager.showInterstitialIfReady(activity)
                     }
                 }
             }
 
+            val arenaListState = rememberLazyListState()
+
+            LaunchedEffect(level, replaySeed, roundIdx, finished) {
+                arenaListState.scrollToItem(0)
+            }
+
             LazyColumn(
+                state = arenaListState,
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier
+                    .fillMaxSize()
+                    .testTag("tg_arena_list")
             ) {
                 item {
                     GplCenteredContainer {
@@ -360,7 +405,11 @@ fun TebakGambarBudayaScreen(
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column {
-                                Text("Tebak Gambar • Level $level", style = MaterialTheme.typography.titleMedium)
+                                Text(
+                                    "Tebak Gambar • Level $level",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = gplColors.textPrimary
+                                )
                                 Spacer(Modifier.height(4.dp))
                                 GplAnimatedScoreComboPill(score = score, combo = combo)
                             }
@@ -374,13 +423,16 @@ fun TebakGambarBudayaScreen(
                 }
 
                 if (finished || questions.isEmpty()) {
+                    val minToPass = ((questions.size + 1) / 2).coerceAtLeast(2)
+                    val passed = questions.isNotEmpty() && correctCount >= minToPass
                     val stars = when {
+                        !passed -> 0
                         correctCount >= questions.size && mistakes == 0 -> 3
                         correctCount >= 3 -> 2
                         else -> 1
                     }
-                    val xpReward = 40 + stars * 15
-                    val coinReward = 12 + stars * 6
+                    val xpReward = if (passed) 40 + stars * 15 else 15
+                    val coinReward = if (passed) 12 + stars * 6 else 3
                     item {
                         GplCenteredContainer {
                             Card(
@@ -397,21 +449,16 @@ fun TebakGambarBudayaScreen(
                                         .fillMaxWidth()
                                         .padding(24.dp)
                                 ) {
-                                    Text("🏆", style = MaterialTheme.typography.displaySmall)
-                                    Text("Level $level Selesai!", style = MaterialTheme.typography.headlineSmall)
+                                    Text(if (passed) "🏆" else "💪", style = MaterialTheme.typography.displaySmall)
+                                    Text(
+                                        text = if (passed) "Level $level Selesai!" else "Belum Tuntas — Coba Lagi!",
+                                        style = MaterialTheme.typography.headlineSmall,
+                                        color = gplColors.textPrimary
+                                    )
                                     Spacer(Modifier.height(8.dp))
-                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                        repeat(3) { s ->
-                                            Icon(
-                                                Icons.Rounded.Star,
-                                                contentDescription = null,
-                                                tint = if (s < stars) gplColors.gold else gplColors.border,
-                                                modifier = Modifier.size(32.dp)
-                                            )
-                                        }
-                                    }
+                                    GplStarRatingRow(stars = stars, starSize = 32.dp)
                                     Spacer(Modifier.height(8.dp))
-                                    Text("Skor: $score • Benar: $correctCount/${questions.size}", style = MaterialTheme.typography.titleMedium, color = gplColors.gold)
+                                    Text("Skor: $score • Benar: $correctCount/${questions.size}", style = MaterialTheme.typography.titleMedium, color = gplColors.brandAccent)
                                     Spacer(Modifier.height(8.dp))
                                     GplRewardBannerPill(xp = xpReward, coins = coinReward)
                                     Spacer(Modifier.height(16.dp))
@@ -423,17 +470,20 @@ fun TebakGambarBudayaScreen(
                                         }
                                         Button(
                                             onClick = {
-                                                if (level < 3) {
+                                                if (passed && level < 3) {
                                                     replaySeed = kotlin.random.Random.nextInt()
                                                     activeLevel = level + 1
                                                 } else {
                                                     activeLevel = null
                                                 }
                                             },
-                                            colors = ButtonDefaults.buttonColors(containerColor = gplColors.navy, contentColor = Color.White),
+                                            colors = ButtonDefaults.buttonColors(
+                                                containerColor = gplColors.actionContainer,
+                                                contentColor = gplColors.onActionContainer
+                                            ),
                                             modifier = Modifier.weight(1f).height(48.dp)
                                         ) {
-                                            Text(if (level < 3) "Level ${level + 1}" else "Daftar Level")
+                                            Text(if (passed && level < 3) "Level ${level + 1}" else "Daftar Level")
                                         }
                                     }
                                 }
@@ -457,7 +507,7 @@ fun TebakGambarBudayaScreen(
                                             horizontalArrangement = Arrangement.SpaceBetween,
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
-                                            Text("Gambar ${roundIdx + 1}/${questions.size}", style = MaterialTheme.typography.labelLarge, color = gplColors.gold)
+                                            Text("Gambar ${roundIdx + 1}/${questions.size}", style = MaterialTheme.typography.labelLarge, color = gplColors.brandAccent)
                                             val hiddenCount = (9 - revealedTiles.size).coerceAtLeast(0)
                                             Surface(
                                                 shape = RoundedCornerShape(50),
@@ -466,7 +516,7 @@ fun TebakGambarBudayaScreen(
                                                 Text(
                                                     text = if (chosenOption != null || hiddenCount == 0) "Gambar Terbuka" else "Bonus Cepat +${hiddenCount * 15}",
                                                     style = MaterialTheme.typography.labelSmall,
-                                                    color = gplColors.navy,
+                                                    color = gplColors.onGoldSoft,
                                                     modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
                                                 )
                                             }
@@ -555,14 +605,16 @@ fun TebakGambarBudayaScreen(
                                                 modifier = Modifier
                                                     .fillMaxWidth()
                                                     .padding(vertical = 4.dp)
+                                                    .defaultMinSize(minHeight = 48.dp)
                                                     .clip(RoundedCornerShape(14.dp))
                                                     .clickable(enabled = !locked) {
+                                                        val unrevealedCount = (9 - revealedTiles.size).coerceAtLeast(0)
                                                         chosenOption = opt
                                                         revealedTiles = (0..8).toSet()
                                                         if (isRight) {
                                                             combo++
                                                             correctCount++
-                                                            val speedBonus = (9 - revealedTiles.size).coerceAtLeast(0) * 15
+                                                            val speedBonus = unrevealedCount * 15
                                                             score += 110 + combo * 20 + speedBonus
                                                             onPlaySfx(if (combo >= 3) GplSfx.COMBO else GplSfx.CORRECT)
                                                         } else {
@@ -665,7 +717,10 @@ fun TebakGambarBudayaScreen(
                                                     onClick = {
                                                         if (roundIdx + 1 >= questions.size) finished = true else roundIdx++
                                                     },
-                                                    colors = ButtonDefaults.buttonColors(containerColor = gplColors.navy, contentColor = Color.White),
+                                                    colors = ButtonDefaults.buttonColors(
+                                                        containerColor = gplColors.actionContainer,
+                                                        contentColor = gplColors.onActionContainer
+                                                    ),
                                                     modifier = Modifier
                                                         .fillMaxWidth()
                                                         .height(48.dp)
@@ -693,7 +748,8 @@ fun TebakGambarBudayaScreen(
             }
             Surface(
                 shape = RoundedCornerShape(14.dp),
-                color = gplColors.navy,
+                color = gplColors.toastContainer,
+                border = BorderStroke(1.dp, gplColors.gold.copy(alpha = 0.55f)),
                 shadowElevation = 6.dp,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)

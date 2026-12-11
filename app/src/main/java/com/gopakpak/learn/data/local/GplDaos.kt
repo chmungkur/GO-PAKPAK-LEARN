@@ -170,3 +170,15 @@ interface LearnedWordDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertAllIgnore(items: List<LearnedWordEntity>)
 }
+
+@Dao
+interface CompletedContentDao {
+    @Query("SELECT contentKey FROM completed_content")
+    fun observeAllKeys(): Flow<List<String>>
+
+    @Query("SELECT EXISTS(SELECT 1 FROM completed_content WHERE contentKey = :key)")
+    suspend fun exists(key: String): Boolean
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertIgnore(item: CompletedContentEntity)
+}

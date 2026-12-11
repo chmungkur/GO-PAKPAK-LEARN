@@ -29,7 +29,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.Verified
+import androidx.compose.material.icons.rounded.VideoLibrary
 import androidx.compose.material.icons.rounded.VolumeOff
 import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material3.Card
@@ -38,6 +40,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
@@ -47,8 +50,15 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -57,6 +67,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -65,7 +78,24 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.gopakpak.learn.GPLAdsManager
 import com.gopakpak.learn.GPLBannerAd
+import com.gopakpak.learn.GPLRewardLimitManager
 import com.gopakpak.learn.ui.theme.LocalGplColors
+import kotlinx.coroutines.delay
+
+fun intListSaver(): Saver<List<Int>, Any> = listSaver<List<Int>, Int>(
+    save = { it.toList() },
+    restore = { it }
+)
+
+fun intSetSaver(): Saver<Set<Int>, Any> = listSaver<Set<Int>, Int>(
+    save = { it.toList() },
+    restore = { it.toSet() }
+)
+
+fun stringSetSaver(): Saver<Set<String>, Any> = listSaver<Set<String>, String>(
+    save = { it.toList() },
+    restore = { it.toSet() }
+)
 
 tailrec fun Context.findActivity(): Activity? = when (this) {
     is Activity -> this
@@ -216,7 +246,10 @@ fun GplSearchBar(
         },
         trailingIcon = {
             if (query.isNotEmpty()) {
-                IconButton(onClick = { onQueryChange("") }) {
+                IconButton(
+                    onClick = { onQueryChange("") },
+                    modifier = Modifier.minimumInteractiveComponentSize()
+                ) {
                     Icon(
                         imageVector = Icons.Rounded.Close,
                         contentDescription = "Hapus pencarian",
@@ -257,18 +290,24 @@ fun GplSectionTitle(
         Text(
             text = title,
             style = MaterialTheme.typography.titleMedium,
-            color = gplColors.textPrimary
+            color = gplColors.textPrimary,
+            modifier = Modifier.semantics { heading() }
         )
         if (actionLabel != null && onActionClick != null) {
-            Text(
-                text = actionLabel,
-                style = MaterialTheme.typography.labelLarge,
-                color = gplColors.gold,
+            Box(
+                contentAlignment = Alignment.Center,
                 modifier = Modifier
+                    .minimumInteractiveComponentSize()
                     .clip(RoundedCornerShape(8.dp))
                     .clickable(onClick = onActionClick)
-                    .padding(horizontal = 8.dp, vertical = 4.dp)
-            )
+                    .padding(horizontal = 10.dp, vertical = 6.dp)
+            ) {
+                Text(
+                    text = actionLabel,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = gplColors.brandAccent
+                )
+            }
         }
     }
 }
@@ -420,12 +459,12 @@ fun GplAdaptiveBannerSlot(
 
     AnimatedVisibility(visible = adsReady && activity != null) {
         if (activity != null) {
-            val container = androidx.compose.runtime.remember {
+            val container = remember(context) {
                 FrameLayout(context).apply {
                     foregroundGravity = Gravity.CENTER
                 }
             }
-            DisposableEffect(placement, adsReady) {
+            DisposableEffect(container, placement, adsReady) {
                 GPLBannerAd.load(
                     activity = activity,
                     container = container,
@@ -433,7 +472,7 @@ fun GplAdaptiveBannerSlot(
                     lifecycleOwner = lifecycleOwner
                 )
                 onDispose {
-                    container.removeAllViews()
+                    GPLBannerAd.destroy(container)
                 }
             }
             AndroidView(
@@ -445,3 +484,144 @@ fun GplAdaptiveBannerSlot(
         }
     }
 }
+
+@Composable
+fun GplStarRatingRow(
+    stars: Int,
+    modifier: Modifier = Modifier,
+    starSize: Dp = 30.dp
+) {
+    val gplColors = LocalGplColors.current
+    val clamped = stars.coerceIn(0, 3)
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = modifier.semantics(mergeDescendants = true) {
+            contentDescription = "Perolehan $clamped dari 3 bintang"
+        }
+    ) {
+        repeat(3) { s ->
+            Icon(
+                imageVector = Icons.Rounded.Star,
+                contentDescription = null,
+                tint = if (s < clamped) gplColors.gold else gplColors.border,
+                modifier = Modifier.size(starSize)
+            )
+        }
+    }
+}
+
+@Composable
+fun GplGameProgressSummaryPill(
+    unlockedLevel: Int,
+    maxLevel: Int,
+    bestScore: Int,
+    modifier: Modifier = Modifier
+) {
+    val gplColors = LocalGplColors.current
+    Surface(
+        shape = RoundedCornerShape(50),
+        color = Color.White.copy(alpha = 0.14f),
+        border = BorderStroke(1.dp, gplColors.gold.copy(alpha = 0.45f)),
+        modifier = modifier
+    ) {
+        Text(
+            text = "Level Terbuka: ${unlockedLevel.coerceIn(1, maxLevel)}/$maxLevel • Skor Terbaik: $bestScore",
+            style = MaterialTheme.typography.labelMedium,
+            color = gplColors.gold,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
+        )
+    }
+}
+
+@Composable
+fun GplRewardedCoinsButton(
+    rewardSourceLabel: String,
+    onCoinsEarned: (Int, String) -> Unit,
+    onStatusMessage: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    buttonLabel: String = "Tonton Video Hadiah (+30 Koin)"
+) {
+    val gplColors = LocalGplColors.current
+    val context = LocalContext.current
+    val activity = context.findActivity()
+
+    val rewardedAdReady by GPLAdsManager.rewardedAdReadyFlow.collectAsState()
+    val rewardedSessionActive by GPLAdsManager.rewardedSessionActiveFlow.collectAsState()
+    var rewardCooldownRemaining by remember {
+        mutableStateOf(GPLRewardLimitManager.cooldownRemaining(context))
+    }
+    var rewardGateRevision by remember { mutableIntStateOf(0) }
+
+    LaunchedEffect(rewardGateRevision) {
+        while (true) {
+            val remaining = GPLRewardLimitManager.cooldownRemaining(context)
+            rewardCooldownRemaining = remaining
+            if (remaining <= 0L) break
+            delay(minOf(remaining, 1_000L))
+        }
+    }
+
+    val rewardCount = GPLRewardLimitManager.rewardCount(context)
+    val remainingQuota = (GPLRewardLimitManager.DAILY_LIMIT - rewardCount).coerceAtLeast(0)
+    val rewardButtonEnabled =
+        activity != null &&
+            rewardedAdReady &&
+            !rewardedSessionActive &&
+            rewardCooldownRemaining <= 0L &&
+            rewardCount < GPLRewardLimitManager.DAILY_LIMIT &&
+            GPLRewardLimitManager.canReceiveReward(context)
+
+    val rewardButtonStatus = when {
+        rewardedSessionActive -> "Iklan sedang berlangsung..."
+        rewardCount >= GPLRewardLimitManager.DAILY_LIMIT ->
+            "Batas hadiah harian tercapai (${GPLRewardLimitManager.DAILY_LIMIT}/${GPLRewardLimitManager.DAILY_LIMIT})."
+        rewardCooldownRemaining > 0L ->
+            "Tunggu ${((rewardCooldownRemaining + 999L) / 1_000L)} detik (kuota hari ini: $remainingQuota/${GPLRewardLimitManager.DAILY_LIMIT})."
+        !rewardedAdReady -> "Menyiapkan iklan... (kuota hari ini: $remainingQuota/${GPLRewardLimitManager.DAILY_LIMIT})"
+        activity == null -> "Iklan belum tersedia di tampilan ini."
+        else -> "Siap mendapatkan 30 koin (sisa kuota hari ini: $remainingQuota/${GPLRewardLimitManager.DAILY_LIMIT})."
+    }
+
+    Column(modifier = modifier.fillMaxWidth()) {
+        OutlinedButton(
+            onClick = {
+                if (rewardButtonEnabled && activity != null) {
+                    GPLAdsManager.showRewarded(
+                        activity = activity,
+                        onRewardEarned = {
+                            if (GPLRewardLimitManager.recordSuccessfulReward(context)) {
+                                rewardGateRevision++
+                                onCoinsEarned(30, rewardSourceLabel)
+                                onStatusMessage("+30 Koin berhasil ditambahkan!")
+                            } else {
+                                rewardGateRevision++
+                                onStatusMessage(rewardButtonStatus)
+                            }
+                        },
+                        onUnavailable = {
+                            onStatusMessage("Iklan hadiah belum tersedia saat ini.")
+                        }
+                    )
+                } else {
+                    onStatusMessage(rewardButtonStatus)
+                }
+            },
+            enabled = rewardButtonEnabled,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(48.dp)
+                .testTag("rewarded_ad_coins_button")
+        ) {
+            Icon(Icons.Rounded.VideoLibrary, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(buttonLabel)
+        }
+        Spacer(Modifier.height(4.dp))
+        Text(
+            text = rewardButtonStatus,
+            style = MaterialTheme.typography.bodySmall,
+            color = gplColors.textSecondary
+        )
+    }
+}
+

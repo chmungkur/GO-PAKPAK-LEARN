@@ -1,14 +1,18 @@
 package com.gopakpak.learn.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -18,9 +22,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.automirrored.rounded.Backspace
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.BookmarkBorder
@@ -65,6 +73,7 @@ import com.gopakpak.learn.data.content.PakpakContentRepository
 import com.gopakpak.learn.ui.components.GplAdaptiveBannerSlot
 import com.gopakpak.learn.ui.components.GplAnimatedProgressBar
 import com.gopakpak.learn.ui.components.GplCenteredContainer
+import com.gopakpak.learn.ui.components.intListSaver
 import com.gopakpak.learn.ui.theme.LocalGplColors
 import com.gopakpak.learn.ui.viewmodel.GplUiState
 
@@ -73,11 +82,6 @@ fun ConversationHubScreen(
     onOpenCategory: (String) -> Unit
 ) {
     val gplColors = LocalGplColors.current
-    val context = LocalContext.current
-    val sentenceDataResult = remember(context) {
-        runCatching { SusunKalimatData.load(context) }
-    }
-    val sentenceQuestions = sentenceDataResult.getOrNull().orEmpty()
     val categories = PakpakContentRepository.conversationsByCategory
 
     LazyColumn(
@@ -179,11 +183,19 @@ fun ConversationDetailScreen(
     }
     var selectedIdx by rememberSaveable(category) { mutableIntStateOf(0) }
     val current = list.getOrNull(selectedIdx)
+    val listState = rememberLazyListState()
+
+    LaunchedEffect(selectedIdx) {
+        listState.scrollToItem(0)
+    }
 
     LazyColumn(
+        state = listState,
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
-        modifier = Modifier.fillMaxSize()
+        modifier = Modifier
+            .fillMaxSize()
+            .testTag("chat_detail_list")
     ) {
         item {
             GplCenteredContainer {
@@ -194,10 +206,12 @@ fun ConversationDetailScreen(
                         .horizontalScroll(rememberScrollState())
                 ) {
                     list.forEachIndexed { idx, conv ->
+                        val isConvDone = "chat:$category:${conv.title}" in uiState.completedContentKeys
                         FilterChip(
                             selected = selectedIdx == idx,
                             onClick = { selectedIdx = idx },
-                            label = { Text("${idx + 1}. ${conv.title}") }
+                            label = { Text(if (isConvDone) "${idx + 1}. ${conv.title} ✓" else "${idx + 1}. ${conv.title}") },
+                            modifier = Modifier.testTag("chat_dialog_chip_$idx")
                         )
                     }
                 }
@@ -248,21 +262,21 @@ fun ConversationDetailScreen(
                                     Text(
                                         text = line.speaker,
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = if (line.isLeft) gplColors.gold else gplColors.navy
+                                        color = if (line.isLeft) gplColors.brandAccent else gplColors.onGoldSoft
                                     )
                                     Spacer(Modifier.height(4.dp))
                                     Text(
                                         text = line.pakpak,
                                         style = MaterialTheme.typography.titleSmall,
                                         fontWeight = FontWeight.Bold,
-                                        color = if (line.isLeft) gplColors.textPrimary else gplColors.navy
+                                        color = if (line.isLeft) gplColors.textPrimary else gplColors.onGoldSoft
                                     )
                                     Spacer(Modifier.height(2.dp))
                                     Text(
                                         text = line.indonesia,
                                         style = MaterialTheme.typography.bodySmall,
                                         fontStyle = FontStyle.Italic,
-                                        color = if (line.isLeft) gplColors.textSecondary else gplColors.navyElevated
+                                        color = if (line.isLeft) gplColors.textSecondary else gplColors.onGoldSoftSecondary
                                     )
                                 }
                                 IconButton(
@@ -289,13 +303,15 @@ fun ConversationDetailScreen(
             }
 
             item {
+                val isDialogueDone = "chat:$category:${current.title}" in uiState.completedContentKeys
                 GplCenteredContainer {
                     Spacer(Modifier.height(6.dp))
                     Button(
+                        enabled = !isDialogueDone,
                         onClick = { onFinishDialogue(category, current.title) },
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = gplColors.navy,
-                            contentColor = Color.White
+                            containerColor = if (isDialogueDone) gplColors.success else gplColors.actionContainer,
+                            contentColor = if (isDialogueDone) gplColors.onSuccess else gplColors.onActionContainer
                         ),
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier
@@ -305,7 +321,39 @@ fun ConversationDetailScreen(
                     ) {
                         Icon(Icons.Rounded.CheckCircle, contentDescription = null)
                         Spacer(Modifier.width(8.dp))
-                        Text("Selesai Mempelajari Dialog (+15 XP)")
+                        Text(if (isDialogueDone) "Dialog Sudah Dipelajari ✓" else "Selesai Mempelajari Dialog (+15 XP)")
+                    }
+                    if (list.size > 1) {
+                        Spacer(Modifier.height(8.dp))
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            OutlinedButton(
+                                enabled = selectedIdx > 0,
+                                onClick = { if (selectedIdx > 0) selectedIdx-- },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .defaultMinSize(minHeight = 48.dp)
+                                    .testTag("chat_prev_btn")
+                            ) {
+                                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(4.dp))
+                                Text("Dialog Sebelumnya")
+                            }
+                            OutlinedButton(
+                                enabled = selectedIdx < list.lastIndex,
+                                onClick = { if (selectedIdx < list.lastIndex) selectedIdx++ },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .defaultMinSize(minHeight = 48.dp)
+                                    .testTag("chat_next_btn")
+                            ) {
+                                Text("Dialog Berikutnya")
+                                Spacer(Modifier.width(4.dp))
+                                Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null, modifier = Modifier.size(18.dp))
+                            }
+                        }
                     }
                 }
             }
@@ -347,6 +395,7 @@ private sealed interface PracticePrompt {
     ) : PracticePrompt
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ReadingWritingScreen(
     mode: String,
@@ -362,7 +411,7 @@ fun ReadingWritingScreen(
     }
     val sentenceQuestions = sentenceDataResult.getOrNull().orEmpty()
     var currentMode by rememberSaveable(mode) { mutableStateOf(mode) }
-    var sessionSeed by remember { mutableIntStateOf(kotlin.random.Random.nextInt()) }
+    var sessionSeed by rememberSaveable { mutableIntStateOf(kotlin.random.Random.nextInt()) }
 
     val title = when (currentMode) {
         "membaca" -> "Membaca Kosakata"
@@ -461,16 +510,26 @@ fun ReadingWritingScreen(
             }
         }
 
-    var index by remember(currentMode, sessionSeed) { mutableIntStateOf(0) }
-    var correctCount by remember(currentMode, sessionSeed) { mutableIntStateOf(0) }
-    var feedback by remember(currentMode, sessionSeed) { mutableStateOf<String?>(null) }
-    var isCurrentCorrect by remember(currentMode, sessionSeed) { mutableStateOf<Boolean?>(null) }
-    var typedInput by remember(currentMode, sessionSeed, index) { mutableStateOf("") }
-    var selectedIndices by remember(currentMode, sessionSeed, index) { mutableStateOf(listOf<Int>()) }
-    var finished by remember(currentMode, sessionSeed) { mutableStateOf(false) }
+    var index by rememberSaveable(currentMode, sessionSeed) { mutableIntStateOf(0) }
+    var correctCount by rememberSaveable(currentMode, sessionSeed) { mutableIntStateOf(0) }
+    var selectedMcOption by rememberSaveable(currentMode, sessionSeed, index) { mutableStateOf<String?>(null) }
+    var feedback by rememberSaveable(currentMode, sessionSeed, index) { mutableStateOf<String?>(null) }
+    var isCurrentCorrect by rememberSaveable(currentMode, sessionSeed, index) { mutableStateOf<Boolean?>(null) }
+    var typedInput by rememberSaveable(currentMode, sessionSeed, index) { mutableStateOf("") }
+    var selectedIndices by rememberSaveable(currentMode, sessionSeed, index, stateSaver = intListSaver()) {
+        mutableStateOf(listOf<Int>())
+    }
+    var finished by rememberSaveable(currentMode, sessionSeed) { mutableStateOf(false) }
+    var resultRecorded by rememberSaveable(currentMode, sessionSeed) { mutableStateOf(false) }
+    val rwListState = rememberLazyListState()
 
-    LaunchedEffect(finished) {
-        if (finished && questions.isNotEmpty()) {
+    LaunchedEffect(currentMode, sessionSeed, index, finished) {
+        rwListState.scrollToItem(0)
+    }
+
+    LaunchedEffect(finished, currentMode, sessionSeed) {
+        if (finished && questions.isNotEmpty() && !resultRecorded) {
+            resultRecorded = true
             val pct = (correctCount * 100) / questions.size
             onPlaySfx(GplSfx.LEVEL_WIN)
             onCompleteSession(title, pct, questions.size, correctCount)
@@ -478,6 +537,7 @@ fun ReadingWritingScreen(
     }
 
     LazyColumn(
+        state = rwListState,
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier.fillMaxSize()
@@ -504,7 +564,8 @@ fun ReadingWritingScreen(
                                       currentMode = id
                                   }
                               },
-                            label = { Text(label) }
+                            label = { Text(label) },
+                            modifier = Modifier.testTag("rw_mode_$id")
                         )
                     }
                 }
@@ -554,7 +615,7 @@ fun ReadingWritingScreen(
                         scorePercent = pct,
                         correct = correctCount,
                         total = questions.size,
-                        onReplay = { sessionSeed++ },
+                        onReplay = { sessionSeed = kotlin.random.Random.nextInt() },
                         onBack = onBack
                     )
                 }
@@ -577,7 +638,7 @@ fun ReadingWritingScreen(
                                 Text(
                                     text = "Soal ${index + 1} / ${questions.size}",
                                     style = MaterialTheme.typography.labelLarge,
-                                    color = gplColors.gold
+                                    color = gplColors.brandAccent
                                 )
                                 Text(
                                     text = "Benar: $correctCount",
@@ -605,31 +666,51 @@ fun ReadingWritingScreen(
 
                             when (q) {
                                 is PracticePrompt.MultipleChoice -> {
-                                    q.options.forEach { option ->
-                                        OutlinedButton(
-                                            onClick = {
-                                                if (feedback != null) return@OutlinedButton
-                                                val ok = option.equals(q.answer, ignoreCase = true)
-                                                isCurrentCorrect = ok
-                                                if (ok) {
-                                                    correctCount++
-                                                    onPlaySfx(GplSfx.CORRECT)
-                                                    feedback = "Tepat! Jawaban: ${q.answer}"
-                                                } else {
-                                                    onPlaySfx(GplSfx.WRONG)
-                                                    feedback = "Belum tepat. Jawaban benar: ${q.answer}"
-                                                }
-                                            },
+                                    q.options.forEachIndexed { optIdx, option ->
+                                        val locked = feedback != null
+                                        val isRightOption = option.equals(q.answer, ignoreCase = true)
+                                        val isSelectedOption = option == selectedMcOption
+                                        val bgColor = when {
+                                            !locked -> gplColors.surfaceAlt
+                                            isRightOption -> gplColors.success.copy(alpha = 0.16f)
+                                            isSelectedOption -> gplColors.error.copy(alpha = 0.16f)
+                                            else -> gplColors.surfaceAlt
+                                        }
+                                        val borderColor = when {
+                                            !locked -> gplColors.border
+                                            isRightOption -> gplColors.success
+                                            isSelectedOption -> gplColors.error
+                                            else -> gplColors.border
+                                        }
+                                        Surface(
                                             shape = RoundedCornerShape(14.dp),
+                                            color = bgColor,
+                                            border = BorderStroke(1.2.dp, borderColor),
                                             modifier = Modifier
                                                 .fillMaxWidth()
                                                 .padding(vertical = 4.dp)
+                                                .defaultMinSize(minHeight = 48.dp)
+                                                .clip(RoundedCornerShape(14.dp))
+                                                .clickable(enabled = !locked) {
+                                                    selectedMcOption = option
+                                                    val ok = option.equals(q.answer, ignoreCase = true)
+                                                    isCurrentCorrect = ok
+                                                    if (ok) {
+                                                        correctCount++
+                                                        onPlaySfx(GplSfx.CORRECT)
+                                                        feedback = "Tepat! Jawaban: ${q.answer}"
+                                                    } else {
+                                                        onPlaySfx(GplSfx.WRONG)
+                                                        feedback = "Belum tepat. Jawaban benar: ${q.answer}"
+                                                    }
+                                                }
+                                                .testTag("rw_mc_option_$optIdx")
                                         ) {
                                             Text(
                                                 text = option,
                                                 style = MaterialTheme.typography.bodyLarge,
                                                 color = gplColors.textPrimary,
-                                                modifier = Modifier.padding(vertical = 4.dp)
+                                                modifier = Modifier.padding(14.dp)
                                             )
                                         }
                                     }
@@ -641,7 +722,9 @@ fun ReadingWritingScreen(
                                         onValueChange = { if (feedback == null) typedInput = it },
                                         label = { Text("Ketik ulang kata Pakpak di atas") },
                                         singleLine = true,
-                                        modifier = Modifier.fillMaxWidth()
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .testTag("rw_copy_input")
                                     )
                                     Spacer(Modifier.height(12.dp))
                                     if (feedback == null) {
@@ -662,6 +745,7 @@ fun ReadingWritingScreen(
                                             modifier = Modifier
                                                 .fillMaxWidth()
                                                 .height(48.dp)
+                                                .testTag("rw_copy_check_btn")
                                         ) {
                                             Text("Periksa Ejaan")
                                         }
@@ -673,22 +757,28 @@ fun ReadingWritingScreen(
                                     Surface(
                                         shape = RoundedCornerShape(14.dp),
                                         color = gplColors.surfaceAlt,
-                                        border = BorderStroke(1.dp, gplColors.border),
+                                        border = BorderStroke(1.dp, gplColors.gold.copy(alpha = 0.45f)),
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
-                                        Text(
-                                            text = built.ifBlank { "Ketuk kata di bawah untuk menyusun kalimat..." },
-                                            style = MaterialTheme.typography.titleMedium,
-                                            color = if (built.isBlank()) gplColors.textSecondary else gplColors.textPrimary,
-                                            modifier = Modifier.padding(14.dp)
-                                        )
+                                        Column(modifier = Modifier.padding(14.dp)) {
+                                            Text(
+                                                text = built.ifBlank { "Ketuk kata di bawah untuk menyusun kalimat..." },
+                                                style = MaterialTheme.typography.titleMedium,
+                                                color = if (built.isBlank()) gplColors.textSecondary else gplColors.textPrimary
+                                            )
+                                            Spacer(Modifier.height(4.dp))
+                                            Text(
+                                                text = "${selectedIndices.size}/${q.options.size} kata terpilih",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = gplColors.textSecondary
+                                            )
+                                        }
                                     }
                                     Spacer(Modifier.height(10.dp))
-                                    Row(
+                                    FlowRow(
                                         horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .horizontalScroll(rememberScrollState())
+                                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                                        modifier = Modifier.fillMaxWidth()
                                     ) {
                                         q.options.forEachIndexed { optIdx, word ->
                                             val used = optIdx in selectedIndices
@@ -703,16 +793,41 @@ fun ReadingWritingScreen(
                                                         selectedIndices + optIdx
                                                     }
                                                 },
-                                                label = { Text(word) }
+                                                label = { Text(word) },
+                                                modifier = Modifier
+                                                    .minimumInteractiveComponentSize()
+                                                    .testTag("rw_word_chip_$optIdx")
                                             )
                                         }
                                     }
                                     Spacer(Modifier.height(12.dp))
                                     if (feedback == null) {
-                                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                                             OutlinedButton(
-                                                onClick = { selectedIndices = emptyList() },
-                                                modifier = Modifier.weight(1f)
+                                                onClick = {
+                                                    if (selectedIndices.isNotEmpty()) {
+                                                        onPlaySfx(GplSfx.TAP)
+                                                        selectedIndices = selectedIndices.dropLast(1)
+                                                    }
+                                                },
+                                                enabled = selectedIndices.isNotEmpty(),
+                                                modifier = Modifier.weight(0.9f).height(48.dp)
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.AutoMirrored.Rounded.Backspace,
+                                                    contentDescription = "Hapus satu kata",
+                                                    modifier = Modifier.size(18.dp)
+                                                )
+                                            }
+                                            OutlinedButton(
+                                                onClick = {
+                                                    if (selectedIndices.isNotEmpty()) {
+                                                        onPlaySfx(GplSfx.TAP)
+                                                        selectedIndices = emptyList()
+                                                    }
+                                                },
+                                                enabled = selectedIndices.isNotEmpty(),
+                                                modifier = Modifier.weight(1.1f).height(48.dp)
                                             ) {
                                                 Text("Ulangi")
                                             }
@@ -730,7 +845,14 @@ fun ReadingWritingScreen(
                                                     }
                                                 },
                                                 enabled = selectedIndices.size == q.options.size,
-                                                modifier = Modifier.weight(1f)
+                                                colors = ButtonDefaults.buttonColors(
+                                                    containerColor = gplColors.actionContainer,
+                                                    contentColor = gplColors.onActionContainer
+                                                ),
+                                                modifier = Modifier
+                                                    .weight(1.4f)
+                                                    .height(48.dp)
+                                                    .testTag("rw_check_btn")
                                             ) {
                                                 Text("Periksa")
                                             }
@@ -746,11 +868,14 @@ fun ReadingWritingScreen(
                                     shape = RoundedCornerShape(12.dp),
                                     color = bg.copy(alpha = 0.14f),
                                     border = BorderStroke(1.dp, bg.copy(alpha = 0.45f)),
-                                    modifier = Modifier.fillMaxWidth()
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .testTag("rw_feedback_banner")
                                 ) {
                                     Text(
                                         text = fb,
                                         style = MaterialTheme.typography.bodyMedium,
+                                        fontWeight = FontWeight.Medium,
                                         color = bg,
                                         modifier = Modifier.padding(12.dp)
                                     )
@@ -762,17 +887,16 @@ fun ReadingWritingScreen(
                                             finished = true
                                         } else {
                                             index++
-                                            feedback = null
-                                            isCurrentCorrect = null
                                         }
                                     },
                                     colors = ButtonDefaults.buttonColors(
-                                        containerColor = gplColors.navy,
-                                        contentColor = Color.White
+                                        containerColor = gplColors.actionContainer,
+                                        contentColor = gplColors.onActionContainer
                                     ),
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .height(48.dp)
+                                        .testTag("rw_next_btn")
                                 ) {
                                     Text(if (index + 1 >= questions.size) "Lihat Hasil" else "Soal Berikutnya")
                                 }
@@ -800,7 +924,7 @@ fun QuizArenaScreen(
 ) {
     val gplColors = LocalGplColors.current
     var activeMode by rememberSaveable(mode) { mutableStateOf(mode) }
-    var seed by remember { mutableIntStateOf(kotlin.random.Random.nextInt()) }
+    var seed by rememberSaveable { mutableIntStateOf(kotlin.random.Random.nextInt()) }
 
     val modeTitle = when (activeMode) {
         "latihan" -> "Latihan Pemahaman"
@@ -834,14 +958,21 @@ fun QuizArenaScreen(
         }
     }
 
-    var qIndex by remember(activeMode, seed) { mutableIntStateOf(0) }
-    var correct by remember(activeMode, seed) { mutableIntStateOf(0) }
-    var streak by remember(activeMode, seed) { mutableIntStateOf(0) }
-    var selectedOption by remember(activeMode, seed, qIndex) { mutableStateOf<String?>(null) }
-    var finished by remember(activeMode, seed) { mutableStateOf(false) }
+    var qIndex by rememberSaveable(activeMode, seed) { mutableIntStateOf(0) }
+    var correct by rememberSaveable(activeMode, seed) { mutableIntStateOf(0) }
+    var streak by rememberSaveable(activeMode, seed) { mutableIntStateOf(0) }
+    var selectedOption by rememberSaveable(activeMode, seed, qIndex) { mutableStateOf<String?>(null) }
+    var finished by rememberSaveable(activeMode, seed) { mutableStateOf(false) }
+    var resultRecorded by rememberSaveable(activeMode, seed) { mutableStateOf(false) }
+    val quizListState = rememberLazyListState()
 
-    LaunchedEffect(finished) {
-        if (finished && questions.isNotEmpty()) {
+    LaunchedEffect(activeMode, seed, qIndex, finished) {
+        quizListState.scrollToItem(0)
+    }
+
+    LaunchedEffect(finished, activeMode, seed) {
+        if (finished && questions.isNotEmpty() && !resultRecorded) {
+            resultRecorded = true
             val pct = (correct * 100) / questions.size
             onPlaySfx(GplSfx.LEVEL_WIN)
             onCompleteQuiz(modeTitle, pct, questions.size, correct)
@@ -849,6 +980,7 @@ fun QuizArenaScreen(
     }
 
     LazyColumn(
+        state = quizListState,
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier.fillMaxSize()
@@ -875,7 +1007,8 @@ fun QuizArenaScreen(
                                     seed = kotlin.random.Random.nextInt()
                                 }
                             },
-                            label = { Text(label) }
+                            label = { Text(label) },
+                            modifier = Modifier.testTag("quiz_mode_$id")
                         )
                     }
                 }
@@ -915,7 +1048,7 @@ fun QuizArenaScreen(
                                 Text(
                                     text = "Pertanyaan ${qIndex + 1}/${questions.size}",
                                     style = MaterialTheme.typography.labelLarge,
-                                    color = gplColors.gold
+                                    color = gplColors.brandAccent
                                 )
                                 Text(
                                     text = if (streak >= 2) "🔥 Kombo x$streak" else "Benar: $correct",
@@ -941,7 +1074,7 @@ fun QuizArenaScreen(
                             )
                             Spacer(Modifier.height(16.dp))
 
-                            options.forEach { option ->
+                            options.forEachIndexed { optIdx, option ->
                                 val chosen = selectedOption != null
                                 val isRightOption = option.equals(correctAns, ignoreCase = true)
                                 val isChosenOption = option == selectedOption
@@ -964,6 +1097,7 @@ fun QuizArenaScreen(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .padding(vertical = 4.dp)
+                                        .defaultMinSize(minHeight = 48.dp)
                                         .clip(RoundedCornerShape(14.dp))
                                         .clickable(enabled = !chosen) {
                                             selectedOption = option
@@ -976,6 +1110,7 @@ fun QuizArenaScreen(
                                                 onPlaySfx(GplSfx.WRONG)
                                             }
                                         }
+                                        .testTag("quiz_option_$optIdx")
                                 ) {
                                     Text(
                                         text = option,
@@ -986,25 +1121,51 @@ fun QuizArenaScreen(
                                 }
                             }
 
-                            if (selectedOption != null) {
-                                Spacer(Modifier.height(12.dp))
-                                Button(
-                                    onClick = {
-                                        if (qIndex + 1 >= questions.size) {
-                                            finished = true
-                                        } else {
-                                            qIndex++
-                                        }
-                                    },
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = gplColors.navy,
-                                        contentColor = Color.White
-                                    ),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(48.dp)
-                                ) {
-                                    Text(if (qIndex + 1 >= questions.size) "Selesai & Lihat Nilai" else "Lanjut")
+                            AnimatedVisibility(visible = selectedOption != null) {
+                                val isRight = selectedOption.equals(correctAns, ignoreCase = true)
+                                val fbColor = if (isRight) gplColors.success else gplColors.error
+                                Column {
+                                    Spacer(Modifier.height(12.dp))
+                                    Surface(
+                                        shape = RoundedCornerShape(12.dp),
+                                        color = fbColor.copy(alpha = 0.14f),
+                                        border = BorderStroke(1.dp, fbColor.copy(alpha = 0.45f)),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .testTag("quiz_feedback_banner")
+                                    ) {
+                                        Text(
+                                            text = if (isRight) {
+                                                "Tepat! $prompt = $correctAns"
+                                            } else {
+                                                "Belum tepat. Jawaban benar: $correctAns"
+                                            },
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            fontWeight = FontWeight.Medium,
+                                            color = fbColor,
+                                            modifier = Modifier.padding(12.dp)
+                                        )
+                                    }
+                                    Spacer(Modifier.height(10.dp))
+                                    Button(
+                                        onClick = {
+                                            if (qIndex + 1 >= questions.size) {
+                                                finished = true
+                                            } else {
+                                                qIndex++
+                                            }
+                                        },
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = gplColors.actionContainer,
+                                            contentColor = gplColors.onActionContainer
+                                        ),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(48.dp)
+                                            .testTag("quiz_next_btn")
+                                    ) {
+                                        Text(if (qIndex + 1 >= questions.size) "Selesai & Lihat Nilai" else "Lanjut")
+                                    }
                                 }
                             }
                         }
@@ -1064,7 +1225,7 @@ private fun SessionResultCard(
             Text(
                 text = "Nilai: $scorePercent% ($correct/$total benar)",
                 style = MaterialTheme.typography.titleMedium,
-                color = gplColors.gold
+                color = gplColors.brandAccent
             )
             Spacer(Modifier.height(4.dp))
             Text(
@@ -1089,8 +1250,8 @@ private fun SessionResultCard(
                 Button(
                     onClick = onReplay,
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = gplColors.navy,
-                        contentColor = Color.White
+                        containerColor = gplColors.actionContainer,
+                        contentColor = gplColors.onActionContainer
                     ),
                     modifier = Modifier
                         .weight(1f)

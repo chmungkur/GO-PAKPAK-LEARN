@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import com.gopakpak.learn.GPLCoinManager
 import com.gopakpak.learn.GPLStore
 import com.gopakpak.learn.PakpakAnimalVocabulary
@@ -24,9 +26,10 @@ import java.util.concurrent.TimeUnit
         WordQuestLevelEntity::class,
         GameSummaryEntity::class,
         AchievementEntity::class,
-        LearnedWordEntity::class
+        LearnedWordEntity::class,
+        CompletedContentEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 abstract class GplDatabase : RoomDatabase() {
@@ -40,10 +43,28 @@ abstract class GplDatabase : RoomDatabase() {
     abstract fun gameSummaryDao(): GameSummaryDao
     abstract fun achievementDao(): AchievementDao
     abstract fun learnedWordDao(): LearnedWordDao
+    abstract fun completedContentDao(): CompletedContentDao
 
     companion object {
         @Volatile
         private var INSTANCE: GplDatabase? = null
+
+        val MIGRATION_1_2: Migration = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "ALTER TABLE lesson_progress ADD COLUMN rewardClaimed INTEGER NOT NULL DEFAULT 0"
+                )
+                db.execSQL(
+                    "UPDATE lesson_progress SET rewardClaimed = 1 WHERE completed = 1"
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `completed_content` (`contentKey` TEXT NOT NULL, `type` TEXT NOT NULL, `completedAt` INTEGER NOT NULL, PRIMARY KEY(`contentKey`))"
+                )
+                db.execSQL(
+                    "UPDATE favorites SET `key` = 'umpama:' || substr(`key`, 3) WHERE `key` LIKE 'u:%' AND NOT EXISTS (SELECT 1 FROM favorites f2 WHERE f2.`key` = 'umpama:' || substr(favorites.`key`, 3))"
+                )
+            }
+        }
 
         fun getInstance(context: Context): GplDatabase {
             return INSTANCE ?: synchronized(this) {
@@ -51,7 +72,10 @@ abstract class GplDatabase : RoomDatabase() {
                     context.applicationContext,
                     GplDatabase::class.java,
                     "go_pakpak_learn_v15.db"
-                ).build().also { INSTANCE = it }
+                )
+                    .addMigrations(MIGRATION_1_2)
+                    .build()
+                    .also { INSTANCE = it }
             }
         }
     }
@@ -172,7 +196,7 @@ object LegacyMigrationHelper {
             GPLCoinManager.addCoins(appContext, initialCoins, "Bonus Selamat Datang GPL 1.5.0")
         }
 
-        val todayEpochDay = TimeUnit.MILLISECONDS.toDays(System.currentTimeMillis())
+        val todayEpochDay = GplRepository.localEpochDay()
         val quizPrefs = appContext.getSharedPreferences("quiz_results", Context.MODE_PRIVATE)
         val legacyQuizSessions = quizPrefs.getInt("quiz_count", 0).coerceAtLeast(0)
         val legacyQuizBest = quizPrefs.getInt("best_score", 0).coerceAtLeast(0)
@@ -193,7 +217,8 @@ object LegacyMigrationHelper {
             LessonProgressEntity(
                 lessonId = lessonId,
                 completed = done,
-                progressPercent = if (done) 100 else 0
+                progressPercent = if (done) 100 else 0,
+                rewardClaimed = done
             )
         }
         db.lessonProgressDao().upsertAll(lessonEntities)
@@ -283,18 +308,23 @@ object LegacyMigrationHelper {
 
         // 7. Favorites from gpl_features_v1
         val umpamaMap = try {
-            UmpamaRepository.load(appContext).associateBy { "u:${it.id}" }
+            UmpamaRepository.load(appContext).associateBy { "umpama:${it.id}" }
         } catch (_: Exception) {
             emptyMap()
         }
         val favEntities = GPLStore.favorites(appContext).map { favKey ->
             when {
-                favKey.startsWith("u:") -> {
-                    val item = umpamaMap[favKey]
+                favKey.startsWith("u:") || favKey.startsWith("umpama:") -> {
+                    val normalizedKey = if (favKey.startsWith("u:")) {
+                        "umpama:${favKey.removePrefix("u:")}"
+                    } else {
+                        favKey
+                    }
+                    val item = umpamaMap[normalizedKey]
                     FavoriteEntity(
-                        key = favKey,
+                        key = normalizedKey,
                         type = "Umpama",
-                        title = item?.pakpak ?: favKey.removePrefix("u:"),
+                        title = item?.pakpak ?: normalizedKey.removePrefix("umpama:"),
                         subtitle = item?.artiIndonesia ?: "Umpama Pakpak"
                     )
                 }

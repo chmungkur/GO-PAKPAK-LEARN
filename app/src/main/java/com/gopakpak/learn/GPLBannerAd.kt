@@ -85,6 +85,17 @@ object GPLBannerAd {
         }
     }
 
+    fun destroy(container: FrameLayout) {
+        val existing = states[container]
+        if (existing != null) {
+            destroyState(container, existing)
+        } else {
+            container.removeCallbacks(null)
+            container.removeAllViews()
+            container.visibility = View.GONE
+        }
+    }
+
     private fun destroyState(
         container: FrameLayout,
         state: BannerState
@@ -92,6 +103,7 @@ object GPLBannerAd {
         if (states[container] !== state) return
 
         states.remove(container)
+        container.removeCallbacks(null)
         container.removeOnLayoutChangeListener(state.layoutListener)
         state.lifecycleOwner.lifecycle.removeObserver(state.lifecycleObserver)
 

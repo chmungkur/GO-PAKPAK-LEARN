@@ -36,6 +36,10 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -81,6 +85,8 @@ private data class HomeQuickAction(
 fun HomeScreen(
     uiState: GplUiState,
     onOpenLearn: () -> Unit,
+    onOpenFirstLesson: () -> Unit = onOpenLearn,
+    onDismissOnboarding: () -> Unit = {},
     onOpenConversations: () -> Unit,
     onOpenGames: () -> Unit,
     onOpenQuiz: () -> Unit,
@@ -101,8 +107,9 @@ fun HomeScreen(
     val completedLessons = uiState.lessonProgress.values.count { it.completed }
     val totalTopics = PakpakContentRepository.lessonTopics.size
 
+    val isDark = gplColors.isDark
     val quickActions = remember(
-        gplColors,
+        isDark,
         onOpenLearn,
         onOpenConversations,
         onOpenGames,
@@ -117,7 +124,7 @@ fun HomeScreen(
                 subtitle = "7 topik kosakata & tata bahasa",
                 icon = Icons.Rounded.AutoStories,
                 emoji = "📖",
-                tint = Color(0xFF1E56A0),
+                tint = if (isDark) Color(0xFF60A5FA) else Color(0xFF1E56A0),
                 onClick = onOpenLearn
             ),
             HomeQuickAction(
@@ -126,7 +133,7 @@ fun HomeScreen(
                 subtitle = "25 dialog sehari-hari Pakpak",
                 icon = Icons.Rounded.ChatBubbleOutline,
                 emoji = "💬",
-                tint = Color(0xFF2E7D52),
+                tint = if (isDark) Color(0xFF56C285) else Color(0xFF2E7D52),
                 onClick = onOpenConversations
             ),
             HomeQuickAction(
@@ -135,7 +142,7 @@ fun HomeScreen(
                 subtitle = "Word Quest, Cocokkan & Kalimat",
                 icon = Icons.Rounded.SportsEsports,
                 emoji = "🎮",
-                tint = Color(0xFFCDA44C),
+                tint = if (isDark) Color(0xFFE7C16B) else Color(0xFFCDA44C),
                 onClick = onOpenGames
             ),
             HomeQuickAction(
@@ -144,7 +151,7 @@ fun HomeScreen(
                 subtitle = "Uji cepat Pakpak ↔ Indonesia",
                 icon = Icons.Rounded.Psychology,
                 emoji = "🧠",
-                tint = Color(0xFF8B4C9E),
+                tint = if (isDark) Color(0xFFC084FC) else Color(0xFF8B4C9E),
                 onClick = onOpenQuiz
             ),
             HomeQuickAction(
@@ -153,7 +160,7 @@ fun HomeScreen(
                 subtitle = "4 mode latihan interaktif",
                 icon = Icons.Rounded.EditNote,
                 emoji = "✍️",
-                tint = Color(0xFFD9722B),
+                tint = if (isDark) Color(0xFFFB923C) else Color(0xFFD9722B),
                 onClick = onOpenReadingWriting
             ),
             HomeQuickAction(
@@ -162,7 +169,7 @@ fun HomeScreen(
                 subtitle = "Kearifan & peribahasa leluhur",
                 icon = Icons.Rounded.FormatQuote,
                 emoji = "🌾",
-                tint = Color(0xFF0E7490),
+                tint = if (isDark) Color(0xFF22D3EE) else Color(0xFF0E7490),
                 onClick = onOpenUmpama
             )
         )
@@ -216,6 +223,7 @@ fun HomeScreen(
                                     color = Color.White.copy(alpha = 0.14f),
                                     border = BorderStroke(1.dp, gplColors.gold.copy(alpha = 0.55f)),
                                     modifier = Modifier
+                                        .minimumInteractiveComponentSize()
                                         .clip(RoundedCornerShape(50))
                                         .clickable(onClick = onOpenProfile)
                                         .testTag("home_profile_chip")
@@ -324,7 +332,7 @@ fun HomeScreen(
                         emoji = "📚",
                         label = "Kosakata",
                         value = uiState.learnedCount.toString(),
-                        accent = gplColors.navyElevated,
+                        accent = gplColors.brandAccent,
                         modifier = Modifier.weight(1f)
                     )
                     GplStatBadgeCard(
@@ -341,6 +349,69 @@ fun HomeScreen(
                         accent = gplColors.gold,
                         modifier = Modifier.weight(1f)
                     )
+                }
+            }
+        }
+
+        val showBeginnerGuide = !uiState.onboardingDismissed &&
+            uiState.lessonProgress.values.none { it.completed } &&
+            uiState.profile.totalSessions == 0
+
+        item {
+            AnimatedVisibility(visible = showBeginnerGuide) {
+                GplCenteredContainer {
+                    Card(
+                        shape = RoundedCornerShape(22.dp),
+                        colors = CardDefaults.cardColors(containerColor = gplColors.goldSoft),
+                        border = BorderStroke(1.2.dp, gplColors.gold.copy(alpha = 0.65f)),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("home_onboarding_card")
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "🧭 Panduan Mulai Cepat",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = gplColors.onGoldSoft
+                                )
+                                TextButton(
+                                    onClick = onDismissOnboarding,
+                                    modifier = Modifier
+                                        .minimumInteractiveComponentSize()
+                                        .testTag("home_onboarding_dismiss")
+                                ) {
+                                    Text("Tutup", color = gplColors.onGoldSoftSecondary)
+                                }
+                            }
+                            Text(
+                                text = "1. Pelajari Kosakata Dasar & Flashcard → 2. Praktikkan lewat Percakapan & Baca-Tulis → 3. Uji ketangkasan di 6 Permainan untuk meraih XP & Koin.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = gplColors.onGoldSoftSecondary
+                            )
+                            Button(
+                                onClick = onOpenFirstLesson,
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = gplColors.actionContainer,
+                                    contentColor = gplColors.onActionContainer
+                                ),
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(48.dp)
+                                    .testTag("home_onboarding_start")
+                            ) {
+                                Text("Mulai Topik Pertama: Kosakata Dasar")
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -371,14 +442,14 @@ fun HomeScreen(
                                     Text(
                                         text = "✨ Umpama Hari Ini",
                                         style = MaterialTheme.typography.labelMedium,
-                                        color = gplColors.navy,
+                                        color = gplColors.onGoldSoft,
                                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                                     )
                                 }
                                 Text(
                                     text = "Lihat semua →",
                                     style = MaterialTheme.typography.labelMedium,
-                                    color = gplColors.gold
+                                    color = gplColors.brandAccent
                                 )
                             }
                             Spacer(Modifier.height(10.dp))

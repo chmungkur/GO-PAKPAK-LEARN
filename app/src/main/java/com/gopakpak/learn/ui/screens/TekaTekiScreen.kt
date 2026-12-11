@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -17,13 +18,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -40,6 +41,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,6 +49,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.unit.dp
 import com.gopakpak.learn.GPLAdsManager
@@ -56,9 +60,12 @@ import com.gopakpak.learn.ui.components.GplAnimatedProgressBar
 import com.gopakpak.learn.ui.components.GplAnimatedScoreComboPill
 import com.gopakpak.learn.ui.components.GplCenteredContainer
 import com.gopakpak.learn.ui.components.GplConfettiBurstOverlay
+import com.gopakpak.learn.ui.components.GplGameProgressSummaryPill
 import com.gopakpak.learn.ui.components.GplRewardBannerPill
 import com.gopakpak.learn.ui.components.GplShakeContainer
+import com.gopakpak.learn.ui.components.GplStarRatingRow
 import com.gopakpak.learn.ui.components.findActivity
+import com.gopakpak.learn.ui.components.stringSetSaver
 import com.gopakpak.learn.ui.theme.LocalGplColors
 import com.gopakpak.learn.ui.viewmodel.GplUiState
 import kotlinx.coroutines.delay
@@ -206,7 +213,7 @@ fun TekaTekiScreen(
     uiState: GplUiState,
     onPlaySfx: (GplSfx) -> Unit,
     onSpendCoins: suspend (Int, String) -> Boolean,
-    onRecordResult: (level: Int, score: Int, stars: Int, correctCount: Int, mistakes: Int) -> Unit,
+    onRecordResult: (level: Int, score: Int, stars: Int, correctCount: Int, mistakes: Int, passed: Boolean) -> Unit,
     onExitToHub: () -> Unit
 ) {
     val gplColors = LocalGplColors.current
@@ -214,9 +221,10 @@ fun TekaTekiScreen(
     val activity = context.findActivity()
     val scope = rememberCoroutineScope()
 
-    val unlockedLevel = (uiState.gameSummaries["teka_teki"]?.unlockedLevel ?: 1).coerceIn(1, 3)
-    var activeLevel by remember { mutableStateOf<Int?>(null) }
-    var replaySeed by remember { mutableIntStateOf(kotlin.random.Random.nextInt()) }
+    val gameSummary = uiState.gameSummaries["teka_teki"]
+    val unlockedLevel = (gameSummary?.unlockedLevel ?: 1).coerceIn(1, 3)
+    var activeLevel by rememberSaveable { mutableStateOf<Int?>(null) }
+    var replaySeed by rememberSaveable { mutableIntStateOf(kotlin.random.Random.nextInt()) }
     var notice by remember { mutableStateOf<String?>(null) }
 
     BackHandler {
@@ -245,6 +253,12 @@ fun TekaTekiScreen(
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = Color.White.copy(alpha = 0.86f)
                                 )
+                                Spacer(Modifier.height(10.dp))
+                                GplGameProgressSummaryPill(
+                                    unlockedLevel = unlockedLevel,
+                                    maxLevel = 3,
+                                    bestScore = gameSummary?.bestScore ?: 0
+                                )
                             }
                         }
                     }
@@ -258,13 +272,21 @@ fun TekaTekiScreen(
                         else -> "Falsafah & Bahasa"
                     }
                     val unlocked = level <= unlockedLevel
+                    val completed = level < unlockedLevel
                     GplCenteredContainer {
                         Card(
                             shape = RoundedCornerShape(18.dp),
                             colors = CardDefaults.cardColors(
                                 containerColor = if (unlocked) gplColors.surface else gplColors.surfaceAlt
                             ),
-                            border = BorderStroke(1.2.dp, if (unlocked) gplColors.gold else gplColors.border),
+                            border = BorderStroke(
+                                1.2.dp,
+                                when {
+                                    completed -> gplColors.success
+                                    unlocked -> gplColors.gold
+                                    else -> gplColors.border
+                                }
+                            ),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(18.dp))
@@ -283,7 +305,11 @@ fun TekaTekiScreen(
                                     .padding(16.dp)
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
-                                    Text("Level $level • $title", style = MaterialTheme.typography.titleMedium, color = gplColors.textPrimary)
+                                    Text(
+                                        text = if (completed) "Level $level • $title ✓" else "Level $level • $title",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = if (completed) gplColors.success else gplColors.textPrimary
+                                    )
                                     Text("4 Teka-Teki Berjenjang + 3 Nyawa", style = MaterialTheme.typography.bodySmall, color = gplColors.textSecondary)
                                 }
                                 if (unlocked) {
@@ -293,12 +319,15 @@ fun TekaTekiScreen(
                                             replaySeed = kotlin.random.Random.nextInt()
                                             activeLevel = level
                                         },
-                                        colors = ButtonDefaults.buttonColors(containerColor = gplColors.navy, contentColor = Color.White)
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = gplColors.actionContainer,
+                                            contentColor = gplColors.onActionContainer
+                                        )
                                     ) {
-                                        Text("Pecahkan")
+                                        Text(if (completed) "Ulangi" else "Pecahkan")
                                     }
                                 } else {
-                                    Icon(Icons.Rounded.Lock, contentDescription = "Terkunci", tint = gplColors.textSecondary)
+                                    Icon(Icons.Rounded.Lock, contentDescription = "Level $level terkunci", tint = gplColors.textSecondary)
                                 }
                             }
                         }
@@ -330,22 +359,26 @@ fun TekaTekiScreen(
                         )
                     }
             }
-            var roundIdx by remember(riddles) { mutableIntStateOf(0) }
-            var score by remember(riddles) { mutableIntStateOf(0) }
-            var combo by remember(riddles) { mutableIntStateOf(0) }
-            var lives by remember(riddles) { mutableIntStateOf(3) }
-            var correctCount by remember(riddles) { mutableIntStateOf(0) }
-            var mistakes by remember(riddles) { mutableIntStateOf(0) }
-            var finished by remember(riddles) { mutableStateOf(false) }
-            var confettiTrigger by remember(riddles) { mutableIntStateOf(0) }
-            var shakeTrigger by remember(riddles) { mutableIntStateOf(0) }
+            var roundIdx by rememberSaveable(level, replaySeed) { mutableIntStateOf(0) }
+            var score by rememberSaveable(level, replaySeed) { mutableIntStateOf(0) }
+            var combo by rememberSaveable(level, replaySeed) { mutableIntStateOf(0) }
+            var lives by rememberSaveable(level, replaySeed) { mutableIntStateOf(3) }
+            var correctCount by rememberSaveable(level, replaySeed) { mutableIntStateOf(0) }
+            var mistakes by rememberSaveable(level, replaySeed) { mutableIntStateOf(0) }
+            var finished by rememberSaveable(level, replaySeed) { mutableStateOf(false) }
+            var resultRecorded by rememberSaveable(level, replaySeed) { mutableStateOf(false) }
+            var confettiTrigger by remember(level, replaySeed) { mutableIntStateOf(0) }
+            var shakeTrigger by remember(level, replaySeed) { mutableIntStateOf(0) }
 
-            var clueTier by remember(riddles, roundIdx) { mutableIntStateOf(1) }
-            var chosenOption by remember(riddles, roundIdx) { mutableStateOf<String?>(null) }
-            var hiddenOptions by remember(riddles, roundIdx) { mutableStateOf(setOf<String>()) }
+            var clueTier by rememberSaveable(level, replaySeed, roundIdx) { mutableIntStateOf(1) }
+            var chosenOption by rememberSaveable(level, replaySeed, roundIdx) { mutableStateOf<String?>(null) }
+            var hiddenOptions by rememberSaveable(level, replaySeed, roundIdx, stateSaver = stringSetSaver()) {
+                mutableStateOf(setOf<String>())
+            }
 
-            LaunchedEffect(finished) {
-                if (finished && riddles.isNotEmpty()) {
+            LaunchedEffect(finished, level, replaySeed) {
+                if (finished && riddles.isNotEmpty() && !resultRecorded) {
+                    resultRecorded = true
                     val passed = lives > 0 && correctCount >= 2
                     val stars = when {
                         correctCount >= riddles.size && mistakes == 0 -> 3
@@ -355,17 +388,26 @@ fun TekaTekiScreen(
                     }
                     if (passed) confettiTrigger++
                     onPlaySfx(if (passed) GplSfx.LEVEL_WIN else GplSfx.WRONG)
-                    onRecordResult(level, score, stars.coerceAtLeast(1), correctCount, mistakes)
-                    if (level >= 1 && activity != null) {
+                    onRecordResult(level, score, stars, correctCount, mistakes, passed)
+                    if (level >= 2 && activity != null) {
                         GPLAdsManager.showInterstitialIfReady(activity)
                     }
                 }
             }
 
+            val arenaListState = rememberLazyListState()
+
+            LaunchedEffect(level, replaySeed, roundIdx, finished) {
+                arenaListState.scrollToItem(0)
+            }
+
             LazyColumn(
+                state = arenaListState,
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier
+                    .fillMaxSize()
+                    .testTag("tt_arena_list")
             ) {
                 item {
                     GplCenteredContainer {
@@ -375,7 +417,11 @@ fun TekaTekiScreen(
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column {
-                                Text("Teka-Teki • Level $level", style = MaterialTheme.typography.titleMedium)
+                                Text(
+                                    text = "Teka-Teki • Level $level",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = gplColors.textPrimary
+                                )
                                 Spacer(Modifier.height(4.dp))
                                 GplAnimatedScoreComboPill(score = score, combo = combo)
                             }
@@ -414,26 +460,22 @@ fun TekaTekiScreen(
                                 ) {
                                     Text(if (passed) "🪔" else "💪", style = MaterialTheme.typography.displaySmall)
                                     Text(
-                                        text = if (lives <= 0) "Nyawa Lentera Habis!" else "Teka-Teki Level $level Selesai!",
-                                        style = MaterialTheme.typography.headlineSmall
+                                        text = when {
+                                            lives <= 0 -> "Nyawa Lentera Habis!"
+                                            passed -> "Teka-Teki Level $level Selesai!"
+                                            else -> "Belum Tuntas — Coba Lagi!"
+                                        },
+                                        style = MaterialTheme.typography.headlineSmall,
+                                        color = gplColors.textPrimary
                                     )
                                     Spacer(Modifier.height(8.dp))
-                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                        repeat(3) { s ->
-                                            Icon(
-                                                Icons.Rounded.Star,
-                                                contentDescription = null,
-                                                tint = if (s < stars) gplColors.gold else gplColors.border,
-                                                modifier = Modifier.size(32.dp)
-                                            )
-                                        }
-                                    }
+                                    GplStarRatingRow(stars = stars, starSize = 32.dp)
                                     Spacer(Modifier.height(8.dp))
-                                    Text("Skor: $score • Benar: $correctCount/${riddles.size}", style = MaterialTheme.typography.titleMedium, color = gplColors.gold)
+                                    Text("Skor: $score • Benar: $correctCount/${riddles.size}", style = MaterialTheme.typography.titleMedium, color = gplColors.brandAccent)
                                     Spacer(Modifier.height(8.dp))
                                     GplRewardBannerPill(
-                                        xp = 40 + stars.coerceAtLeast(1) * 15,
-                                        coins = 12 + stars.coerceAtLeast(1) * 6
+                                        xp = if (passed) 40 + stars * 15 else 15,
+                                        coins = if (passed) 12 + stars * 6 else 3
                                     )
                                     Spacer(Modifier.height(16.dp))
                                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
@@ -451,7 +493,10 @@ fun TekaTekiScreen(
                                                     activeLevel = null
                                                 }
                                             },
-                                            colors = ButtonDefaults.buttonColors(containerColor = gplColors.navy, contentColor = Color.White),
+                                            colors = ButtonDefaults.buttonColors(
+                                                containerColor = gplColors.actionContainer,
+                                                contentColor = gplColors.onActionContainer
+                                            ),
                                             modifier = Modifier.weight(1f).height(48.dp)
                                         ) {
                                             Text(if (passed && level < 3) "Level ${level + 1}" else "Daftar Level")
@@ -482,13 +527,16 @@ fun TekaTekiScreen(
                                                 Text(
                                                     text = "Teka-Teki ${roundIdx + 1}/${riddles.size} • ${r.category}",
                                                     style = MaterialTheme.typography.labelSmall,
-                                                    color = gplColors.navy,
+                                                    color = gplColors.onGoldSoft,
                                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                                                 )
                                             }
                                             Text(
                                                 text = "❤️".repeat(lives) + "🤍".repeat((3 - lives).coerceAtLeast(0)),
-                                                style = MaterialTheme.typography.titleSmall
+                                                style = MaterialTheme.typography.titleSmall,
+                                                modifier = Modifier.semantics {
+                                                    contentDescription = "Sisa $lives dari 3 nyawa"
+                                                }
                                             )
                                         }
                                         Spacer(Modifier.height(14.dp))
@@ -576,6 +624,7 @@ fun TekaTekiScreen(
                                                 modifier = Modifier
                                                     .fillMaxWidth()
                                                     .padding(vertical = 4.dp)
+                                                    .defaultMinSize(minHeight = 48.dp)
                                                     .clip(RoundedCornerShape(14.dp))
                                                     .clickable(enabled = !locked) {
                                                         chosenOption = opt
@@ -657,7 +706,10 @@ fun TekaTekiScreen(
                                                     onClick = {
                                                         if (outOfLives || roundIdx + 1 >= riddles.size) finished = true else roundIdx++
                                                     },
-                                                    colors = ButtonDefaults.buttonColors(containerColor = gplColors.navy, contentColor = Color.White),
+                                                    colors = ButtonDefaults.buttonColors(
+                                                        containerColor = gplColors.actionContainer,
+                                                        contentColor = gplColors.onActionContainer
+                                                    ),
                                                     modifier = Modifier
                                                         .fillMaxWidth()
                                                         .height(48.dp)
@@ -685,7 +737,8 @@ fun TekaTekiScreen(
             }
             Surface(
                 shape = RoundedCornerShape(14.dp),
-                color = gplColors.navy,
+                color = gplColors.toastContainer,
+                border = BorderStroke(1.dp, gplColors.gold.copy(alpha = 0.55f)),
                 shadowElevation = 6.dp,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
@@ -719,14 +772,14 @@ private fun ClueBanner(
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelSmall,
-                color = if (highlight) gplColors.navy else gplColors.gold
+                color = if (highlight) gplColors.onGoldSoft else gplColors.brandAccent
             )
             Spacer(Modifier.height(3.dp))
             Text(
                 text = text,
                 style = MaterialTheme.typography.bodyMedium,
                 fontStyle = FontStyle.Italic,
-                color = if (highlight) gplColors.navy else gplColors.textPrimary
+                color = if (highlight) gplColors.onGoldSoft else gplColors.textPrimary
             )
         }
     }

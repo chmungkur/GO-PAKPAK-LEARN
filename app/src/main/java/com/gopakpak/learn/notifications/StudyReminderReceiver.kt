@@ -11,13 +11,44 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
+import com.gopakpak.learn.GPLStore
 import com.gopakpak.learn.MainActivity
 import com.gopakpak.learn.R
+import com.gopakpak.learn.data.local.GplDatabase
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import java.util.Calendar
+import java.util.TimeZone
 
 class StudyReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
         StudyReminderScheduler.showReminderNotification(context)
+    }
+}
+
+class StudyReminderBootReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent?) {
+        val action = intent?.action ?: return
+        if (action != Intent.ACTION_BOOT_COMPLETED && action != Intent.ACTION_MY_PACKAGE_REPLACED) {
+            return
+        }
+        val pendingResult = goAsync()
+        val appContext = context.applicationContext
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                val dbSettings = runCatching {
+                    GplDatabase.getInstance(appContext).settingsDao().getSettings()
+                }.getOrNull()
+                val enabled = dbSettings?.remindersEnabled
+                    ?: GPLStore.settings(appContext).getBoolean("notifications", false)
+                if (enabled && StudyReminderScheduler.hasNotificationPermission(appContext)) {
+                    StudyReminderScheduler.setDailyReminderEnabled(appContext, true)
+                }
+            } finally {
+                pendingResult.finish()
+            }
+        }
     }
 }
 
@@ -52,6 +83,23 @@ object StudyReminderScheduler {
         }
     }
 
+    fun nextTriggerTimeMillis(
+        nowMillis: Long = System.currentTimeMillis(),
+        timeZone: TimeZone = TimeZone.getDefault()
+    ): Long {
+        val cal = Calendar.getInstance(timeZone).apply {
+            timeInMillis = nowMillis
+            set(Calendar.HOUR_OF_DAY, 19)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+            if (timeInMillis <= nowMillis) {
+                add(Calendar.DAY_OF_YEAR, 1)
+            }
+        }
+        return cal.timeInMillis
+    }
+
     fun setDailyReminderEnabled(context: Context, enabled: Boolean) {
         val appContext = context.applicationContext
         val alarmManager = appContext.getSystemService(Context.ALARM_SERVICE) as? AlarmManager
@@ -66,18 +114,9 @@ object StudyReminderScheduler {
         }
 
         ensureChannel(appContext)
-        val cal = Calendar.getInstance().apply {
-            set(Calendar.HOUR_OF_DAY, 19)
-            set(Calendar.MINUTE, 0)
-            set(Calendar.SECOND, 0)
-            set(Calendar.MILLISECOND, 0)
-            if (timeInMillis <= System.currentTimeMillis()) {
-                add(Calendar.DAY_OF_YEAR, 1)
-            }
-        }
         alarmManager.setInexactRepeating(
             AlarmManager.RTC_WAKEUP,
-            cal.timeInMillis,
+            nextTriggerTimeMillis(),
             AlarmManager.INTERVAL_DAY,
             pendingIntent
         )
@@ -96,7 +135,10 @@ object StudyReminderScheduler {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.mipmap.ic_launcher_round)
+            .setSmallIcon(R.drawable.ic_notification_reminder)
+            .setColor(0xFF1A2D4F.toInt())
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setContentTitle("Njuah-njuah! Waktunya Belajar Pakpak")
             .setContentText("Luangkan 5 menit hari ini untuk kosakata atau 1 ronde permainan.")
             .setAutoCancel(true)

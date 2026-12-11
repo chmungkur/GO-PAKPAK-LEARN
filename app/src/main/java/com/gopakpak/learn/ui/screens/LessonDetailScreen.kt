@@ -77,6 +77,7 @@ fun LessonDetailScreen(
     val topicMeta = PakpakContentRepository.lessonTopics.find { it.id == topicId }
     val title = topicMeta?.title ?: "Materi Belajar"
     val isCompleted = uiState.lessonProgress[topicId]?.completed == true
+    val rewardClaimed = uiState.lessonProgress[topicId]?.rewardClaimed == true
 
     var searchQuery by rememberSaveable(topicId) { mutableStateOf("") }
     var selectedSentenceCat by rememberSaveable(topicId) { mutableStateOf("Semua") }
@@ -224,14 +225,14 @@ fun LessonDetailScreen(
                                 Text(
                                     text = "Struktur Adat Sulang Silima",
                                     style = MaterialTheme.typography.titleMedium,
-                                    color = gplColors.navy
+                                    color = gplColors.onGoldSoft
                                 )
                                 Spacer(Modifier.height(6.dp))
                                 PakpakContentRepository.sulangSilima.forEach { element ->
                                     Text(
                                         text = element,
                                         style = MaterialTheme.typography.bodyMedium,
-                                        color = gplColors.navyElevated,
+                                        color = gplColors.onGoldSoftSecondary,
                                         modifier = Modifier.padding(vertical = 2.dp)
                                     )
                                 }
@@ -399,61 +400,72 @@ fun LessonDetailScreen(
                                 item.pakpak.contains(searchQuery, ignoreCase = true) ||
                                 item.indonesia.contains(searchQuery, ignoreCase = true))
                     }
-                    items(filtered, key = { "${it.category}|${it.pakpak}" }) { sent ->
-                        val favKey = "sent:${sent.pakpak.lowercase()}"
-                        GplCenteredContainer {
-                            Card(
-                                shape = RoundedCornerShape(16.dp),
-                                colors = CardDefaults.cardColors(containerColor = gplColors.surface),
-                                border = BorderStroke(1.dp, gplColors.border),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier.padding(14.dp)
+                    if (filtered.isEmpty()) {
+                        item {
+                            GplCenteredContainer {
+                                GplEmptyState(
+                                    title = "Kalimat tidak ditemukan",
+                                    message = "Tidak ada contoh kalimat yang cocok dengan filter atau kata kunci."
+                                )
+                            }
+                        }
+                    } else {
+                        items(filtered, key = { "${it.category}|${it.pakpak}" }) { sent ->
+                            val favKey = "sent:${sent.pakpak.lowercase()}"
+                            GplCenteredContainer {
+                                Card(
+                                    shape = RoundedCornerShape(16.dp),
+                                    colors = CardDefaults.cardColors(containerColor = gplColors.surface),
+                                    border = BorderStroke(1.dp, gplColors.border),
+                                    modifier = Modifier.fillMaxWidth()
                                 ) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Row(
-                                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                            verticalAlignment = Alignment.CenterVertically
-                                        ) {
-                                            Surface(
-                                                shape = RoundedCornerShape(6.dp),
-                                                color = gplColors.goldSoft
-                                            ) {
-                                                Text(
-                                                    text = "${sent.category} • ${sent.patternTag}",
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    color = gplColors.navy,
-                                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
-                                                )
-                                            }
-                                        }
-                                        Spacer(Modifier.height(6.dp))
-                                        Text(
-                                            text = sent.pakpak,
-                                            style = MaterialTheme.typography.titleMedium,
-                                            color = gplColors.textPrimary
-                                        )
-                                        Text(
-                                            text = sent.indonesia,
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            fontStyle = FontStyle.Italic,
-                                            color = gplColors.textSecondary
-                                        )
-                                    }
-                                    IconButton(
-                                        onClick = {
-                                            onToggleFavorite(favKey, "Kalimat", sent.pakpak, sent.indonesia)
-                                        },
-                                        modifier = Modifier.minimumInteractiveComponentSize()
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier.padding(14.dp)
                                     ) {
-                                        val isFav = favKey in uiState.favoriteKeys
-                                        Icon(
-                                            imageVector = if (isFav) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
-                                            contentDescription = "Simpan kalimat favorit",
-                                            tint = if (isFav) gplColors.gold else gplColors.textSecondary
-                                        )
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Row(
+                                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Surface(
+                                                    shape = RoundedCornerShape(6.dp),
+                                                    color = gplColors.goldSoft
+                                                ) {
+                                                    Text(
+                                                        text = "${sent.category} • ${sent.patternTag}",
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        color = gplColors.onGoldSoft,
+                                                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                                                    )
+                                                }
+                                            }
+                                            Spacer(Modifier.height(6.dp))
+                                            Text(
+                                                text = sent.pakpak,
+                                                style = MaterialTheme.typography.titleMedium,
+                                                color = gplColors.textPrimary
+                                            )
+                                            Text(
+                                                text = sent.indonesia,
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                fontStyle = FontStyle.Italic,
+                                                color = gplColors.textSecondary
+                                            )
+                                        }
+                                        IconButton(
+                                            onClick = {
+                                                onToggleFavorite(favKey, "Kalimat", sent.pakpak, sent.indonesia)
+                                            },
+                                            modifier = Modifier.minimumInteractiveComponentSize()
+                                        ) {
+                                            val isFav = favKey in uiState.favoriteKeys
+                                            Icon(
+                                                imageVector = if (isFav) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
+                                                contentDescription = "Simpan kalimat favorit",
+                                                tint = if (isFav) gplColors.gold else gplColors.textSecondary
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -478,8 +490,8 @@ fun LessonDetailScreen(
                 Button(
                     onClick = { onToggleCompleted(topicId, title) },
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = if (isCompleted) gplColors.success else gplColors.navy,
-                        contentColor = Color.White
+                        containerColor = if (isCompleted) gplColors.success else gplColors.actionContainer,
+                        contentColor = if (isCompleted) gplColors.onSuccess else gplColors.onActionContainer
                     ),
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier
@@ -494,7 +506,11 @@ fun LessonDetailScreen(
                     )
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        text = if (isCompleted) "Materi Selesai Dipelajari ✓" else "Tandai Materi Selesai (+45 XP)",
+                        text = when {
+                            isCompleted -> "Materi Selesai Dipelajari ✓"
+                            rewardClaimed -> "Tandai Materi Selesai"
+                            else -> "Tandai Materi Selesai (+45 XP)"
+                        },
                         style = MaterialTheme.typography.labelLarge
                     )
                 }
@@ -513,10 +529,11 @@ private fun VocabFlashcardDeck(
     onToggleFavorite: (String, String, String, String) -> Unit
 ) {
     val gplColors = LocalGplColors.current
-    var cardIndex by rememberSaveable(entries.size) { mutableIntStateOf(0) }
+    val entriesKey = remember(entries) { entries.joinToString("|") { it.favoriteKey } }
+    var cardIndex by rememberSaveable(entriesKey) { mutableIntStateOf(0) }
     val safeIndex = cardIndex.coerceIn(0, entries.lastIndex)
     val entry = entries[safeIndex]
-    var flipped by remember(safeIndex) { mutableStateOf(false) }
+    var flipped by rememberSaveable(entriesKey) { mutableStateOf(false) }
 
     val isLearned = entry.pakpak.trim().lowercase() in learnedWords
     val isFav = entry.favoriteKey in favoriteKeys
@@ -530,7 +547,7 @@ private fun VocabFlashcardDeck(
             Text(
                 text = "Kartu ${safeIndex + 1} dari ${entries.size}",
                 style = MaterialTheme.typography.labelLarge,
-                color = gplColors.gold
+                color = gplColors.brandAccent
             )
         }
 
@@ -562,14 +579,14 @@ private fun VocabFlashcardDeck(
                     Text(
                         text = if (isBack) "ARTI BAHASA INDONESIA" else "KOSAKATA PAKPAK",
                         style = MaterialTheme.typography.labelSmall,
-                        color = if (isBack) gplColors.navyElevated else gplColors.gold
+                        color = if (isBack) gplColors.onGoldSoftSecondary else gplColors.brandAccent
                     )
                     Spacer(Modifier.height(12.dp))
                     Text(
                         text = if (isBack) entry.indonesia else entry.pakpak,
                         style = MaterialTheme.typography.headlineMedium,
                         fontWeight = FontWeight.Bold,
-                        color = if (isBack) gplColors.navy else gplColors.textPrimary,
+                        color = if (isBack) gplColors.onGoldSoft else gplColors.textPrimary,
                         textAlign = TextAlign.Center
                     )
                     Spacer(Modifier.height(16.dp))
@@ -609,8 +626,8 @@ private fun VocabFlashcardDeck(
             Button(
                 onClick = { onMarkLearned(entry.pakpak, entry.indonesia) },
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = if (isLearned) gplColors.success else gplColors.navy,
-                    contentColor = Color.White
+                    containerColor = if (isLearned) gplColors.success else gplColors.actionContainer,
+                    contentColor = if (isLearned) gplColors.onSuccess else gplColors.onActionContainer
                 ),
                 modifier = Modifier.weight(1f).height(48.dp)
             ) {
@@ -626,6 +643,7 @@ private fun VocabFlashcardDeck(
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
             OutlinedButton(
                 onClick = {
+                    flipped = false
                     cardIndex = if (safeIndex > 0) safeIndex - 1 else entries.lastIndex
                 },
                 modifier = Modifier.weight(1f).height(48.dp)
@@ -636,9 +654,13 @@ private fun VocabFlashcardDeck(
             }
             Button(
                 onClick = {
+                    flipped = false
                     cardIndex = if (safeIndex + 1 < entries.size) safeIndex + 1 else 0
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = gplColors.navy, contentColor = Color.White),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = gplColors.actionContainer,
+                    contentColor = gplColors.onActionContainer
+                ),
                 modifier = Modifier.weight(1f).height(48.dp)
             ) {
                 Text("Berikutnya")

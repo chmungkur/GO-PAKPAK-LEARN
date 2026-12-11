@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -16,14 +17,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoFixHigh
 import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.Star
-import androidx.compose.material.icons.rounded.VideoLibrary
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -34,25 +34,24 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.gopakpak.learn.GPLAdsManager
-import com.gopakpak.learn.GPLRewardLimitManager
 import com.gopakpak.learn.SusunKalimatData
 import com.gopakpak.learn.audio.GplSfx
 import com.gopakpak.learn.ui.components.GplAdaptiveBannerSlot
@@ -60,9 +59,13 @@ import com.gopakpak.learn.ui.components.GplAnimatedProgressBar
 import com.gopakpak.learn.ui.components.GplAnimatedScoreComboPill
 import com.gopakpak.learn.ui.components.GplCenteredContainer
 import com.gopakpak.learn.ui.components.GplConfettiBurstOverlay
+import com.gopakpak.learn.ui.components.GplGameProgressSummaryPill
 import com.gopakpak.learn.ui.components.GplRewardBannerPill
+import com.gopakpak.learn.ui.components.GplRewardedCoinsButton
 import com.gopakpak.learn.ui.components.GplShakeContainer
+import com.gopakpak.learn.ui.components.GplStarRatingRow
 import com.gopakpak.learn.ui.components.findActivity
+import com.gopakpak.learn.ui.components.stringSetSaver
 import com.gopakpak.learn.ui.theme.LocalGplColors
 import com.gopakpak.learn.ui.viewmodel.GplUiState
 import kotlinx.coroutines.delay
@@ -82,7 +85,7 @@ fun SusunKalimatScreen(
     onPlaySfx: (GplSfx) -> Unit,
     onEarnCoins: (Int, String) -> Unit,
     onSpendCoins: suspend (Int, String) -> Boolean,
-    onRecordResult: (level: Int, score: Int, stars: Int, correctCount: Int, mistakes: Int) -> Unit,
+    onRecordResult: (level: Int, score: Int, stars: Int, correctCount: Int, mistakes: Int, passed: Boolean) -> Unit,
     onExitToHub: () -> Unit
 ) {
     val gplColors = LocalGplColors.current
@@ -91,44 +94,10 @@ fun SusunKalimatScreen(
     val activity = context.findActivity()
     val scope = rememberCoroutineScope()
 
-    val rewardedAdReady by GPLAdsManager.rewardedAdReadyFlow.collectAsState()
-    val rewardedSessionActive by GPLAdsManager.rewardedSessionActiveFlow.collectAsState()
-    var rewardCooldownRemaining by remember {
-        mutableStateOf(GPLRewardLimitManager.cooldownRemaining(context))
-    }
-    var rewardGateRevision by remember { mutableIntStateOf(0) }
-
-    LaunchedEffect(rewardGateRevision) {
-        while (true) {
-            val remaining = GPLRewardLimitManager.cooldownRemaining(context)
-            rewardCooldownRemaining = remaining
-            if (remaining <= 0L) break
-            delay(minOf(remaining, 1_000L))
-        }
-    }
-
-    val rewardCount = GPLRewardLimitManager.rewardCount(context)
-    val rewardButtonEnabled =
-        activity != null &&
-        rewardedAdReady &&
-        !rewardedSessionActive &&
-        rewardCooldownRemaining <= 0L &&
-        rewardCount < GPLRewardLimitManager.DAILY_LIMIT &&
-        GPLRewardLimitManager.canReceiveReward(context)
-
-    val rewardButtonStatus = when {
-        rewardedSessionActive -> "Iklan sedang berlangsung..."
-        rewardCount >= GPLRewardLimitManager.DAILY_LIMIT -> "Batas hadiah harian tercapai."
-        rewardCooldownRemaining > 0L ->
-            "Tunggu ${((rewardCooldownRemaining + 999L) / 1_000L)} detik."
-        !rewardedAdReady -> "Menyiapkan iklan..."
-        activity == null -> "Iklan belum tersedia di tampilan ini."
-        else -> "Siap mendapatkan 30 koin."
-    }
-
-    val unlockedLevel = (uiState.gameSummaries["susun_kalimat"]?.unlockedLevel ?: 1).coerceIn(1, 10)
-    var activeLevel by remember { mutableStateOf<Int?>(null) }
-    var seed by remember { mutableIntStateOf(kotlin.random.Random.nextInt()) }
+    val gameSummary = uiState.gameSummaries["susun_kalimat"]
+    val unlockedLevel = (gameSummary?.unlockedLevel ?: 1).coerceIn(1, 10)
+    var activeLevel by rememberSaveable { mutableStateOf<Int?>(null) }
+    var seed by rememberSaveable { mutableIntStateOf(kotlin.random.Random.nextInt()) }
     var notice by remember { mutableStateOf<String?>(null) }
 
     BackHandler {
@@ -179,6 +148,12 @@ fun SusunKalimatScreen(
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = Color.White.copy(alpha = 0.84f)
                                 )
+                                Spacer(Modifier.height(10.dp))
+                                GplGameProgressSummaryPill(
+                                    unlockedLevel = unlockedLevel,
+                                    maxLevel = 10,
+                                    bestScore = gameSummary?.bestScore ?: 0
+                                )
                             }
                         }
                     }
@@ -188,13 +163,21 @@ fun SusunKalimatScreen(
                     val level = idx + 1
                     val roundCount = 4 + level
                     val unlocked = level <= unlockedLevel
+                    val completed = level < unlockedLevel
                     GplCenteredContainer {
                         Card(
                             shape = RoundedCornerShape(18.dp),
                             colors = CardDefaults.cardColors(
                                 containerColor = if (unlocked) gplColors.surface else gplColors.surfaceAlt
                             ),
-                            border = BorderStroke(1.dp, if (unlocked) gplColors.gold else gplColors.border),
+                            border = BorderStroke(
+                                1.dp,
+                                when {
+                                    completed -> gplColors.success
+                                    unlocked -> gplColors.gold
+                                    else -> gplColors.border
+                                }
+                            ),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(18.dp))
@@ -212,8 +195,12 @@ fun SusunKalimatScreen(
                                     .fillMaxWidth()
                                     .padding(16.dp)
                             ) {
-                                Column {
-                                    Text("Level $level", style = MaterialTheme.typography.titleMedium, color = gplColors.textPrimary)
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = if (completed) "Level $level • Selesai ✓" else "Level $level",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = if (completed) gplColors.success else gplColors.textPrimary
+                                    )
                                     Text("$roundCount Kalimat Rumpang", style = MaterialTheme.typography.bodySmall, color = gplColors.textSecondary)
                                 }
                                 if (unlocked) {
@@ -223,12 +210,15 @@ fun SusunKalimatScreen(
                                             seed = kotlin.random.Random.nextInt()
                                             activeLevel = level
                                         },
-                                        colors = ButtonDefaults.buttonColors(containerColor = gplColors.navy, contentColor = Color.White)
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = gplColors.actionContainer,
+                                            contentColor = gplColors.onActionContainer
+                                        )
                                     ) {
-                                        Text("Mainkan")
+                                        Text(if (completed) "Ulangi" else "Mainkan")
                                     }
                                 } else {
-                                    Icon(Icons.Rounded.Lock, contentDescription = "Terkunci", tint = gplColors.textSecondary)
+                                    Icon(Icons.Rounded.Lock, contentDescription = "Level $level terkunci", tint = gplColors.textSecondary)
                                 }
                             }
                         }
@@ -286,38 +276,54 @@ fun SusunKalimatScreen(
                     }
             }
 
-            var index by remember(rounds) { mutableIntStateOf(0) }
-            var score by remember(rounds) { mutableIntStateOf(0) }
-            var correctCount by remember(rounds) { mutableIntStateOf(0) }
-            var mistakes by remember(rounds) { mutableIntStateOf(0) }
-            var combo by remember(rounds) { mutableIntStateOf(0) }
-            var finished by remember(rounds) { mutableStateOf(false) }
-            var confettiTrigger by remember(rounds) { mutableIntStateOf(0) }
-            var shakeTrigger by remember(rounds) { mutableIntStateOf(0) }
+            var index by rememberSaveable(level, seed) { mutableIntStateOf(0) }
+            var score by rememberSaveable(level, seed) { mutableIntStateOf(0) }
+            var correctCount by rememberSaveable(level, seed) { mutableIntStateOf(0) }
+            var mistakes by rememberSaveable(level, seed) { mutableIntStateOf(0) }
+            var combo by rememberSaveable(level, seed) { mutableIntStateOf(0) }
+            var finished by rememberSaveable(level, seed) { mutableStateOf(false) }
+            var resultRecorded by rememberSaveable(level, seed) { mutableStateOf(false) }
+            var confettiTrigger by remember(level, seed) { mutableIntStateOf(0) }
+            var shakeTrigger by remember(level, seed) { mutableIntStateOf(0) }
 
-            var chosenWord by remember(rounds, index) { mutableStateOf<String?>(null) }
-            var hiddenOptions by remember(rounds, index) { mutableStateOf(setOf<String>()) }
+            var chosenWord by rememberSaveable(level, seed, index) { mutableStateOf<String?>(null) }
+            var hiddenOptions by rememberSaveable(level, seed, index, stateSaver = stringSetSaver()) {
+                mutableStateOf(setOf<String>())
+            }
 
-            LaunchedEffect(finished) {
-                if (finished && rounds.isNotEmpty()) {
+            LaunchedEffect(finished, level, seed) {
+                if (finished && rounds.isNotEmpty() && !resultRecorded) {
+                    resultRecorded = true
+                    val minToPass = ((rounds.size + 1) / 2).coerceAtLeast(3)
+                    val passed = correctCount >= minToPass
                     val stars = when {
+                        !passed -> 0
                         correctCount >= rounds.size && mistakes <= 1 -> 3
-                        correctCount >= (rounds.size - 2).coerceAtLeast(1) -> 2
+                        correctCount >= (rounds.size - 2).coerceAtLeast(minToPass + 1) -> 2
                         else -> 1
                     }
-                    confettiTrigger++
-                    onPlaySfx(GplSfx.LEVEL_WIN)
-                    onRecordResult(level, score, stars, correctCount, mistakes)
+                    if (passed) confettiTrigger++
+                    onPlaySfx(if (passed) GplSfx.LEVEL_WIN else GplSfx.WRONG)
+                    onRecordResult(level, score, stars, correctCount, mistakes, passed)
                     if (level >= 2 && activity != null) {
                         GPLAdsManager.showInterstitialIfReady(activity)
                     }
                 }
             }
 
+            val arenaListState = rememberLazyListState()
+
+            LaunchedEffect(level, seed, index, finished) {
+                arenaListState.scrollToItem(0)
+            }
+
             LazyColumn(
+                state = arenaListState,
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier
+                    .fillMaxSize()
+                    .testTag("sk_arena_list")
             ) {
                 item {
                     GplCenteredContainer {
@@ -327,7 +333,11 @@ fun SusunKalimatScreen(
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column {
-                                Text("Susun Kalimat • Level $level", style = MaterialTheme.typography.titleMedium)
+                                Text(
+                                    text = "Susun Kalimat • Level $level",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = gplColors.textPrimary
+                                )
                                 Spacer(Modifier.height(4.dp))
                                 GplAnimatedScoreComboPill(score = score, combo = combo)
                             }
@@ -341,13 +351,16 @@ fun SusunKalimatScreen(
                 }
 
                 if (finished || rounds.isEmpty()) {
+                    val minToPass = ((rounds.size + 1) / 2).coerceAtLeast(3)
+                    val passed = rounds.isNotEmpty() && correctCount >= minToPass
                     val stars = when {
+                        !passed -> 0
                         correctCount >= rounds.size && mistakes <= 1 -> 3
-                        correctCount >= (rounds.size - 2).coerceAtLeast(1) -> 2
+                        correctCount >= (rounds.size - 2).coerceAtLeast(minToPass + 1) -> 2
                         else -> 1
                     }
-                    val xpReward = 40 + stars * 15
-                    val coinReward = 12 + stars * 6
+                    val xpReward = if (passed) 40 + stars * 15 else 15
+                    val coinReward = if (passed) 12 + stars * 6 else 3
                     item {
                         GplCenteredContainer {
                             Card(
@@ -362,21 +375,16 @@ fun SusunKalimatScreen(
                                         .fillMaxWidth()
                                         .padding(24.dp)
                                 ) {
-                                    Text("✨", style = MaterialTheme.typography.displaySmall)
-                                    Text("Level $level Selesai!", style = MaterialTheme.typography.headlineSmall)
+                                    Text(if (passed) "✨" else "💪", style = MaterialTheme.typography.displaySmall)
+                                    Text(
+                                        text = if (passed) "Level $level Selesai!" else "Belum Tuntas — Coba Lagi!",
+                                        style = MaterialTheme.typography.headlineSmall,
+                                        color = gplColors.textPrimary
+                                    )
                                     Spacer(Modifier.height(6.dp))
-                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                        repeat(3) { s ->
-                                            Icon(
-                                                Icons.Rounded.Star,
-                                                contentDescription = null,
-                                                tint = if (s < stars) gplColors.gold else gplColors.border,
-                                                modifier = Modifier.size(30.dp)
-                                            )
-                                        }
-                                    }
+                                    GplStarRatingRow(stars = stars, starSize = 30.dp)
                                     Spacer(Modifier.height(6.dp))
-                                    Text("Skor: $score • Benar: $correctCount/${rounds.size}", style = MaterialTheme.typography.titleMedium, color = gplColors.gold)
+                                    Text("Skor: $score • Benar: $correctCount/${rounds.size}", style = MaterialTheme.typography.titleMedium, color = gplColors.brandAccent)
                                     Spacer(Modifier.height(8.dp))
                                     GplRewardBannerPill(xp = xpReward, coins = coinReward)
                                     Spacer(Modifier.height(16.dp))
@@ -388,17 +396,20 @@ fun SusunKalimatScreen(
                                         }
                                         Button(
                                             onClick = {
-                                                if (level < 10) {
+                                                if (passed && level < 10) {
                                                     seed = kotlin.random.Random.nextInt()
                                                     activeLevel = level + 1
                                                 } else {
                                                     activeLevel = null
                                                 }
                                             },
-                                            colors = ButtonDefaults.buttonColors(containerColor = gplColors.navy, contentColor = Color.White),
+                                            colors = ButtonDefaults.buttonColors(
+                                                containerColor = gplColors.actionContainer,
+                                                contentColor = gplColors.onActionContainer
+                                            ),
                                             modifier = Modifier.weight(1f).height(48.dp)
                                         ) {
-                                            Text(if (level < 4) "Level ${level + 1}" else "Daftar Level")
+                                            Text(if (passed && level < 10) "Level ${level + 1}" else "Daftar Level")
                                         }
                                     }
                                 }
@@ -422,7 +433,7 @@ fun SusunKalimatScreen(
                                             horizontalArrangement = Arrangement.SpaceBetween,
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
-                                            Text("Kalimat ${index + 1}/${rounds.size}", style = MaterialTheme.typography.labelLarge, color = gplColors.gold)
+                                            Text("Kalimat ${index + 1}/${rounds.size}", style = MaterialTheme.typography.labelLarge, color = gplColors.brandAccent)
                                             Surface(
                                                 shape = RoundedCornerShape(50),
                                                 color = gplColors.goldSoft
@@ -430,7 +441,7 @@ fun SusunKalimatScreen(
                                                 Text(
                                                     text = "✍️ Kalimat Pakpak",
                                                     style = MaterialTheme.typography.labelSmall,
-                                                    color = gplColors.navy,
+                                                    color = gplColors.onGoldSoft,
                                                     modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
                                                 )
                                             }
@@ -483,6 +494,7 @@ fun SusunKalimatScreen(
                                                 modifier = Modifier
                                                     .fillMaxWidth()
                                                     .padding(vertical = 4.dp)
+                                                    .defaultMinSize(minHeight = 48.dp)
                                                     .clip(RoundedCornerShape(14.dp))
                                                     .clickable(enabled = !locked) {
                                                         chosenWord = opt
@@ -500,7 +512,12 @@ fun SusunKalimatScreen(
                                                     }
                                                     .testTag("sk_option_$optIdx")
                                             ) {
-                                                Text(opt, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(14.dp))
+                                                Text(
+                                                    text = opt,
+                                                    style = MaterialTheme.typography.titleSmall,
+                                                    color = gplColors.textPrimary,
+                                                    modifier = Modifier.padding(14.dp)
+                                                )
                                             }
                                         }
 
@@ -545,35 +562,10 @@ fun SusunKalimatScreen(
                                                 }
                                             }
                                             Spacer(Modifier.height(8.dp))
-                                            OutlinedButton(
-                                                onClick = {
-                                                    if (rewardButtonEnabled && activity != null) {
-                                                        GPLAdsManager.showRewarded(
-                                                            activity = activity,
-                                                            onRewardEarned = {
-                                                                if (GPLRewardLimitManager.recordSuccessfulReward(context)) {
-                                                                    rewardGateRevision++
-                                                                    onEarnCoins(30, "Bonus Iklan Susun Kalimat")
-                                                                    notice = "+30 Koin berhasil ditambahkan!"
-                                                                }
-                                                            },
-                                                            onUnavailable = { notice = "Iklan hadiah belum siap." }
-                                                        )
-                                                    } else {
-                                                        notice = rewardButtonStatus
-                                                    }
-                                                },
-                                                enabled = rewardButtonEnabled,
-                                                modifier = Modifier.fillMaxWidth().height(48.dp)
-                                            ) {
-                                                Icon(Icons.Rounded.VideoLibrary, contentDescription = null, modifier = Modifier.size(16.dp))
-                                                Spacer(Modifier.width(6.dp))
-                                                Text("Iklan Berhadiah +30 Koin")
-                                            }
-                                            Text(
-                                                text = rewardButtonStatus,
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = gplColors.textSecondary
+                                            GplRewardedCoinsButton(
+                                                rewardSourceLabel = "Bonus Iklan Susun Kalimat",
+                                                onCoinsEarned = onEarnCoins,
+                                                onStatusMessage = { notice = it }
                                             )
                                         } else {
                                             val isAnswerRight = chosenWord.equals(item.answerWord, ignoreCase = true)
@@ -592,6 +584,7 @@ fun SusunKalimatScreen(
                                                         "Kurang tepat. Kata benar: ${item.answerWord}"
                                                     },
                                                     style = MaterialTheme.typography.bodyMedium,
+                                                    fontWeight = FontWeight.Medium,
                                                     color = feedbackColor,
                                                     modifier = Modifier.padding(12.dp)
                                                 )
@@ -601,7 +594,10 @@ fun SusunKalimatScreen(
                                                 onClick = {
                                                     if (index + 1 >= rounds.size) finished = true else index++
                                                 },
-                                                colors = ButtonDefaults.buttonColors(containerColor = gplColors.navy, contentColor = Color.White),
+                                                colors = ButtonDefaults.buttonColors(
+                                                    containerColor = gplColors.actionContainer,
+                                                    contentColor = gplColors.onActionContainer
+                                                ),
                                                 modifier = Modifier
                                                     .fillMaxWidth()
                                                     .height(48.dp)
@@ -628,7 +624,8 @@ fun SusunKalimatScreen(
             }
             Surface(
                 shape = RoundedCornerShape(14.dp),
-                color = gplColors.navy,
+                color = gplColors.toastContainer,
+                border = BorderStroke(1.dp, gplColors.gold.copy(alpha = 0.55f)),
                 shadowElevation = 6.dp,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)

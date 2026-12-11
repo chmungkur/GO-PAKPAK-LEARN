@@ -9,6 +9,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
+import com.gopakpak.learn.data.local.GameSummaryEntity
 import com.gopakpak.learn.data.local.LearnerProfileEntity
 import com.gopakpak.learn.data.local.UserSettingsEntity
 import com.gopakpak.learn.ui.GplAppShell
@@ -28,7 +29,8 @@ class GplGamesInteractionUiTest {
     val composeRule = createComposeRule()
 
     private fun launchShell(
-        unlockedBonusGames: Set<String> = setOf("tebak_gambar", "puzzle_gambar", "teka_teki")
+        unlockedBonusGames: Set<String> = setOf("tebak_gambar", "puzzle_gambar", "teka_teki"),
+        gameSummaries: Map<String, GameSummaryEntity> = emptyMap()
     ) {
         val state = GplUiState(
             profile = LearnerProfileEntity(
@@ -39,7 +41,8 @@ class GplGamesInteractionUiTest {
             ),
             settings = UserSettingsEntity(darkMode = false, soundEnabled = true),
             learnedCount = 20,
-            unlockedBonusGames = unlockedBonusGames
+            unlockedBonusGames = unlockedBonusGames,
+            gameSummaries = gameSummaries
         )
 
         composeRule.setContent {
@@ -62,10 +65,10 @@ class GplGamesInteractionUiTest {
                     onEarnCoins = { _, _ -> },
                     onSpendCoins = { _, _ -> true },
                     onRecordWordQuestResult = { _, _, _, _, _, _, _ -> },
-                    onRecordCocokkanKataResult = { _, _, _, _, _ -> },
-                    onRecordSusunKalimatResult = { _, _, _, _, _ -> },
+                    onRecordCocokkanKataResult = { _, _, _, _, _, _ -> },
+                    onRecordSusunKalimatResult = { _, _, _, _, _, _ -> },
                     onUnlockBonusGame = { _, _ -> },
-                    onRecordBonusGameResult = { _, _, _, _, _, _, _, _, _, _ -> },
+                    onRecordBonusGameResult = { _, _, _, _, _, _, _, _, _, _, _ -> },
                     onRecordQuizSession = { _, _, _, _ -> },
                     onClearHistory = {},
                     onClearCoinTransactions = {},
@@ -165,6 +168,9 @@ class GplGamesInteractionUiTest {
         composeRule.onNodeWithText("Tutup").performClick()
 
         composeRule.onNodeWithText("Langkah: 0", substring = true).performScrollTo().assertIsDisplayed()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("pz_tile_0").fetchSemanticsNodes().isNotEmpty()
+        }
 
         // Click board positions until 1 valid neighbor moves into the empty slot (Langkah: 1)
         for (pos in 0..8) {
@@ -194,5 +200,24 @@ class GplGamesInteractionUiTest {
         composeRule.onNodeWithTag("tt_option_0").performScrollTo().performClick()
         composeRule.onNodeWithTag("tt_next_button").performScrollTo().performClick()
         composeRule.onNodeWithText("Teka-Teki 2/4", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun puzzleGambarStagesSixThroughTenAreAccessibleWhenUnlocked() {
+        launchShell(
+            gameSummaries = mapOf(
+                "puzzle_gambar" to GameSummaryEntity(
+                    gameId = "puzzle_gambar",
+                    unlockedLevel = 10
+                )
+            )
+        )
+        composeRule.onNodeWithTag("nav_tab_games").performClick()
+        composeRule.onNodeWithTag("game_hub_list").performScrollToIndex(2)
+        composeRule.onNodeWithTag("game_play_puzzlegambar").performScrollTo().performClick()
+
+        composeRule.onNodeWithTag("pz_level_list").performScrollToIndex(10)
+        composeRule.onNodeWithTag("pz_level_10").performScrollTo().assertIsDisplayed().performClick()
+        composeRule.onNodeWithText("Puzzle 10: Runggu Pakpak").assertIsDisplayed()
     }
 }

@@ -163,7 +163,7 @@ fun GplAnimatedScoreComboPill(
                 text = "Skor $animatedScore",
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Bold,
-                color = gplColors.navy,
+                color = gplColors.onGoldSoft,
                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
             )
         }
@@ -232,20 +232,20 @@ fun GplRewardBannerPill(
                 text = "+$xp XP",
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Bold,
-                color = gplColors.navy
+                color = gplColors.onGoldSoft
             )
             Spacer(Modifier.width(8.dp))
             Text(
                 text = "•",
                 style = MaterialTheme.typography.labelLarge,
-                color = gplColors.navy.copy(alpha = 0.5f)
+                color = gplColors.onGoldSoft.copy(alpha = 0.6f)
             )
             Spacer(Modifier.width(8.dp))
             Text(
                 text = "+$coins Koin 🪙",
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Bold,
-                color = gplColors.navy
+                color = gplColors.onGoldSoft
             )
         }
     }

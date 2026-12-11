@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import java.util.TimeZone
 import java.util.concurrent.TimeUnit
 
 class GplRepository private constructor(context: Context) {
@@ -26,10 +27,16 @@ class GplRepository private constructor(context: Context) {
     private val writeMutex = Mutex()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val bonusUnlockPrefs = appContext.getSharedPreferences("gpl_unlocked_bonus_games_v1", Context.MODE_PRIVATE)
+    private val onboardingPrefs = appContext.getSharedPreferences("gpl_onboarding_v1", Context.MODE_PRIVATE)
     private val _unlockedBonusGamesFlow = MutableStateFlow(
         bonusUnlockPrefs.getStringSet("unlocked_ids", emptySet())?.toSet() ?: emptySet()
     )
     val unlockedBonusGamesFlow: StateFlow<Set<String>> = _unlockedBonusGamesFlow.asStateFlow()
+
+    private val _onboardingDismissedFlow = MutableStateFlow(
+        onboardingPrefs.getBoolean("dismissed", false)
+    )
+    val onboardingDismissedFlow: StateFlow<Boolean> = _onboardingDismissedFlow.asStateFlow()
 
     init {
         scope.launch {
@@ -76,6 +83,9 @@ class GplRepository private constructor(context: Context) {
     val learnedWordKeysFlow: Flow<Set<String>> = db.learnedWordDao().observeAll()
         .map { list -> list.map { it.normalizedWord }.toSet() }
 
+    val completedContentKeysFlow: Flow<Set<String>> = db.completedContentDao().observeAllKeys()
+        .map { it.toSet() }
+
     suspend fun ensureInitialized() {
         writeMutex.withLock {
             LegacyMigrationHelper.migrateIfNeeded(appContext, db)
@@ -93,6 +103,11 @@ class GplRepository private constructor(context: Context) {
             )
             GPLStore.saveProfile(appContext, cleanName, cleanAvatar)
         }
+    }
+
+    fun setOnboardingDismissed(dismissed: Boolean) {
+        onboardingPrefs.edit().putBoolean("dismissed", dismissed).apply()
+        _onboardingDismissedFlow.value = dismissed
     }
 
     suspend fun updateSettings(transform: (UserSettingsEntity) -> UserSettingsEntity) {
@@ -115,11 +130,14 @@ class GplRepository private constructor(context: Context) {
             LegacyMigrationHelper.migrateIfNeeded(appContext, db)
             val current = db.lessonProgressDao().getById(lessonId)
             val nowCompleted = !(current?.completed ?: false)
+            val alreadyClaimed = current?.rewardClaimed == true
+            val shouldAward = nowCompleted && !alreadyClaimed
             db.lessonProgressDao().upsert(
                 LessonProgressEntity(
                     lessonId = lessonId,
                     completed = nowCompleted,
-                    progressPercent = if (nowCompleted) 100 else 0
+                    progressPercent = if (nowCompleted) 100 else 0,
+                    rewardClaimed = alreadyClaimed || nowCompleted
                 )
             )
             val legacyKey = when (lessonId) {
@@ -136,7 +154,7 @@ class GplRepository private constructor(context: Context) {
                 appContext.getSharedPreferences("learning_progress", Context.MODE_PRIVATE)
                     .edit().putBoolean(legacyKey, nowCompleted).apply()
             }
-            if (nowCompleted) {
+            if (shouldAward) {
                 awardLearningInternal(
                     xp = 45,
                     coins = 10,
@@ -147,6 +165,37 @@ class GplRepository private constructor(context: Context) {
                 )
             }
             evaluateAchievementsInternal()
+        }
+    }
+
+    suspend fun markContentCompletedOnce(
+        contentKey: String,
+        type: String,
+        title: String,
+        detail: String,
+        xp: Int,
+        coins: Int
+    ): Boolean {
+        val normalizedKey = contentKey.trim()
+        if (normalizedKey.isBlank()) return false
+        return writeMutex.withLock {
+            LegacyMigrationHelper.migrateIfNeeded(appContext, db)
+            if (db.completedContentDao().exists(normalizedKey)) {
+                return@withLock false
+            }
+            db.completedContentDao().insertIgnore(
+                CompletedContentEntity(contentKey = normalizedKey, type = type)
+            )
+            awardLearningInternal(
+                xp = xp,
+                coins = coins,
+                coinReason = "$type: $title",
+                historyType = type,
+                historyTitle = title,
+                historyDetail = detail
+            )
+            evaluateAchievementsInternal()
+            true
         }
     }
 
@@ -309,12 +358,18 @@ class GplRepository private constructor(context: Context) {
         score: Int,
         stars: Int,
         matchedPairs: Int,
-        mistakes: Int
+        mistakes: Int,
+        passed: Boolean = stars > 0
     ) {
         writeMutex.withLock {
             LegacyMigrationHelper.migrateIfNeeded(appContext, db)
             val prefs = appContext.getSharedPreferences("gpl_cocokkan_kata_v1", Context.MODE_PRIVATE)
-            val nextUnlocked = maxOf(prefs.getInt("unlocked_level", 1), (level + 1).coerceAtMost(10))
+            val currentUnlocked = prefs.getInt("unlocked_level", 1)
+            val nextUnlocked = if (passed) {
+                maxOf(currentUnlocked, (level + 1).coerceAtMost(10))
+            } else {
+                currentUnlocked.coerceIn(1, 10)
+            }
             prefs.edit()
                 .putInt("games_played", prefs.getInt("games_played", 0) + 1)
                 .putInt("best_score", maxOf(prefs.getInt("best_score", 0), score))
@@ -322,24 +377,34 @@ class GplRepository private constructor(context: Context) {
                 .apply()
 
             val summary = db.gameSummaryDao().getById("cocokkan_kata") ?: GameSummaryEntity("cocokkan_kata")
+            val mergedUnlocked = if (passed) {
+                maxOf(summary.unlockedLevel, nextUnlocked)
+            } else {
+                summary.unlockedLevel.coerceIn(1, 10)
+            }
             db.gameSummaryDao().upsert(
                 summary.copy(
                     gamesPlayed = summary.gamesPlayed + 1,
                     bestScore = maxOf(summary.bestScore, score),
-                    unlockedLevel = nextUnlocked,
+                    unlockedLevel = mergedUnlocked,
                     totalCorrect = summary.totalCorrect + matchedPairs,
                     totalMistakes = summary.totalMistakes + mistakes,
                     updatedAt = System.currentTimeMillis()
                 )
             )
-            val coinsEarned = 12 + stars * 6
+            val xpEarned = if (passed) 35 + stars * 15 else 15
+            val coinsEarned = if (passed) 12 + stars * 6 else 3
             awardLearningInternal(
-                xp = 35 + stars * 15,
+                xp = xpEarned,
                 coins = coinsEarned,
                 coinReason = "Cocokkan Kata • Level $level",
                 historyType = "Cocokkan Kata",
                 historyTitle = "Cocokkan Kata Level $level",
-                historyDetail = "Skor $score • $stars Bintang ($matchedPairs pasangan)",
+                historyDetail = if (passed) {
+                    "Skor $score • $stars Bintang ($matchedPairs pasangan)"
+                } else {
+                    "Latihan skor $score ($mistakes salah)"
+                },
                 correctIncrement = matchedPairs
             )
             evaluateAchievementsInternal()
@@ -351,12 +416,18 @@ class GplRepository private constructor(context: Context) {
         score: Int,
         stars: Int,
         correctCount: Int,
-        mistakes: Int
+        mistakes: Int,
+        passed: Boolean = stars > 0
     ) {
         writeMutex.withLock {
             LegacyMigrationHelper.migrateIfNeeded(appContext, db)
             val prefs = appContext.getSharedPreferences("gpl_susun_kalimat_v1", Context.MODE_PRIVATE)
-            val nextUnlocked = maxOf(prefs.getInt("unlocked_level", 1), (level + 1).coerceAtMost(10))
+            val currentUnlocked = prefs.getInt("unlocked_level", 1)
+            val nextUnlocked = if (passed) {
+                maxOf(currentUnlocked, (level + 1).coerceAtMost(10))
+            } else {
+                currentUnlocked.coerceIn(1, 10)
+            }
             prefs.edit()
                 .putInt("games_played", prefs.getInt("games_played", 0) + 1)
                 .putInt("best_score", maxOf(prefs.getInt("best_score", 0), score))
@@ -364,24 +435,34 @@ class GplRepository private constructor(context: Context) {
                 .apply()
 
             val summary = db.gameSummaryDao().getById("susun_kalimat") ?: GameSummaryEntity("susun_kalimat")
+            val mergedUnlocked = if (passed) {
+                maxOf(summary.unlockedLevel, nextUnlocked)
+            } else {
+                summary.unlockedLevel.coerceIn(1, 10)
+            }
             db.gameSummaryDao().upsert(
                 summary.copy(
                     gamesPlayed = summary.gamesPlayed + 1,
                     bestScore = maxOf(summary.bestScore, score),
-                    unlockedLevel = nextUnlocked,
+                    unlockedLevel = mergedUnlocked,
                     totalCorrect = summary.totalCorrect + correctCount,
                     totalMistakes = summary.totalMistakes + mistakes,
                     updatedAt = System.currentTimeMillis()
                 )
             )
-            val coinsEarned = 12 + stars * 6
+            val xpEarned = if (passed) 40 + stars * 15 else 15
+            val coinsEarned = if (passed) 12 + stars * 6 else 3
             awardLearningInternal(
-                xp = 40 + stars * 15,
+                xp = xpEarned,
                 coins = coinsEarned,
                 coinReason = "Susun Kalimat • Level $level",
                 historyType = "Susun Kalimat",
                 historyTitle = "Susun Kalimat Level $level",
-                historyDetail = "Skor $score • $stars Bintang",
+                historyDetail = if (passed) {
+                    "Skor $score • $stars Bintang"
+                } else {
+                    "Latihan skor $score ($correctCount benar)"
+                },
                 correctIncrement = correctCount
             )
             evaluateAchievementsInternal()
@@ -473,6 +554,7 @@ class GplRepository private constructor(context: Context) {
         stars: Int,
         correctCount: Int,
         mistakes: Int,
+        passed: Boolean,
         historyType: String,
         historyTitle: String,
         detail: String
@@ -480,7 +562,11 @@ class GplRepository private constructor(context: Context) {
         writeMutex.withLock {
             LegacyMigrationHelper.migrateIfNeeded(appContext, db)
             val summary = db.gameSummaryDao().getById(gameId) ?: GameSummaryEntity(gameId = gameId)
-            val nextUnlocked = maxOf(summary.unlockedLevel, (level + 1).coerceAtMost(maxLevel))
+            val nextUnlocked = if (passed) {
+                maxOf(summary.unlockedLevel, (level + 1).coerceAtMost(maxLevel))
+            } else {
+                summary.unlockedLevel.coerceIn(1, maxLevel)
+            }
             db.gameSummaryDao().upsert(
                 summary.copy(
                     gamesPlayed = summary.gamesPlayed + 1,
@@ -491,8 +577,8 @@ class GplRepository private constructor(context: Context) {
                     updatedAt = System.currentTimeMillis()
                 )
             )
-            val xp = 40 + stars * 15
-            val coins = 12 + stars * 6
+            val xp = if (passed) 40 + stars * 15 else 15
+            val coins = if (passed) 12 + stars * 6 else 3
             awardLearningInternal(
                 xp = xp,
                 coins = coins,
@@ -567,14 +653,13 @@ class GplRepository private constructor(context: Context) {
     }
 
     private suspend fun touchDailyStreakInternal() {
-        val today = TimeUnit.MILLISECONDS.toDays(System.currentTimeMillis())
+        val today = localEpochDay()
         val profile = db.profileDao().getProfile() ?: LearnerProfileEntity(lastActiveEpochDay = today)
-        val nextStreak = when {
-            profile.lastActiveEpochDay <= 0L -> 1
-            profile.lastActiveEpochDay == today -> profile.streakDays.coerceAtLeast(1)
-            profile.lastActiveEpochDay == today - 1 -> profile.streakDays + 1
-            else -> 1
-        }
+        val nextStreak = calculateNextStreak(
+            lastActiveEpochDay = profile.lastActiveEpochDay,
+            todayEpochDay = today,
+            currentStreakDays = profile.streakDays
+        )
         if (nextStreak != profile.streakDays || profile.lastActiveEpochDay != today) {
             db.profileDao().upsertProfile(
                 profile.copy(streakDays = nextStreak, lastActiveEpochDay = today)
@@ -625,6 +710,25 @@ class GplRepository private constructor(context: Context) {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: GplRepository(context.applicationContext).also { INSTANCE = it }
             }
+        }
+
+        fun localEpochDay(
+            timeMillis: Long = System.currentTimeMillis(),
+            timeZone: TimeZone = TimeZone.getDefault()
+        ): Long {
+            val offset = timeZone.getOffset(timeMillis).toLong()
+            return Math.floorDiv(timeMillis + offset, TimeUnit.DAYS.toMillis(1))
+        }
+
+        fun calculateNextStreak(
+            lastActiveEpochDay: Long,
+            todayEpochDay: Long,
+            currentStreakDays: Int
+        ): Int = when {
+            lastActiveEpochDay <= 0L -> 1
+            lastActiveEpochDay >= todayEpochDay -> currentStreakDays.coerceAtLeast(1)
+            lastActiveEpochDay == todayEpochDay - 1L -> currentStreakDays.coerceAtLeast(1) + 1
+            else -> 1
         }
 
         fun levelFromXp(xp: Int): Int = 1 + (xp.coerceAtLeast(0) / 200)

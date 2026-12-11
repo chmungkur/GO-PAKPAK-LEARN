@@ -153,11 +153,19 @@ fun GplAppShell(
     onMarkWordLearned: (String, String) -> Unit,
     onToggleFavorite: (String, String, String, String) -> Unit,
     onLogActivity: (String, String, String, Int, Int) -> Unit,
+    onMarkContentCompletedOnce: (
+        contentKey: String,
+        type: String,
+        title: String,
+        detail: String,
+        xp: Int,
+        coins: Int
+    ) -> Unit = { _, _, _, _, _, _ -> },
     onEarnCoins: (Int, String) -> Unit,
     onSpendCoins: suspend (Int, String) -> Boolean,
     onRecordWordQuestResult: (com.gopakpak.learn.QuestWorld, Int, Int, Int, Int, Int, Boolean) -> Unit,
-    onRecordCocokkanKataResult: (Int, Int, Int, Int, Int) -> Unit,
-    onRecordSusunKalimatResult: (Int, Int, Int, Int, Int) -> Unit,
+    onRecordCocokkanKataResult: (Int, Int, Int, Int, Int, Boolean) -> Unit,
+    onRecordSusunKalimatResult: (Int, Int, Int, Int, Int, Boolean) -> Unit,
     onUnlockBonusGame: (String, Boolean) -> Unit = { _, _ -> },
     onRecordBonusGameResult: (
         gameId: String,
@@ -167,14 +175,16 @@ fun GplAppShell(
         stars: Int,
         correctCount: Int,
         mistakes: Int,
+        passed: Boolean,
         historyType: String,
         historyTitle: String,
         detail: String
-    ) -> Unit = { _, _, _, _, _, _, _, _, _, _ -> },
+    ) -> Unit = { _, _, _, _, _, _, _, _, _, _, _ -> },
     onRecordQuizSession: (String, Int, Int, Int) -> Unit,
     onClearHistory: () -> Unit,
     onClearCoinTransactions: () -> Unit,
     onResetGameProgress: (String) -> Unit,
+    onDismissOnboarding: () -> Unit = {},
     navController: NavHostController = rememberNavController()
 ) {
     val gplColors = LocalGplColors.current
@@ -329,6 +339,12 @@ fun GplAppShell(
                         HomeScreen(
                             uiState = uiState,
                             onOpenLearn = { navigateTopLevel(GplRoute.Learn) },
+                            onOpenFirstLesson = {
+                                onPlaySfx(GplSfx.TAP)
+                                onDismissOnboarding()
+                                navController.navigate(GplRoute.LessonDetail("kosakata"))
+                            },
+                            onDismissOnboarding = onDismissOnboarding,
                             onOpenConversations = {
                                 onPlaySfx(GplSfx.TAP)
                                 navController.navigate(GplRoute.ConversationHub)
@@ -407,7 +423,8 @@ fun GplAppShell(
                                 onPlaySfx(GplSfx.TAP)
                                 navController.navigate(GplRoute.TekaTekiPakpak)
                             },
-                            onUnlockBonusGame = onUnlockBonusGame
+                            onUnlockBonusGame = onUnlockBonusGame,
+                            onSpendCoins = onSpendCoins
                         )
                     }
 
@@ -445,8 +462,14 @@ fun GplAppShell(
                             uiState = uiState,
                             onToggleFavorite = onToggleFavorite,
                             onLogUmpamaRead = { item ->
-                                onPlaySfx(GplSfx.CORRECT)
-                                onLogActivity("Umpama", item.pakpak, item.artiIndonesia, 10, 2)
+                                onMarkContentCompletedOnce(
+                                    "umpama:${item.id}",
+                                    "Umpama",
+                                    item.pakpak,
+                                    item.artiIndonesia,
+                                    10,
+                                    2
+                                )
                             }
                         )
                     }
@@ -467,8 +490,14 @@ fun GplAppShell(
                             uiState = uiState,
                             onToggleFavorite = onToggleFavorite,
                             onFinishDialogue = { cat, title ->
-                                onPlaySfx(GplSfx.CORRECT)
-                                onLogActivity("Percakapan", title, cat, 15, 3)
+                                onMarkContentCompletedOnce(
+                                    "chat:$cat:$title",
+                                    "Percakapan",
+                                    title,
+                                    cat,
+                                    15,
+                                    3
+                                )
                             }
                         )
                     }
@@ -531,7 +560,7 @@ fun GplAppShell(
                             uiState = uiState,
                             onPlaySfx = onPlaySfx,
                             onSpendCoins = onSpendCoins,
-                            onRecordResult = { level, score, stars, correct, mistakes ->
+                            onRecordResult = { level, score, stars, correct, mistakes, passed ->
                                 onRecordBonusGameResult(
                                     "tebak_gambar",
                                     level,
@@ -540,9 +569,10 @@ fun GplAppShell(
                                     stars,
                                     correct,
                                     mistakes,
+                                    passed,
                                     "Game Budaya",
                                     "Tebak Gambar Budaya Lv.$level",
-                                    "Skor $score • $stars bintang"
+                                    if (passed) "Skor $score • $stars bintang" else "Latihan skor $score"
                                 )
                             },
                             onExitToHub = { navController.popBackStack() }
@@ -554,15 +584,16 @@ fun GplAppShell(
                             uiState = uiState,
                             onPlaySfx = onPlaySfx,
                             onSpendCoins = onSpendCoins,
-                            onRecordResult = { level, score, stars, correct, mistakes ->
+                            onRecordResult = { level, score, stars, correct, mistakes, passed ->
                                 onRecordBonusGameResult(
                                     "puzzle_gambar",
                                     level,
-                                    5,
+                                    10,
                                     score,
                                     stars,
                                     correct,
                                     mistakes,
+                                    passed,
                                     "Game Budaya",
                                     "Puzzle Gambar Tahap $level",
                                     "Skor $score • $stars bintang"
@@ -577,7 +608,7 @@ fun GplAppShell(
                             uiState = uiState,
                             onPlaySfx = onPlaySfx,
                             onSpendCoins = onSpendCoins,
-                            onRecordResult = { level, score, stars, correct, mistakes ->
+                            onRecordResult = { level, score, stars, correct, mistakes, passed ->
                                 onRecordBonusGameResult(
                                     "teka_teki",
                                     level,
@@ -586,9 +617,10 @@ fun GplAppShell(
                                     stars,
                                     correct,
                                     mistakes,
+                                    passed,
                                     "Game Logika",
                                     "Teka-Teki Pakpak Lv.$level",
-                                    "Skor $score • $stars bintang"
+                                    if (passed) "Skor $score • $stars bintang" else "Latihan skor $score"
                                 )
                             },
                             onExitToHub = { navController.popBackStack() }

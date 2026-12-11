@@ -1,5 +1,6 @@
 package com.gopakpak.learn.ui.screens
 
+import android.content.res.Resources
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.activity.compose.BackHandler
@@ -23,19 +24,20 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Numbers
 import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -43,6 +45,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -50,6 +53,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -70,12 +74,17 @@ import com.gopakpak.learn.ui.components.GplAdaptiveBannerSlot
 import com.gopakpak.learn.ui.components.GplAnimatedProgressBar
 import com.gopakpak.learn.ui.components.GplCenteredContainer
 import com.gopakpak.learn.ui.components.GplConfettiBurstOverlay
+import com.gopakpak.learn.ui.components.GplGameProgressSummaryPill
 import com.gopakpak.learn.ui.components.GplRewardBannerPill
+import com.gopakpak.learn.ui.components.GplStarRatingRow
 import com.gopakpak.learn.ui.components.findActivity
+import com.gopakpak.learn.ui.components.intListSaver
 import com.gopakpak.learn.ui.theme.LocalGplColors
 import com.gopakpak.learn.ui.viewmodel.GplUiState
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlin.math.abs
 import kotlin.random.Random
 
@@ -210,12 +219,76 @@ private fun pickBestHintTilePosition(board: List<Int>): Int? {
     }
 }
 
+private suspend fun loadPuzzleTilesAsync(
+    resources: Resources,
+    @DrawableRes imageRes: Int,
+    targetSizePx: Int = 720
+): List<ImageBitmap?> = withContext(Dispatchers.Default) {
+    runCatching {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeResource(resources, imageRes, bounds)
+        val rawMax = maxOf(bounds.outWidth, bounds.outHeight).coerceAtLeast(1)
+        var sampleSize = 1
+        while (rawMax / (sampleSize * 2) >= targetSizePx) {
+            sampleSize *= 2
+        }
+        val decodeOpts = BitmapFactory.Options().apply { inSampleSize = sampleSize }
+        val decoded = BitmapFactory.decodeResource(resources, imageRes, decodeOpts)
+            ?: return@withContext List(9) { null }
+        var square: Bitmap? = null
+        try {
+            val maxDimension = maxOf(decoded.width, decoded.height).coerceAtMost(targetSizePx)
+            val size = (((maxDimension + 2) / 3) * 3).coerceAtLeast(3)
+            val createdSquare = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+            square = createdSquare
+
+            val canvas = android.graphics.Canvas(createdSquare)
+            canvas.drawColor(android.graphics.Color.rgb(248, 246, 237))
+
+            val scale = minOf(
+                size.toFloat() / decoded.width,
+                size.toFloat() / decoded.height
+            )
+            val drawWidth = decoded.width * scale
+            val drawHeight = decoded.height * scale
+            val left = (size - drawWidth) / 2f
+            val top = (size - drawHeight) / 2f
+            val paint = android.graphics.Paint(
+                android.graphics.Paint.ANTI_ALIAS_FLAG or
+                    android.graphics.Paint.FILTER_BITMAP_FLAG
+            )
+            canvas.drawBitmap(
+                decoded,
+                null,
+                android.graphics.RectF(left, top, left + drawWidth, top + drawHeight),
+                paint
+            )
+
+            val tileW = size / 3
+            List(9) { idx ->
+                val r = idx / 3
+                val c = idx % 3
+                Bitmap.createBitmap(
+                    createdSquare,
+                    c * tileW,
+                    r * tileW,
+                    tileW,
+                    tileW
+                ).asImageBitmap()
+            }
+        } finally {
+            decoded.recycle()
+            square?.recycle()
+        }
+    }.getOrDefault(List(9) { null })
+}
+
 @Composable
 fun PuzzleGambarScreen(
     uiState: GplUiState,
     onPlaySfx: (GplSfx) -> Unit,
     onSpendCoins: suspend (Int, String) -> Boolean,
-    onRecordResult: (level: Int, score: Int, stars: Int, correctCount: Int, mistakes: Int) -> Unit,
+    onRecordResult: (level: Int, score: Int, stars: Int, correctCount: Int, mistakes: Int, passed: Boolean) -> Unit,
     onExitToHub: () -> Unit
 ) {
     val gplColors = LocalGplColors.current
@@ -223,9 +296,10 @@ fun PuzzleGambarScreen(
     val activity = context.findActivity()
     val scope = rememberCoroutineScope()
 
-    val unlockedLevel = (uiState.gameSummaries["puzzle_gambar"]?.unlockedLevel ?: 1).coerceIn(1, puzzleStages.size)
-    var activeLevel by remember { mutableStateOf<Int?>(null) }
-    var replaySeed by remember { mutableIntStateOf(1) }
+    val gameSummary = uiState.gameSummaries["puzzle_gambar"]
+    val unlockedLevel = (gameSummary?.unlockedLevel ?: 1).coerceIn(1, puzzleStages.size)
+    var activeLevel by rememberSaveable { mutableStateOf<Int?>(null) }
+    var replaySeed by rememberSaveable { mutableIntStateOf(1) }
     var notice by remember { mutableStateOf<String?>(null) }
 
     BackHandler {
@@ -237,7 +311,9 @@ fun PuzzleGambarScreen(
             LazyColumn(
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier
+                    .fillMaxSize()
+                    .testTag("pz_level_list")
             ) {
                 item {
                     GplCenteredContainer {
@@ -254,6 +330,12 @@ fun PuzzleGambarScreen(
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = Color.White.copy(alpha = 0.86f)
                                 )
+                                Spacer(Modifier.height(10.dp))
+                                GplGameProgressSummaryPill(
+                                    unlockedLevel = unlockedLevel,
+                                    maxLevel = puzzleStages.size,
+                                    bestScore = gameSummary?.bestScore ?: 0
+                                )
                             }
                         }
                     }
@@ -262,18 +344,27 @@ fun PuzzleGambarScreen(
                 items(puzzleStages.size) { idx ->
                     val stage = puzzleStages[idx]
                     val unlocked = stage.level <= unlockedLevel
+                    val completed = stage.level < unlockedLevel
                     GplCenteredContainer {
                         Card(
                             shape = RoundedCornerShape(18.dp),
                             colors = CardDefaults.cardColors(
                                 containerColor = if (unlocked) gplColors.surface else gplColors.surfaceAlt
                             ),
-                            border = BorderStroke(1.2.dp, if (unlocked) gplColors.gold else gplColors.border),
+                            border = BorderStroke(
+                                1.2.dp,
+                                when {
+                                    completed -> gplColors.success
+                                    unlocked -> gplColors.gold
+                                    else -> gplColors.border
+                                }
+                            ),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(18.dp))
                                 .clickable(enabled = unlocked) {
                                     onPlaySfx(GplSfx.TAP)
+                                    replaySeed = kotlin.random.Random.nextInt()
                                     activeLevel = stage.level
                                 }
                                 .testTag("pz_level_${stage.level}")
@@ -294,21 +385,29 @@ fun PuzzleGambarScreen(
                                 )
                                 Spacer(Modifier.width(12.dp))
                                 Column(modifier = Modifier.weight(1f)) {
-                                    Text("Tahap ${stage.level}: ${stage.title}", style = MaterialTheme.typography.titleMedium, color = gplColors.textPrimary)
+                                    Text(
+                                        text = if (completed) "Tahap ${stage.level}: ${stage.title} ✓" else "Tahap ${stage.level}: ${stage.title}",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = if (completed) gplColors.success else gplColors.textPrimary
+                                    )
                                     Text("Grid 3x3 • ${stage.shuffleSteps} acakan", style = MaterialTheme.typography.bodySmall, color = gplColors.textSecondary)
                                 }
                                 if (unlocked) {
                                     Button(
                                         onClick = {
                                             onPlaySfx(GplSfx.TAP)
+                                            replaySeed = kotlin.random.Random.nextInt()
                                             activeLevel = stage.level
                                         },
-                                        colors = ButtonDefaults.buttonColors(containerColor = gplColors.navy, contentColor = Color.White)
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = gplColors.actionContainer,
+                                            contentColor = gplColors.onActionContainer
+                                        )
                                     ) {
-                                        Text("Susun")
+                                        Text(if (completed) "Ulangi" else "Susun")
                                     }
                                 } else {
-                                    Icon(Icons.Rounded.Lock, contentDescription = "Terkunci", tint = gplColors.textSecondary)
+                                    Icon(Icons.Rounded.Lock, contentDescription = "Tahap ${stage.level} terkunci", tint = gplColors.textSecondary)
                                 }
                             }
                         }
@@ -329,105 +428,47 @@ fun PuzzleGambarScreen(
             }
         } else {
             val stage = puzzleStages.first { it.level == activeLevel }
-            val slicedTiles: List<ImageBitmap?> = remember(stage.imageRes) {
-                runCatching {
-                    val decoded = BitmapFactory.decodeResource(
-                        context.resources,
-                        stage.imageRes
-                    )
-
-                    if (decoded == null) {
-                        List(9) { null }
-                    } else {
-                        val maxDimension = maxOf(decoded.width, decoded.height)
-                        val size = ((maxDimension + 2) / 3) * 3
-
-                        val square = Bitmap.createBitmap(
-                            size,
-                            size,
-                            Bitmap.Config.ARGB_8888
-                        )
-
-                        val canvas = android.graphics.Canvas(square)
-                        canvas.drawColor(android.graphics.Color.rgb(248, 246, 237))
-
-                        val scale = minOf(
-                            size.toFloat() / decoded.width,
-                            size.toFloat() / decoded.height
-                        )
-
-                        val drawWidth = decoded.width * scale
-                        val drawHeight = decoded.height * scale
-                        val left = (size - drawWidth) / 2f
-                        val top = (size - drawHeight) / 2f
-
-                        val paint = android.graphics.Paint(
-                            android.graphics.Paint.ANTI_ALIAS_FLAG or
-                                android.graphics.Paint.FILTER_BITMAP_FLAG
-                        )
-
-                        canvas.drawBitmap(
-                            decoded,
-                            null,
-                            android.graphics.RectF(
-                                left,
-                                top,
-                                left + drawWidth,
-                                top + drawHeight
-                            ),
-                            paint
-                        )
-
-                        val tileW = size / 3
-
-                        List(9) { idx ->
-                            val r = idx / 3
-                            val c = idx % 3
-
-                            Bitmap.createBitmap(
-                                square,
-                                c * tileW,
-                                r * tileW,
-                                tileW,
-                                tileW
-                            ).asImageBitmap()
-                        }
-                    }
-                }.getOrDefault(List(9) { null })
+            var slicedTiles by remember(stage.imageRes) { mutableStateOf<List<ImageBitmap?>?>(null) }
+            LaunchedEffect(stage.imageRes) {
+                slicedTiles = loadPuzzleTilesAsync(context.resources, stage.imageRes)
             }
 
-            var board by remember(stage.level, replaySeed) {
+            var board by rememberSaveable(stage.level, replaySeed, stateSaver = intListSaver()) {
                 mutableStateOf(generateSolvablePuzzle(stage.shuffleSteps, replaySeed + stage.level * 13))
             }
-            var moves by remember(stage.level, replaySeed) { mutableIntStateOf(0) }
-            var elapsedSeconds by remember(stage.level, replaySeed) { mutableIntStateOf(0) }
-            var showNumbers by remember { mutableStateOf(true) }
-            var showPreview by remember { mutableStateOf(false) }
-            var hintedPos by remember(stage.level, replaySeed) { mutableStateOf<Int?>(null) }
-            var solved by remember(stage.level, replaySeed) { mutableStateOf(false) }
+            var moves by rememberSaveable(stage.level, replaySeed) { mutableIntStateOf(0) }
+            var elapsedSeconds by rememberSaveable(stage.level, replaySeed) { mutableIntStateOf(0) }
+            var showNumbers by rememberSaveable { mutableStateOf(true) }
+            var showPreview by rememberSaveable { mutableStateOf(false) }
+            var hintedPos by rememberSaveable(stage.level, replaySeed) { mutableStateOf<Int?>(null) }
+            var solved by rememberSaveable(stage.level, replaySeed) { mutableStateOf(false) }
+            var resultRecorded by rememberSaveable(stage.level, replaySeed) { mutableStateOf(false) }
             var confettiTrigger by remember(stage.level, replaySeed) { mutableIntStateOf(0) }
 
-            LaunchedEffect(solved) {
+            LaunchedEffect(stage.level, replaySeed, solved) {
                 while (!solved) {
                     delay(1000)
                     elapsedSeconds++
                 }
             }
 
-            LaunchedEffect(board) {
-                if (board == SOLVED_BOARD && !solved) {
-                    solved = true
-                    confettiTrigger++
-                    val stars = when {
-                        moves <= stage.shuffleSteps + 8 -> 3
-                        moves <= stage.shuffleSteps + 20 -> 2
-                        else -> 1
-                    }
-                    val finalScore = (600 - moves * 6 - elapsedSeconds * 2).coerceAtLeast(120)
-                    onPlaySfx(GplSfx.LEVEL_WIN)
-                    onRecordResult(stage.level, finalScore, stars, 9, (moves - stage.shuffleSteps).coerceAtLeast(0))
-                    if (stage.level >= 1 && activity != null) {
-                        GPLAdsManager.showInterstitialIfReady(activity)
+            LaunchedEffect(board, stage.level, replaySeed) {
+                if (board == SOLVED_BOARD) {
+                    if (!solved) solved = true
+                    if (!resultRecorded) {
+                        resultRecorded = true
+                        confettiTrigger++
+                        val stars = when {
+                            moves <= stage.shuffleSteps + 8 -> 3
+                            moves <= stage.shuffleSteps + 20 -> 2
+                            else -> 1
+                        }
+                        val finalScore = (600 - moves * 6 - elapsedSeconds * 2).coerceAtLeast(120)
+                        onPlaySfx(GplSfx.LEVEL_WIN)
+                        onRecordResult(stage.level, finalScore, stars, 9, (moves - stage.shuffleSteps).coerceAtLeast(0), true)
+                        if (stage.level >= 2 && activity != null) {
+                            GPLAdsManager.showInterstitialIfReady(activity)
+                        }
                     }
                 }
             }
@@ -436,10 +477,19 @@ fun PuzzleGambarScreen(
             val emptyIdx = board.indexOf(-1)
             val movableSet = remember(emptyIdx) { adjacentIndices(emptyIdx).toSet() }
 
+            val arenaListState = rememberLazyListState()
+
+            LaunchedEffect(stage.level, replaySeed, solved) {
+                arenaListState.scrollToItem(0)
+            }
+
             LazyColumn(
+                state = arenaListState,
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier
+                    .fillMaxSize()
+                    .testTag("pz_arena_list")
             ) {
                 item {
                     GplCenteredContainer {
@@ -449,7 +499,11 @@ fun PuzzleGambarScreen(
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column {
-                                Text("Puzzle ${stage.level}: ${stage.title}", style = MaterialTheme.typography.titleMedium)
+                                Text(
+                                    text = "Puzzle ${stage.level}: ${stage.title}",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = gplColors.textPrimary
+                                )
                                 Text("Langkah: $moves • Waktu: ${elapsedSeconds}s", style = MaterialTheme.typography.bodySmall, color = gplColors.textSecondary)
                             }
                             OutlinedButton(onClick = { activeLevel = null }) { Text("Tahap") }
@@ -492,20 +546,15 @@ fun PuzzleGambarScreen(
                                             .clip(RoundedCornerShape(16.dp))
                                     )
                                     Spacer(Modifier.height(12.dp))
-                                    Text("Puzzle Tersusun Sempurna!", style = MaterialTheme.typography.headlineSmall)
+                                    Text(
+                                        text = "Puzzle Tersusun Sempurna!",
+                                        style = MaterialTheme.typography.headlineSmall,
+                                        color = gplColors.textPrimary
+                                    )
                                     Spacer(Modifier.height(6.dp))
-                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                        repeat(3) { s ->
-                                            Icon(
-                                                Icons.Rounded.Star,
-                                                contentDescription = null,
-                                                tint = if (s < stars) gplColors.gold else gplColors.border,
-                                                modifier = Modifier.size(30.dp)
-                                            )
-                                        }
-                                    }
+                                    GplStarRatingRow(stars = stars, starSize = 30.dp)
                                     Spacer(Modifier.height(6.dp))
-                                    Text("Skor: $finalScore • $moves Langkah", style = MaterialTheme.typography.titleMedium, color = gplColors.gold)
+                                    Text("Skor: $finalScore • $moves Langkah", style = MaterialTheme.typography.titleMedium, color = gplColors.brandAccent)
                                     Spacer(Modifier.height(8.dp))
                                     GplRewardBannerPill(xp = 40 + stars * 15, coins = 12 + stars * 6)
                                     Spacer(Modifier.height(10.dp))
@@ -523,16 +572,24 @@ fun PuzzleGambarScreen(
                                     }
                                     Spacer(Modifier.height(14.dp))
                                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                                        OutlinedButton(onClick = { replaySeed++ }, modifier = Modifier.weight(1f).height(48.dp)) {
+                                        OutlinedButton(onClick = { replaySeed = kotlin.random.Random.nextInt() }, modifier = Modifier.weight(1f).height(48.dp)) {
                                             Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
                                             Spacer(Modifier.width(4.dp))
                                             Text("Acak Lagi")
                                         }
                                         Button(
                                             onClick = {
-                                                if (stage.level < puzzleStages.size) activeLevel = stage.level + 1 else activeLevel = null
+                                                if (stage.level < puzzleStages.size) {
+                                                    replaySeed = kotlin.random.Random.nextInt()
+                                                    activeLevel = stage.level + 1
+                                                } else {
+                                                    activeLevel = null
+                                                }
                                             },
-                                            colors = ButtonDefaults.buttonColors(containerColor = gplColors.navy, contentColor = Color.White),
+                                            colors = ButtonDefaults.buttonColors(
+                                                containerColor = gplColors.actionContainer,
+                                                contentColor = gplColors.onActionContainer
+                                            ),
                                             modifier = Modifier.weight(1f).height(48.dp)
                                         ) {
                                             Text(if (stage.level < puzzleStages.size) "Tahap ${stage.level + 1}" else "Daftar Tahap")
@@ -561,95 +618,115 @@ fun PuzzleGambarScreen(
                                             .padding(4.dp)
                                             .testTag("pz_board")
                                     ) {
-                                        Column(
-                                            verticalArrangement = Arrangement.spacedBy(4.dp),
-                                            modifier = Modifier.fillMaxSize()
-                                        ) {
-                                            for (row in 0..2) {
-                                                Row(
-                                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                                    modifier = Modifier
-                                                        .weight(1f)
-                                                        .fillMaxWidth()
-                                                ) {
-                                                    for (col in 0..2) {
-                                                        val pos = row * 3 + col
-                                                        val tileId = board[pos]
-                                                        val isMovable = pos in movableSet
-                                                        val isHinted = hintedPos == pos
-                                                        val isCorrectSpot = tileId == pos
-                                                        if (tileId < 0) {
-                                                            Surface(
-                                                                shape = RoundedCornerShape(10.dp),
-                                                                color = gplColors.goldSoft.copy(alpha = 0.45f),
-                                                                border = BorderStroke(1.dp, gplColors.gold.copy(alpha = 0.45f)),
-                                                                modifier = Modifier
-                                                                    .weight(1f)
-                                                                    .fillMaxSize()
-                                                                    .testTag("pz_tile_$pos")
-                                                            ) {
-                                                                Box(contentAlignment = Alignment.Center) {
-                                                                    Text("•", color = gplColors.gold, style = MaterialTheme.typography.titleLarge)
+                                        val loadedTiles = slicedTiles
+                                        if (loadedTiles == null) {
+                                            Column(
+                                                horizontalAlignment = Alignment.CenterHorizontally,
+                                                verticalArrangement = Arrangement.Center,
+                                                modifier = Modifier.fillMaxSize()
+                                            ) {
+                                                CircularProgressIndicator(
+                                                    color = gplColors.gold,
+                                                    modifier = Modifier.size(36.dp)
+                                                )
+                                                Spacer(Modifier.height(10.dp))
+                                                Text(
+                                                    text = "Menyiapkan kepingan puzzle...",
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = gplColors.textSecondary
+                                                )
+                                            }
+                                        } else {
+                                            Column(
+                                                verticalArrangement = Arrangement.spacedBy(4.dp),
+                                                modifier = Modifier.fillMaxSize()
+                                            ) {
+                                                for (row in 0..2) {
+                                                    Row(
+                                                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                                        modifier = Modifier
+                                                            .weight(1f)
+                                                            .fillMaxWidth()
+                                                    ) {
+                                                        for (col in 0..2) {
+                                                            val pos = row * 3 + col
+                                                            val tileId = board[pos]
+                                                            val isMovable = pos in movableSet
+                                                            val isHinted = hintedPos == pos
+                                                            val isCorrectSpot = tileId == pos
+                                                            if (tileId < 0) {
+                                                                Surface(
+                                                                    shape = RoundedCornerShape(10.dp),
+                                                                    color = gplColors.goldSoft.copy(alpha = 0.45f),
+                                                                    border = BorderStroke(1.dp, gplColors.gold.copy(alpha = 0.45f)),
+                                                                    modifier = Modifier
+                                                                        .weight(1f)
+                                                                        .fillMaxSize()
+                                                                        .testTag("pz_tile_$pos")
+                                                                ) {
+                                                                    Box(contentAlignment = Alignment.Center) {
+                                                                        Text("•", color = gplColors.onGoldSoft, style = MaterialTheme.typography.titleLarge)
+                                                                    }
                                                                 }
-                                                            }
-                                                        } else {
-                                                            val bmp = slicedTiles.getOrNull(tileId)
-                                                            Surface(
-                                                                shape = RoundedCornerShape(10.dp),
-                                                                border = BorderStroke(
-                                                                    width = if (isHinted) 2.5.dp else if (isMovable) 1.5.dp else 0.8.dp,
-                                                                    color = when {
-                                                                        isHinted -> gplColors.success
-                                                                        isMovable -> gplColors.gold
-                                                                        isCorrectSpot -> gplColors.success.copy(alpha = 0.6f)
-                                                                        else -> gplColors.border
-                                                                    }
-                                                                ),
-                                                                modifier = Modifier
-                                                                    .weight(1f)
-                                                                    .fillMaxSize()
-                                                                    .clip(RoundedCornerShape(10.dp))
-                                                                    .clickable(enabled = isMovable) {
-                                                                        val next = board.toMutableList()
-                                                                        next[emptyIdx] = tileId
-                                                                        next[pos] = -1
-                                                                        board = next
-                                                                        moves++
-                                                                        hintedPos = null
-                                                                        onPlaySfx(GplSfx.TAP)
-                                                                    }
-                                                                    .testTag("pz_tile_$pos")
-                                                            ) {
-                                                                Box(modifier = Modifier.fillMaxSize()) {
-                                                                    if (bmp != null) {
-                                                                        Image(
-                                                                            bitmap = bmp,
-                                                                            contentDescription = "Potongan puzzle ${tileId + 1}",
-                                                                            contentScale = ContentScale.Crop,
-                                                                            modifier = Modifier.fillMaxSize()
-                                                                        )
-                                                                    } else {
-                                                                        Box(
-                                                                            modifier = Modifier
-                                                                                .fillMaxSize()
-                                                                                .background(gplColors.navy)
-                                                                        )
-                                                                    }
-                                                                    if (showNumbers || bmp == null) {
-                                                                        Surface(
-                                                                            shape = RoundedCornerShape(6.dp),
-                                                                            color = gplColors.navy.copy(alpha = 0.78f),
-                                                                            modifier = Modifier
-                                                                                .align(Alignment.TopStart)
-                                                                                .padding(6.dp)
-                                                                        ) {
-                                                                            Text(
-                                                                                text = "${tileId + 1}",
-                                                                                style = MaterialTheme.typography.labelMedium,
-                                                                                fontWeight = FontWeight.Bold,
-                                                                                color = gplColors.gold,
-                                                                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                                                            } else {
+                                                                val bmp = loadedTiles.getOrNull(tileId)
+                                                                Surface(
+                                                                    shape = RoundedCornerShape(10.dp),
+                                                                    border = BorderStroke(
+                                                                        width = if (isHinted) 2.5.dp else if (isMovable) 1.5.dp else 0.8.dp,
+                                                                        color = when {
+                                                                            isHinted -> gplColors.success
+                                                                            isMovable -> gplColors.gold
+                                                                            isCorrectSpot -> gplColors.success.copy(alpha = 0.6f)
+                                                                            else -> gplColors.border
+                                                                        }
+                                                                    ),
+                                                                    modifier = Modifier
+                                                                        .weight(1f)
+                                                                        .fillMaxSize()
+                                                                        .clip(RoundedCornerShape(10.dp))
+                                                                        .clickable(enabled = isMovable) {
+                                                                            val next = board.toMutableList()
+                                                                            next[emptyIdx] = tileId
+                                                                            next[pos] = -1
+                                                                            board = next
+                                                                            moves++
+                                                                            hintedPos = null
+                                                                            onPlaySfx(GplSfx.TAP)
+                                                                        }
+                                                                        .testTag("pz_tile_$pos")
+                                                                ) {
+                                                                    Box(modifier = Modifier.fillMaxSize()) {
+                                                                        if (bmp != null) {
+                                                                            Image(
+                                                                                bitmap = bmp,
+                                                                                contentDescription = "Potongan puzzle ${tileId + 1}",
+                                                                                contentScale = ContentScale.Crop,
+                                                                                modifier = Modifier.fillMaxSize()
                                                                             )
+                                                                        } else {
+                                                                            Box(
+                                                                                modifier = Modifier
+                                                                                    .fillMaxSize()
+                                                                                    .background(gplColors.tileContainer)
+                                                                            )
+                                                                        }
+                                                                        if (showNumbers || bmp == null) {
+                                                                            Surface(
+                                                                                shape = RoundedCornerShape(6.dp),
+                                                                                color = gplColors.navy.copy(alpha = 0.78f),
+                                                                                modifier = Modifier
+                                                                                    .align(Alignment.TopStart)
+                                                                                    .padding(6.dp)
+                                                                            ) {
+                                                                                Text(
+                                                                                    text = "${tileId + 1}",
+                                                                                    style = MaterialTheme.typography.labelMedium,
+                                                                                    fontWeight = FontWeight.Bold,
+                                                                                    color = gplColors.gold,
+                                                                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                                                                                )
+                                                                            }
                                                                         }
                                                                     }
                                                                 }
@@ -718,7 +795,15 @@ fun PuzzleGambarScreen(
             if (showPreview) {
                 AlertDialog(
                     onDismissRequest = { showPreview = false },
-                    title = { Text("🖼️ Contoh: ${stage.title}") },
+                    containerColor = gplColors.surface,
+                    titleContentColor = gplColors.textPrimary,
+                    textContentColor = gplColors.textSecondary,
+                    title = {
+                        Text(
+                            text = "🖼️ Contoh: ${stage.title}",
+                            color = gplColors.textPrimary
+                        )
+                    },
                     text = {
                         Column {
                             Image(
@@ -731,11 +816,20 @@ fun PuzzleGambarScreen(
                                     .clip(RoundedCornerShape(14.dp))
                             )
                             Spacer(Modifier.height(8.dp))
-                            Text(stage.cultureNote, style = MaterialTheme.typography.bodySmall)
+                            Text(
+                                text = stage.cultureNote,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = gplColors.textSecondary
+                            )
                         }
                     },
                     confirmButton = {
-                        TextButton(onClick = { showPreview = false }) { Text("Tutup") }
+                        TextButton(
+                            onClick = { showPreview = false },
+                            modifier = Modifier.minimumInteractiveComponentSize()
+                        ) {
+                            Text("Tutup")
+                        }
                     }
                 )
             }
@@ -748,7 +842,8 @@ fun PuzzleGambarScreen(
             }
             Surface(
                 shape = RoundedCornerShape(14.dp),
-                color = gplColors.navy,
+                color = gplColors.toastContainer,
+                border = BorderStroke(1.dp, gplColors.gold.copy(alpha = 0.55f)),
                 shadowElevation = 6.dp,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)

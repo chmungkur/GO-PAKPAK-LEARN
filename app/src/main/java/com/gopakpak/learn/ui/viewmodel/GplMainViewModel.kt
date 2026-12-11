@@ -40,7 +40,9 @@ data class GplUiState(
     val achievements: List<AchievementEntity> = emptyList(),
     val learnedCount: Int = 0,
     val learnedWords: Set<String> = emptySet(),
-    val unlockedBonusGames: Set<String> = emptySet()
+    val unlockedBonusGames: Set<String> = emptySet(),
+    val completedContentKeys: Set<String> = emptySet(),
+    val onboardingDismissed: Boolean = false
 )
 
 class GplMainViewModel(application: Application) : AndroidViewModel(application) {
@@ -97,21 +99,28 @@ class GplMainViewModel(application: Application) : AndroidViewModel(application)
         combine(
             repo.learnedCountFlow,
             repo.learnedWordKeysFlow,
-            repo.unlockedBonusGamesFlow
-        ) { count, keys, unlockedGames ->
-            Triple(count, keys, unlockedGames)
+            repo.unlockedBonusGamesFlow,
+            repo.completedContentKeysFlow,
+            repo.onboardingDismissedFlow
+        ) { count, keys, unlockedGames, completedKeys, onboardingDismissed ->
+            listOf(count, keys, unlockedGames, completedKeys, onboardingDismissed)
         }
-    ) { state, (learned, keys, unlockedGames) ->
+    ) { state, extraList ->
+        @Suppress("UNCHECKED_CAST")
         state.copy(
-            learnedCount = learned,
-            learnedWords = keys,
-            unlockedBonusGames = unlockedGames
+            learnedCount = extraList[0] as Int,
+            learnedWords = extraList[1] as Set<String>,
+            unlockedBonusGames = extraList[2] as Set<String>,
+            completedContentKeys = extraList[3] as Set<String>,
+            onboardingDismissed = extraList[4] as Boolean
         )
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),
         initialValue = GplUiState()
     )
+
+    fun dismissOnboarding() = repo.setOnboardingDismissed(true)
 
     fun playSfx(sfx: GplSfx) = audio.play(sfx)
 
@@ -199,6 +208,20 @@ class GplMainViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
+    fun markContentCompletedOnce(
+        contentKey: String,
+        type: String,
+        title: String,
+        detail: String,
+        xp: Int,
+        coins: Int
+    ) {
+        viewModelScope.launch {
+            val awarded = repo.markContentCompletedOnce(contentKey, type, title, detail, xp, coins)
+            audio.play(if (awarded) GplSfx.CORRECT else GplSfx.TAP)
+        }
+    }
+
     fun earnCoins(amount: Int, description: String) {
         viewModelScope.launch {
             repo.earnCoins(amount, description)
@@ -231,10 +254,11 @@ class GplMainViewModel(application: Application) : AndroidViewModel(application)
         score: Int,
         stars: Int,
         matchedPairs: Int,
-        mistakes: Int
+        mistakes: Int,
+        passed: Boolean
     ) {
         viewModelScope.launch {
-            repo.recordCocokkanKataResult(level, score, stars, matchedPairs, mistakes)
+            repo.recordCocokkanKataResult(level, score, stars, matchedPairs, mistakes, passed)
         }
     }
 
@@ -243,10 +267,11 @@ class GplMainViewModel(application: Application) : AndroidViewModel(application)
         score: Int,
         stars: Int,
         correctCount: Int,
-        mistakes: Int
+        mistakes: Int,
+        passed: Boolean
     ) {
         viewModelScope.launch {
-            repo.recordSusunKalimatResult(level, score, stars, correctCount, mistakes)
+            repo.recordSusunKalimatResult(level, score, stars, correctCount, mistakes, passed)
         }
     }
 
@@ -265,6 +290,7 @@ class GplMainViewModel(application: Application) : AndroidViewModel(application)
         stars: Int,
         correctCount: Int,
         mistakes: Int,
+        passed: Boolean,
         historyType: String,
         historyTitle: String,
         detail: String
@@ -278,6 +304,7 @@ class GplMainViewModel(application: Application) : AndroidViewModel(application)
                 stars = stars,
                 correctCount = correctCount,
                 mistakes = mistakes,
+                passed = passed,
                 historyType = historyType,
                 historyTitle = historyTitle,
                 detail = detail

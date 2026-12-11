@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bookmark
@@ -150,7 +152,12 @@ fun UmpamaScreen(
 
         item {
             GplCenteredContainer {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
+                ) {
                     FilterChip(
                         selected = !showDailyOnly,
                         onClick = { showDailyOnly = false },
@@ -214,7 +221,7 @@ fun UmpamaScreen(
                                         Text(
                                             text = "✨ Umpama Hari Ini",
                                             style = MaterialTheme.typography.labelSmall,
-                                            color = gplColors.navy,
+                                            color = gplColors.onGoldSoft,
                                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                                         )
                                     }
@@ -269,12 +276,15 @@ fun UmpamaScreen(
     }
 
     selectedItem?.let { item ->
+        val isCompleted = "umpama:${item.id}" in uiState.completedContentKeys
         AlertDialog(
             onDismissRequest = { selectedItem = null },
+            containerColor = gplColors.surface,
             title = {
                 Text(
                     text = "Makna Umpama",
-                    style = MaterialTheme.typography.titleLarge
+                    style = MaterialTheme.typography.titleLarge,
+                    color = gplColors.textPrimary
                 )
             },
             text = {
@@ -296,16 +306,21 @@ fun UmpamaScreen(
             },
             confirmButton = {
                 TextButton(
+                    enabled = !isCompleted,
                     onClick = {
                         onLogUmpamaRead(item)
                         selectedItem = null
-                    }
+                    },
+                    modifier = Modifier.minimumInteractiveComponentSize()
                 ) {
-                    Text("Tandai Dipahami (+10 XP)")
+                    Text(if (isCompleted) "Sudah Dipahami ✓" else "Tandai Dipahami (+10 XP)")
                 }
             },
             dismissButton = {
-                TextButton(onClick = { selectedItem = null }) {
+                TextButton(
+                    onClick = { selectedItem = null },
+                    modifier = Modifier.minimumInteractiveComponentSize()
+                ) {
                     Text("Tutup")
                 }
             }
