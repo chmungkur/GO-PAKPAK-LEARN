@@ -182,3 +182,39 @@ interface CompletedContentDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertIgnore(item: CompletedContentEntity)
 }
+
+@Dao
+interface CustomPuzzleDao {
+    @Query("SELECT * FROM custom_puzzle_photos ORDER BY createdAt DESC")
+    fun observePhotos(): Flow<List<CustomPuzzlePhotoEntity>>
+
+    @Query("SELECT * FROM custom_puzzle_photos WHERE photoId = :photoId")
+    suspend fun getPhoto(photoId: String): CustomPuzzlePhotoEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertPhoto(photo: CustomPuzzlePhotoEntity)
+
+    @Query("DELETE FROM custom_puzzle_photos WHERE photoId = :photoId")
+    suspend fun deletePhotoById(photoId: String)
+
+    @Query("SELECT * FROM custom_puzzle_records ORDER BY updatedAt DESC")
+    fun observeRecords(): Flow<List<CustomPuzzleRecordEntity>>
+
+    @Query("SELECT * FROM custom_puzzle_records WHERE recordKey = :recordKey")
+    suspend fun getRecord(recordKey: String): CustomPuzzleRecordEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertRecord(record: CustomPuzzleRecordEntity)
+
+    @Query("DELETE FROM custom_puzzle_records WHERE photoId = :photoId")
+    suspend fun deleteRecordsForPhoto(photoId: String)
+
+    @Query("SELECT * FROM custom_puzzle_sessions ORDER BY finishedAt DESC LIMIT :limit")
+    fun observeRecentSessions(limit: Int = 80): Flow<List<CustomPuzzleSessionEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertSession(session: CustomPuzzleSessionEntity)
+
+    @Query("DELETE FROM custom_puzzle_sessions WHERE photoId = :photoId")
+    suspend fun deleteSessionsForPhoto(photoId: String)
+}

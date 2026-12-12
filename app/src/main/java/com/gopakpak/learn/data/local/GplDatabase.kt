@@ -27,9 +27,12 @@ import java.util.concurrent.TimeUnit
         GameSummaryEntity::class,
         AchievementEntity::class,
         LearnedWordEntity::class,
-        CompletedContentEntity::class
+        CompletedContentEntity::class,
+        CustomPuzzlePhotoEntity::class,
+        CustomPuzzleRecordEntity::class,
+        CustomPuzzleSessionEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 abstract class GplDatabase : RoomDatabase() {
@@ -44,6 +47,7 @@ abstract class GplDatabase : RoomDatabase() {
     abstract fun achievementDao(): AchievementDao
     abstract fun learnedWordDao(): LearnedWordDao
     abstract fun completedContentDao(): CompletedContentDao
+    abstract fun customPuzzleDao(): CustomPuzzleDao
 
     companion object {
         @Volatile
@@ -66,6 +70,20 @@ abstract class GplDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_2_3: Migration = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `custom_puzzle_photos` (`photoId` TEXT NOT NULL, `title` TEXT NOT NULL, `imagePath` TEXT NOT NULL, `thumbPath` TEXT NOT NULL, `sourceType` TEXT NOT NULL, `defaultMode` TEXT NOT NULL, `defaultCols` INTEGER NOT NULL, `defaultRows` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL, `lastPlayedAt` INTEGER, PRIMARY KEY(`photoId`))"
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `custom_puzzle_records` (`recordKey` TEXT NOT NULL, `photoId` TEXT NOT NULL, `mode` TEXT NOT NULL, `cols` INTEGER NOT NULL, `rows` INTEGER NOT NULL, `bestTimeSeconds` INTEGER, `bestTimeAchievedAt` INTEGER, `bestMoves` INTEGER, `bestMovesAchievedAt` INTEGER, `attempts` INTEGER NOT NULL, `completions` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, PRIMARY KEY(`recordKey`))"
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `custom_puzzle_sessions` (`sessionId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `photoId` TEXT NOT NULL, `photoTitle` TEXT NOT NULL, `mode` TEXT NOT NULL, `cols` INTEGER NOT NULL, `rows` INTEGER NOT NULL, `status` TEXT NOT NULL, `moves` INTEGER NOT NULL, `elapsedSeconds` INTEGER NOT NULL, `mistakes` INTEGER NOT NULL, `isNewBestTime` INTEGER NOT NULL, `isNewBestMoves` INTEGER NOT NULL, `finishedAt` INTEGER NOT NULL)"
+                )
+            }
+        }
+
         fun getInstance(context: Context): GplDatabase {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
@@ -73,7 +91,7 @@ abstract class GplDatabase : RoomDatabase() {
                     GplDatabase::class.java,
                     "go_pakpak_learn_v15.db"
                 )
-                    .addMigrations(MIGRATION_1_2)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                     .build()
                     .also { INSTANCE = it }
             }

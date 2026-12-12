@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <cache-path
+        name="custom_puzzle_camera"
+        path="custom_puzzle_camera/" />
+    <cache-path
+        name="custom_puzzle_shares"
+        path="custom_puzzle_shares/" />
+</paths>

@@ -57,6 +57,7 @@ import com.gopakpak.learn.ui.screens.LearnScreen
 import com.gopakpak.learn.ui.screens.LessonDetailScreen
 import com.gopakpak.learn.ui.screens.ProfileScreen
 import com.gopakpak.learn.ui.screens.PuzzleGambarScreen
+import com.gopakpak.learn.ui.screens.PuzzleGambarSendiriScreen
 import com.gopakpak.learn.ui.screens.QuizArenaScreen
 import com.gopakpak.learn.ui.screens.ReadingWritingScreen
 import com.gopakpak.learn.ui.screens.SettingsScreen
@@ -127,7 +128,8 @@ private fun resolveTopBarTitles(entry: androidx.navigation.NavBackStackEntry?): 
         dest.hasRoute<GplRoute.CocokkanKata>() -> "Cocokkan Kata" to "Memori & Padanan"
         dest.hasRoute<GplRoute.SusunKalimat>() -> "Susun Kalimat" to "Melengkapi Kalimat"
         dest.hasRoute<GplRoute.TebakGambarBudaya>() -> "Tebak Gambar Budaya" to "Warisan Visual Pakpak"
-        dest.hasRoute<GplRoute.PuzzleGambarPakpak>() -> "Puzzle Gambar Pakpak" to "Susun Ilustrasi 3x3"
+        dest.hasRoute<GplRoute.PuzzleGambarPakpak>() -> "Puzzle Gambar Pakpak" to "Susun Ilustrasi 3×3 – 7×7"
+        dest.hasRoute<GplRoute.PuzzleGambarSendiri>() -> "Puzzle Gambar Sendiri" to "Foto Pribadi • Offline"
         dest.hasRoute<GplRoute.TekaTekiPakpak>() -> "Teka-Teki Pakpak" to "Kearifan & Logika Lokal"
         dest.hasRoute<GplRoute.Favorites>() -> "Favorit Saya" to "Koleksi Tersimpan"
         dest.hasRoute<GplRoute.History>() -> "Riwayat Belajar" to "Jejak Aktivitas"
@@ -187,6 +189,19 @@ fun GplAppShell(
     onClearCoinTransactions: () -> Unit,
     onResetGameProgress: (String) -> Unit,
     onDismissOnboarding: () -> Unit = {},
+    onSaveCustomPuzzlePhoto: (com.gopakpak.learn.data.local.CustomPuzzlePhotoEntity) -> Unit = {},
+    onRecordCustomPuzzleSession: suspend (
+        photoId: String,
+        photoTitle: String,
+        mode: String,
+        cols: Int,
+        rows: Int,
+        status: String,
+        moves: Int,
+        elapsedSeconds: Int,
+        mistakes: Int
+    ) -> Pair<Boolean, Boolean> = { _, _, _, _, _, _, _, _, _ -> false to false },
+    onDeleteCustomPuzzlePhoto: (String) -> Unit = {},
     navController: NavHostController = rememberNavController()
 ) {
     val gplColors = LocalGplColors.current
@@ -431,7 +446,11 @@ fun GplAppShell(
                                 navController.navigate(GplRoute.TekaTekiPakpak) { launchSingleTop = true }
                             },
                             onUnlockBonusGame = onUnlockBonusGame,
-                            onSpendCoins = onSpendCoins
+                            onSpendCoins = onSpendCoins,
+                            onOpenCustomPhotoPuzzle = {
+                                onPlaySfx(GplSfx.TAP)
+                                navController.navigate(GplRoute.PuzzleGambarSendiri) { launchSingleTop = true }
+                            }
                         )
                     }
 
@@ -608,7 +627,24 @@ fun GplAppShell(
                                     "Skor $score • $stars bintang"
                                 )
                             },
-                            onExitToHub = { navController.popBackStack() }
+                            onExitToHub = { navController.popBackStack() },
+                            onOpenCustomPhotoPuzzle = {
+                                onPlaySfx(GplSfx.TAP)
+                                navController.navigate(GplRoute.PuzzleGambarSendiri) { launchSingleTop = true }
+                            }
+                        )
+                    }
+
+                    composable<GplRoute.PuzzleGambarSendiri> {
+                        PuzzleGambarSendiriScreen(
+                            uiState = uiState,
+                            onPlaySfx = onPlaySfx,
+                            onEarnCoins = onEarnCoins,
+                            onSpendCoins = onSpendCoins,
+                            onSavePhoto = onSaveCustomPuzzlePhoto,
+                            onRecordSession = onRecordCustomPuzzleSession,
+                            onDeletePhoto = onDeleteCustomPuzzlePhoto,
+                            onExitToBuiltIn = { navController.popBackStack() }
                         )
                     }
 

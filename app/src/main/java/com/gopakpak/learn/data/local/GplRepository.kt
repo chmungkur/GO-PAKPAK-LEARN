@@ -86,6 +86,15 @@ class GplRepository private constructor(context: Context) {
     val completedContentKeysFlow: Flow<Set<String>> = db.completedContentDao().observeAllKeys()
         .map { it.toSet() }
 
+    val customPuzzlePhotosFlow: Flow<List<CustomPuzzlePhotoEntity>> =
+        db.customPuzzleDao().observePhotos()
+
+    val customPuzzleRecordsFlow: Flow<List<CustomPuzzleRecordEntity>> =
+        db.customPuzzleDao().observeRecords()
+
+    val customPuzzleSessionsFlow: Flow<List<CustomPuzzleSessionEntity>> =
+        db.customPuzzleDao().observeRecentSessions(80)
+
     suspend fun ensureInitialized() {
         writeMutex.withLock {
             LegacyMigrationHelper.migrateIfNeeded(appContext, db)
@@ -618,6 +627,89 @@ class GplRepository private constructor(context: Context) {
             }
             db.gameSummaryDao().upsert(GameSummaryEntity(gameId = gameId))
             evaluateAchievementsInternal()
+        }
+    }
+
+    suspend fun saveCustomPuzzlePhoto(photo: CustomPuzzlePhotoEntity) {
+        writeMutex.withLock {
+            LegacyMigrationHelper.migrateIfNeeded(appContext, db)
+            db.customPuzzleDao().upsertPhoto(photo)
+        }
+    }
+
+    suspend fun recordCustomPuzzleSession(
+        photoId: String,
+        photoTitle: String,
+        mode: String,
+        cols: Int,
+        rows: Int,
+        status: String,
+        moves: Int,
+        elapsedSeconds: Int,
+        mistakes: Int
+    ): Pair<Boolean, Boolean> = writeMutex.withLock {
+        LegacyMigrationHelper.migrateIfNeeded(appContext, db)
+        val now = System.currentTimeMillis()
+        val cleanMoves = moves.coerceAtLeast(0)
+        val cleanElapsed = elapsedSeconds.coerceAtLeast(0)
+        val cleanMistakes = mistakes.coerceAtLeast(0)
+        val recordKey = "${photoId}_${mode}_${cols}x${rows}"
+        val prev = db.customPuzzleDao().getRecord(recordKey)
+
+        val completed = status == "COMPLETED"
+        val isNewBestTime = completed && (prev?.bestTimeSeconds == null || cleanElapsed < prev.bestTimeSeconds)
+        val isNewBestMoves = completed && (prev?.bestMoves == null || cleanMoves < prev.bestMoves)
+
+        val updatedRecord = CustomPuzzleRecordEntity(
+            recordKey = recordKey,
+            photoId = photoId,
+            mode = mode,
+            cols = cols,
+            rows = rows,
+            bestTimeSeconds = if (isNewBestTime) cleanElapsed else prev?.bestTimeSeconds,
+            bestTimeAchievedAt = if (isNewBestTime) now else prev?.bestTimeAchievedAt,
+            bestMoves = if (isNewBestMoves) cleanMoves else prev?.bestMoves,
+            bestMovesAchievedAt = if (isNewBestMoves) now else prev?.bestMovesAchievedAt,
+            attempts = (prev?.attempts ?: 0) + 1,
+            completions = (prev?.completions ?: 0) + if (completed) 1 else 0,
+            updatedAt = now
+        )
+        db.customPuzzleDao().upsertRecord(updatedRecord)
+        db.customPuzzleDao().insertSession(
+            CustomPuzzleSessionEntity(
+                photoId = photoId,
+                photoTitle = photoTitle,
+                mode = mode,
+                cols = cols,
+                rows = rows,
+                status = status,
+                moves = cleanMoves,
+                elapsedSeconds = cleanElapsed,
+                mistakes = cleanMistakes,
+                isNewBestTime = isNewBestTime,
+                isNewBestMoves = isNewBestMoves,
+                finishedAt = now
+            )
+        )
+        db.customPuzzleDao().getPhoto(photoId)?.let { photo ->
+            db.customPuzzleDao().upsertPhoto(photo.copy(lastPlayedAt = now))
+        }
+        isNewBestTime to isNewBestMoves
+    }
+
+    suspend fun deleteCustomPuzzlePhoto(photoId: String) {
+        writeMutex.withLock {
+            LegacyMigrationHelper.migrateIfNeeded(appContext, db)
+            val existing = db.customPuzzleDao().getPhoto(photoId)
+            db.customPuzzleDao().deleteSessionsForPhoto(photoId)
+            db.customPuzzleDao().deleteRecordsForPhoto(photoId)
+            db.customPuzzleDao().deletePhotoById(photoId)
+            if (existing != null) {
+                com.gopakpak.learn.puzzle.CustomPuzzleStorage.deletePhotoFiles(
+                    imagePath = existing.imagePath,
+                    thumbPath = existing.thumbPath
+                )
+            }
         }
     }
 

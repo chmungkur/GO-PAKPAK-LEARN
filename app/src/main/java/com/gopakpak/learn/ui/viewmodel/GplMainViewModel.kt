@@ -9,6 +9,9 @@ import com.gopakpak.learn.audio.GplSfx
 import com.gopakpak.learn.data.content.PakpakContentRepository
 import com.gopakpak.learn.data.local.AchievementEntity
 import com.gopakpak.learn.data.local.CoinTransactionEntity
+import com.gopakpak.learn.data.local.CustomPuzzlePhotoEntity
+import com.gopakpak.learn.data.local.CustomPuzzleRecordEntity
+import com.gopakpak.learn.data.local.CustomPuzzleSessionEntity
 import com.gopakpak.learn.data.local.FavoriteEntity
 import com.gopakpak.learn.data.local.GameSummaryEntity
 import com.gopakpak.learn.data.local.GplRepository
@@ -42,7 +45,10 @@ data class GplUiState(
     val learnedWords: Set<String> = emptySet(),
     val unlockedBonusGames: Set<String> = emptySet(),
     val completedContentKeys: Set<String> = emptySet(),
-    val onboardingDismissed: Boolean = false
+    val onboardingDismissed: Boolean = false,
+    val customPuzzlePhotos: List<CustomPuzzlePhotoEntity> = emptyList(),
+    val customPuzzleRecords: List<CustomPuzzleRecordEntity> = emptyList(),
+    val customPuzzleSessions: List<CustomPuzzleSessionEntity> = emptyList()
 )
 
 class GplMainViewModel(application: Application) : AndroidViewModel(application) {
@@ -113,6 +119,20 @@ class GplMainViewModel(application: Application) : AndroidViewModel(application)
             unlockedBonusGames = extraList[2] as Set<String>,
             completedContentKeys = extraList[3] as Set<String>,
             onboardingDismissed = extraList[4] as Boolean
+        )
+    }.combine(
+        combine(
+            repo.customPuzzlePhotosFlow,
+            repo.customPuzzleRecordsFlow,
+            repo.customPuzzleSessionsFlow
+        ) { photos, records, sessions ->
+            Triple(photos, records, sessions)
+        }
+    ) { state, customData ->
+        state.copy(
+            customPuzzlePhotos = customData.first,
+            customPuzzleRecords = customData.second,
+            customPuzzleSessions = customData.third
         )
     }.stateIn(
         scope = viewModelScope,
@@ -333,6 +353,42 @@ class GplMainViewModel(application: Application) : AndroidViewModel(application)
     fun resetGameProgress(gameId: String) {
         viewModelScope.launch {
             repo.resetGameProgress(gameId)
+        }
+    }
+
+    fun saveCustomPuzzlePhoto(photo: CustomPuzzlePhotoEntity) {
+        viewModelScope.launch {
+            repo.saveCustomPuzzlePhoto(photo)
+        }
+    }
+
+    suspend fun recordCustomPuzzleSession(
+        photoId: String,
+        photoTitle: String,
+        mode: String,
+        cols: Int,
+        rows: Int,
+        status: String,
+        moves: Int,
+        elapsedSeconds: Int,
+        mistakes: Int
+    ): Pair<Boolean, Boolean> {
+        return repo.recordCustomPuzzleSession(
+            photoId = photoId,
+            photoTitle = photoTitle,
+            mode = mode,
+            cols = cols,
+            rows = rows,
+            status = status,
+            moves = moves,
+            elapsedSeconds = elapsedSeconds,
+            mistakes = mistakes
+        )
+    }
+
+    fun deleteCustomPuzzlePhoto(photoId: String) {
+        viewModelScope.launch {
+            repo.deleteCustomPuzzlePhoto(photoId)
         }
     }
 }

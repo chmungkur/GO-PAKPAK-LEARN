@@ -87,7 +87,10 @@ class MainActivity : ComponentActivity() {
                     onClearHistory = viewModel::clearLearningHistory,
                     onClearCoinTransactions = viewModel::clearCoinTransactions,
                     onResetGameProgress = viewModel::resetGameProgress,
-                    onDismissOnboarding = viewModel::dismissOnboarding
+                    onDismissOnboarding = viewModel::dismissOnboarding,
+                    onSaveCustomPuzzlePhoto = viewModel::saveCustomPuzzlePhoto,
+                    onRecordCustomPuzzleSession = viewModel::recordCustomPuzzleSession,
+                    onDeleteCustomPuzzlePhoto = viewModel::deleteCustomPuzzlePhoto
                 )
             }
         }

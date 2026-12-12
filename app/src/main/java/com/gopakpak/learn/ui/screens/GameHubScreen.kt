@@ -90,7 +90,8 @@ fun GameHubScreen(
     onOpenPuzzleGambar: () -> Unit,
     onOpenTekaTeki: () -> Unit,
     onUnlockBonusGame: (gameId: String, viaAd: Boolean) -> Unit,
-    onSpendCoins: suspend (Int, String) -> Boolean = { _, _ -> false }
+    onSpendCoins: suspend (Int, String) -> Boolean = { _, _ -> false },
+    onOpenCustomPhotoPuzzle: () -> Unit = {}
 ) {
     val gplColors = LocalGplColors.current
     val context = LocalContext.current
@@ -313,6 +314,19 @@ fun GameHubScreen(
         item {
             GplCenteredContainer {
                 GplAdaptiveBannerSlot(placement = GPLAdsManager.BannerPlacement.GAME)
+            }
+        }
+
+        item {
+            GplCenteredContainer {
+                PlayableGameCard(
+                    emoji = "📷",
+                    title = "Puzzle Gambar Sendiri",
+                    description = "Gunakan foto pribadi dari galeri atau kamera (offline lokal) dalam mode Sliding maupun Jigsaw.",
+                    badge = "Koleksi Foto: ${uiState.customPuzzlePhotos.size} • Offline Privat",
+                    tag = "game_play_custompuzzle",
+                    onPlay = onOpenCustomPhotoPuzzle
+                )
             }
         }
     }

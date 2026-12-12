@@ -20,6 +20,7 @@ sealed interface GplRoute {
     @Serializable data object SusunKalimat : GplRoute
     @Serializable data object TebakGambarBudaya : GplRoute
     @Serializable data object PuzzleGambarPakpak : GplRoute
+    @Serializable data object PuzzleGambarSendiri : GplRoute
     @Serializable data object TekaTekiPakpak : GplRoute
 
     @Serializable data object Favorites : GplRoute

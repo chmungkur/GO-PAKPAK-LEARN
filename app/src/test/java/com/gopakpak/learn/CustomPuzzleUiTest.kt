@@ -1,0 +1,288 @@
+package com.gopakpak.learn
+
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Color
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
+import com.gopakpak.learn.data.local.CustomPuzzlePhotoEntity
+import com.gopakpak.learn.data.local.CustomPuzzleRecordEntity
+import com.gopakpak.learn.data.local.LearnerProfileEntity
+import com.gopakpak.learn.data.local.UserSettingsEntity
+import com.gopakpak.learn.puzzle.CustomPuzzleStorage
+import com.gopakpak.learn.ui.screens.PuzzleGambarSendiriScreen
+import com.gopakpak.learn.ui.screens.PuzzleGambarScreen
+import com.gopakpak.learn.ui.theme.GplAppTheme
+import com.gopakpak.learn.ui.viewmodel.GplUiState
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], qualifiers = "w320dp-h640dp")
+class CustomPuzzleUiTest {
+
+    @get:Rule
+    val composeRule = createAndroidComposeRule<ComponentActivity>()
+
+    @Test
+    fun emptyStateAndLargeFontCompactLayoutRenderCleanlyWithEntryFromPuzzlePakpak() {
+        var openedCustom = false
+        val state = GplUiState(
+            profile = LearnerProfileEntity(displayName = "Pakpak", coins = 90),
+            settings = UserSettingsEntity(fontScalePreset = 2, soundEnabled = false)
+        )
+
+        composeRule.setContent {
+            GplAppTheme(darkTheme = false, fontScalePreset = 2) {
+                PuzzleGambarScreen(
+                    uiState = state,
+                    onPlaySfx = {},
+                    onSpendCoins = { _, _ -> false },
+                    onRecordResult = { _, _, _, _, _, _ -> },
+                    onExitToHub = {},
+                    onOpenCustomPhotoPuzzle = { openedCustom = true }
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("pz_open_custom_btn").performScrollTo().assertIsDisplayed().performClick()
+        assertTrue(openedCustom)
+    }
+
+    @Test
+    fun customPhotoEmptyHubShowsGalleryAndCameraActionsAndDeleteConfirmIsIsolated() {
+        val context = composeRule.activity
+        val bmpA = Bitmap.createBitmap(300, 300, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.GREEN) }
+        val savedA = runBlocking { CustomPuzzleStorage.saveCroppedPhoto(context, bmpA, 1f, 0f, 0f)!! }
+        bmpA.recycle()
+
+        val photoA = CustomPuzzlePhotoEntity(
+            photoId = savedA.photoId,
+            title = "Danau Sicike-cike",
+            imagePath = savedA.imagePath,
+            thumbPath = savedA.thumbPath,
+            sourceType = "GALLERY",
+            defaultMode = "SLIDING",
+            defaultCols = 3,
+            defaultRows = 3
+        )
+        val recordA = CustomPuzzleRecordEntity(
+            recordKey = "${photoA.photoId}_SLIDING_3x3",
+            photoId = photoA.photoId,
+            mode = "SLIDING",
+            cols = 3,
+            rows = 3,
+            bestTimeSeconds = 32,
+            bestMoves = 18,
+            attempts = 2,
+            completions = 2
+        )
+
+        var deletedId: String? = null
+        val state = GplUiState(
+            profile = LearnerProfileEntity(coins = 100),
+            settings = UserSettingsEntity(fontScalePreset = 2, soundEnabled = false),
+            customPuzzlePhotos = listOf(photoA),
+            customPuzzleRecords = listOf(recordA)
+        )
+
+        composeRule.setContent {
+            GplAppTheme(darkTheme = false, fontScalePreset = 2) {
+                PuzzleGambarSendiriScreen(
+                    uiState = state,
+                    onPlaySfx = {},
+                    onSpendCoins = { _, _ -> true },
+                    onDeletePhoto = { deletedId = it }
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("cp_pick_gallery_btn").assertIsDisplayed()
+        composeRule.onNodeWithTag("cp_take_camera_btn").assertIsDisplayed()
+        composeRule.onNodeWithTag("cp_photo_card_${photoA.photoId}").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("⏱️ 32d").assertIsDisplayed()
+        composeRule.onNodeWithText("👣 18 langkah").assertIsDisplayed()
+
+        // Cancel delete first -> should NOT delete
+        composeRule.onNodeWithTag("cp_delete_${photoA.photoId}").performClick()
+        composeRule.onNodeWithText("Hapus Foto Ini?").assertIsDisplayed()
+        composeRule.onNodeWithTag("cp_cancel_delete_btn").performClick()
+        assertNull(deletedId)
+
+        // Confirm delete -> deletes only photoA
+        composeRule.onNodeWithTag("cp_delete_${photoA.photoId}").performClick()
+        composeRule.onNodeWithTag("cp_confirm_delete_btn").performClick()
+        assertEquals(photoA.photoId, deletedId)
+
+        CustomPuzzleStorage.deletePhotoFiles(savedA.imagePath, savedA.thumbPath)
+    }
+
+    @Test
+    fun customPhotoPlaysSlidingModeAndGrantsBestHintOnce() {
+        val context = composeRule.activity
+        val bmp = Bitmap.createBitmap(320, 320, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.CYAN) }
+        val saved = runBlocking { CustomPuzzleStorage.saveCroppedPhoto(context, bmp, 1f, 0f, 0f)!! }
+        bmp.recycle()
+
+        val photo = CustomPuzzlePhotoEntity(
+            photoId = saved.photoId,
+            title = "Foto Keluarga",
+            imagePath = saved.imagePath,
+            thumbPath = saved.thumbPath,
+            sourceType = "CAMERA",
+            defaultMode = "SLIDING",
+            defaultCols = 3,
+            defaultRows = 3
+        )
+        var spendCount = 0
+
+        val state = GplUiState(
+            profile = LearnerProfileEntity(coins = 100),
+            settings = UserSettingsEntity(soundEnabled = false),
+            customPuzzlePhotos = listOf(photo)
+        )
+
+        composeRule.setContent {
+            GplAppTheme(darkTheme = false) {
+                PuzzleGambarSendiriScreen(
+                    uiState = state,
+                    onPlaySfx = {},
+                    onSpendCoins = { _, _ ->
+                        spendCount++
+                        true
+                    }
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("cp_play_${photo.photoId}").performScrollTo().performClick()
+        composeRule.onNodeWithTag("cp_launch_start_btn").performClick()
+
+        composeRule.waitUntil(timeoutMillis = 8_000) {
+            composeRule.onAllNodesWithTag("pz_tile_8").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("pz_board").assertIsDisplayed()
+
+        composeRule.onNodeWithTag("pz_hint_btn").performScrollTo().assertIsEnabled().performClick()
+        composeRule.waitUntil(timeoutMillis = 8_000) {
+            spendCount == 1 && composeRule.onAllNodesWithTag("pz_hint_banner").fetchSemanticsNodes().isNotEmpty()
+        }
+        assertEquals(1, spendCount)
+        composeRule.onNodeWithTag("pz_board").performScrollTo()
+        composeRule.onNodeWithTag("pz_hint_arrow", useUnmergedTree = true).assertIsDisplayed()
+
+        CustomPuzzleStorage.deletePhotoFiles(saved.imagePath, saved.thumbPath)
+    }
+
+    @Test
+    @Config(sdk = [34], qualifiers = "w840dp-h900dp")
+    fun customPhotoJigsawCompletionShowsNewBestBadgesAndTriggersSharesheetOnlyOnTap() {
+        val context = composeRule.activity
+        val bmp = Bitmap.createBitmap(320, 320, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.MAGENTA) }
+        val saved = runBlocking { CustomPuzzleStorage.saveCroppedPhoto(context, bmp, 1f, 0f, 0f)!! }
+        bmp.recycle()
+
+        val photo = CustomPuzzlePhotoEntity(
+            photoId = saved.photoId,
+            title = "Air Terjun Lae Mbilulu",
+            imagePath = saved.imagePath,
+            thumbPath = saved.thumbPath,
+            sourceType = "GALLERY",
+            defaultMode = "JIGSAW",
+            defaultCols = 2,
+            defaultRows = 2
+        )
+
+        var recordedStatus: String? = null
+        var recordedMoves = 0
+        val state = GplUiState(
+            profile = LearnerProfileEntity(coins = 100),
+            settings = UserSettingsEntity(soundEnabled = false),
+            customPuzzlePhotos = listOf(photo)
+        )
+
+        composeRule.setContent {
+            GplAppTheme(darkTheme = false) {
+                PuzzleGambarSendiriScreen(
+                    uiState = state,
+                    onPlaySfx = {},
+                    onSpendCoins = { _, _ -> true },
+                    onRecordSession = { _, _, _, _, _, status, moves, _, _ ->
+                        recordedStatus = status
+                        recordedMoves = moves
+                        true to true
+                    }
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("cp_play_${photo.photoId}").performClick()
+        composeRule.onNodeWithTag("cp_launch_mode_JIGSAW").performClick()
+        composeRule.onNodeWithTag("cp_launch_start_btn").performClick()
+
+        composeRule.waitUntil(timeoutMillis = 8_000) {
+            composeRule.onAllNodesWithTag("jg_tray").fetchSemanticsNodes().isNotEmpty()
+        }
+
+        // Solve 2x2 Jigsaw by placing pieces 0, 1, 2, 3 into slots 0, 1, 2, 3
+        for (pieceId in 0..3) {
+            composeRule.onNodeWithTag("jg_tray").performScrollTo().performScrollToNode(hasTestTag("jg_tray_piece_$pieceId"))
+            composeRule.onNodeWithTag("jg_tray_piece_$pieceId").performClick()
+            composeRule.onNodeWithTag("jg_board").performScrollTo()
+            composeRule.onNodeWithTag("jg_slot_$pieceId").performClick()
+            composeRule.waitForIdle()
+        }
+
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("cp_result_card").fetchSemanticsNodes().isNotEmpty()
+        }
+        assertEquals("COMPLETED", recordedStatus)
+        assertEquals(4, recordedMoves)
+
+        composeRule.onNodeWithText("🏆 Rekor Waktu Terbaik Baru!").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("🏆 Rekor Langkah Terdikit Baru!").performScrollTo().assertIsDisplayed()
+
+        // Ensure NO automatic share intent was launched before tapping Share
+        val shadowAct = shadowOf(composeRule.activity)
+        assertNull(shadowAct.nextStartedActivity)
+
+        // Tap Share button -> launches Intent.ACTION_CHOOSER wrapping ACTION_SEND
+        composeRule.onNodeWithTag("cp_share_btn").performScrollTo().performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            shadowAct.peekNextStartedActivity() != null
+        }
+
+        val launchedIntent = shadowAct.nextStartedActivity
+        assertNotNull(launchedIntent)
+        assertEquals(Intent.ACTION_CHOOSER, launchedIntent.action)
+        @Suppress("DEPRECATION")
+        val innerIntent = launchedIntent.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)
+        assertNotNull(innerIntent)
+        assertEquals(Intent.ACTION_SEND, innerIntent?.action)
+        assertEquals("image/png", innerIntent?.type)
+        @Suppress("DEPRECATION")
+        val extraStream = innerIntent?.getParcelableExtra<android.net.Uri>(Intent.EXTRA_STREAM)
+        assertNotNull(extraStream)
+
+        CustomPuzzleStorage.deletePhotoFiles(saved.imagePath, saved.thumbPath)
+    }
+}

@@ -1,0 +1,186 @@
+package com.gopakpak.learn
+
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
+import com.gopakpak.learn.data.local.LearnerProfileEntity
+import com.gopakpak.learn.data.local.UserSettingsEntity
+import com.gopakpak.learn.ui.screens.PuzzleGambarScreen
+import com.gopakpak.learn.ui.theme.GplAppTheme
+import com.gopakpak.learn.ui.viewmodel.GplUiState
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], qualifiers = "w320dp-h640dp")
+class PuzzleGambarUiTest {
+
+    @get:Rule
+    val composeRule = createComposeRule()
+
+    @Test
+    fun puzzlePakpakSupportsGrid5x5AndHintBannerOnCompactScreenWithLargeFont() {
+        var spendCount = 0
+        val state = GplUiState(
+            profile = LearnerProfileEntity(displayName = "Pakpak", coins = 120),
+            settings = UserSettingsEntity(fontScalePreset = 2, soundEnabled = false)
+        )
+        composeRule.setContent {
+            GplAppTheme(darkTheme = false, fontScalePreset = 2) {
+                PuzzleGambarScreen(
+                    uiState = state,
+                    onPlaySfx = {},
+                    onSpendCoins = { _, _ ->
+                        spendCount++
+                        true
+                    },
+                    onRecordResult = { _, _, _, _, _, _ -> },
+                    onExitToHub = {}
+                )
+            }
+        }
+
+        // Select 5x5 difficulty preset
+        composeRule.onNodeWithTag("pz_grid_5").performScrollTo().performClick()
+        composeRule.onNodeWithTag("pz_level_1").performScrollTo().performClick()
+
+        composeRule.waitUntil(timeoutMillis = 8_000) {
+            composeRule.onAllNodesWithTag("pz_tile_24").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithText("Sliding Puzzle 5×5 • Langkah: 0 • Waktu: 0s").assertIsDisplayed()
+
+        // Activate hint -> spends once, shows direction banner + arrow
+        composeRule.onNodeWithTag("pz_hint_btn").performScrollTo().assertIsEnabled().performClick()
+        composeRule.waitUntil(timeoutMillis = 8_000) {
+            spendCount == 1 &&
+                composeRule.onAllNodesWithTag("pz_hint_banner").fetchSemanticsNodes().isNotEmpty()
+        }
+        assertEquals(1, spendCount)
+        composeRule.onNodeWithTag("pz_hint_btn")
+            .performScrollTo()
+            .assertTextContains("Langkah Sudah Disorot")
+            .assertIsNotEnabled()
+        composeRule.onNodeWithTag("pz_board").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("pz_hint_arrow", useUnmergedTree = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun puzzlePakpakDoesNotGrantHintOrBreakWhenInsufficientCoins() {
+        var spendAttempts = 0
+        val state = GplUiState(
+            profile = LearnerProfileEntity(displayName = "Hemat", coins = 5),
+            settings = UserSettingsEntity(soundEnabled = false)
+        )
+        composeRule.setContent {
+            GplAppTheme(darkTheme = false) {
+                PuzzleGambarScreen(
+                    uiState = state,
+                    onPlaySfx = {},
+                    onSpendCoins = { _, _ ->
+                        spendAttempts++
+                        false
+                    },
+                    onRecordResult = { _, _, _, _, _, _ -> },
+                    onExitToHub = {}
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("pz_level_1").performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("pz_tile_0").fetchSemanticsNodes().isNotEmpty()
+        }
+
+        composeRule.onNodeWithTag("pz_hint_btn").performScrollTo().performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithText("Koin tidak cukup (butuh 15 koin).").fetchSemanticsNodes().isNotEmpty()
+        }
+        assertEquals(1, spendAttempts)
+        assertEquals(0, composeRule.onAllNodesWithTag("pz_hint_arrow").fetchSemanticsNodes().size)
+        composeRule.onNodeWithTag("pz_hint_btn").performScrollTo().assertIsEnabled()
+    }
+
+    @Test
+    fun puzzlePakpakClassicJigsawModeUsesSeparatedBoardAndSupportsHintAndPlacement() {
+        var spendCount = 0
+        val state = GplUiState(
+            profile = LearnerProfileEntity(displayName = "Jigsaw", coins = 100),
+            settings = UserSettingsEntity(soundEnabled = false)
+        )
+        composeRule.setContent {
+            GplAppTheme(darkTheme = false) {
+                PuzzleGambarScreen(
+                    uiState = state,
+                    onPlaySfx = {},
+                    onSpendCoins = { _, _ ->
+                        spendCount++
+                        true
+                    },
+                    onRecordResult = { _, _, _, _, _, _ -> },
+                    onExitToHub = {}
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("pz_mode_jigsaw").performScrollTo().performClick()
+        composeRule.onNodeWithTag("pz_level_1").performScrollTo().performClick()
+
+        composeRule.waitUntil(timeoutMillis = 8_000) {
+            composeRule.onAllNodesWithTag("jg_tray").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("jg_board").assertIsDisplayed()
+        // Sliding puzzle board must NOT be rendered in Jigsaw mode
+        assertEquals(0, composeRule.onAllNodesWithTag("pz_board").fetchSemanticsNodes().size)
+
+        // Tap hint -> highlights piece and slot
+        composeRule.onNodeWithTag("pz_hint_btn").performScrollTo().performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            spendCount == 1 &&
+                composeRule.onAllNodesWithTag("jg_hint_banner").fetchSemanticsNodes().isNotEmpty()
+        }
+        assertEquals(1, spendCount)
+
+        // Read target slot from jg_hint_banner ("💡 Pasangkan kepingan #X ke kotak #Y!") and place it
+        val bannerText = composeRule.onNodeWithTag("jg_hint_banner")
+            .fetchSemanticsNode()
+            .config[androidx.compose.ui.semantics.SemanticsProperties.Text]
+            .joinToString { it.text }
+        val match = Regex("kepingan #(\\d+) ke kotak #(\\d+)").find(bannerText)!!
+        val hintedPieceNum = match.groupValues[1].toInt()
+        val hintedSlotIdx = match.groupValues[2].toInt() - 1
+
+        composeRule.onNodeWithTag("jg_board").performScrollTo()
+        composeRule.onNodeWithTag("jg_slot_$hintedSlotIdx").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Baki Kepingan (8 tersisa)").performScrollTo().assertIsDisplayed()
+
+        // Manual tray selection -> test wrong slot feedback, then correct slot placement
+        val nextPieceId = if (hintedPieceNum - 1 == 0) 1 else 0
+        val wrongSlotIdx = if (hintedSlotIdx == 8) 7 else 8
+        composeRule.onNodeWithTag("jg_tray").performScrollTo().performScrollToNode(hasTestTag("jg_tray_piece_$nextPieceId"))
+        composeRule.onNodeWithTag("jg_tray_piece_$nextPieceId").performClick()
+
+        composeRule.onNodeWithTag("jg_board").performScrollTo()
+        composeRule.onNodeWithTag("jg_slot_$wrongSlotIdx").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("belum cocok", substring = true).assertIsDisplayed()
+
+        composeRule.onNodeWithTag("jg_slot_$nextPieceId").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Baki Kepingan (7 tersisa)").performScrollTo().assertIsDisplayed()
+    }
+}

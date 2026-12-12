@@ -117,3 +117,50 @@ data class CompletedContentEntity(
     val type: String,
     val completedAt: Long = System.currentTimeMillis()
 )
+
+@Entity(tableName = "custom_puzzle_photos")
+data class CustomPuzzlePhotoEntity(
+    @PrimaryKey val photoId: String,
+    val title: String,
+    val imagePath: String,
+    val thumbPath: String,
+    val sourceType: String,
+    val defaultMode: String,
+    val defaultCols: Int,
+    val defaultRows: Int,
+    val createdAt: Long = System.currentTimeMillis(),
+    val lastPlayedAt: Long? = null
+)
+
+@Entity(tableName = "custom_puzzle_records")
+data class CustomPuzzleRecordEntity(
+    @PrimaryKey val recordKey: String,
+    val photoId: String,
+    val mode: String,
+    val cols: Int,
+    val rows: Int,
+    val bestTimeSeconds: Int? = null,
+    val bestTimeAchievedAt: Long? = null,
+    val bestMoves: Int? = null,
+    val bestMovesAchievedAt: Long? = null,
+    val attempts: Int = 0,
+    val completions: Int = 0,
+    val updatedAt: Long = System.currentTimeMillis()
+)
+
+@Entity(tableName = "custom_puzzle_sessions")
+data class CustomPuzzleSessionEntity(
+    @PrimaryKey(autoGenerate = true) val sessionId: Long = 0L,
+    val photoId: String,
+    val photoTitle: String,
+    val mode: String,
+    val cols: Int,
+    val rows: Int,
+    val status: String,
+    val moves: Int,
+    val elapsedSeconds: Int,
+    val mistakes: Int,
+    val isNewBestTime: Boolean = false,
+    val isNewBestMoves: Boolean = false,
+    val finishedAt: Long = System.currentTimeMillis()
+)
