@@ -76,7 +76,10 @@ fun UmpamaScreen(
 
     var showDailyOnly by rememberSaveable(dailyOnlyInitial) { mutableStateOf(dailyOnlyInitial) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
-    var selectedItem by remember { mutableStateOf<UmpamaItem?>(null) }
+    var selectedItemId by rememberSaveable { mutableStateOf<String?>(null) }
+    val selectedItem = remember(allItems, selectedItemId) {
+        selectedItemId?.let { id -> allItems.find { it.id == id } }
+    }
 
     val visibleList = remember(allItems, todayItem, showDailyOnly, searchQuery) {
         val base = if (showDailyOnly && todayItem != null) listOf(todayItem) else allItems
@@ -206,7 +209,7 @@ fun UmpamaScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(18.dp))
-                            .clickable { selectedItem = item }
+                            .clickable { selectedItemId = item.id }
                     ) {
                         Row(
                             verticalAlignment = Alignment.Top,
@@ -278,7 +281,7 @@ fun UmpamaScreen(
     selectedItem?.let { item ->
         val isCompleted = "umpama:${item.id}" in uiState.completedContentKeys
         AlertDialog(
-            onDismissRequest = { selectedItem = null },
+            onDismissRequest = { selectedItemId = null },
             containerColor = gplColors.surface,
             title = {
                 Text(
@@ -309,7 +312,7 @@ fun UmpamaScreen(
                     enabled = !isCompleted,
                     onClick = {
                         onLogUmpamaRead(item)
-                        selectedItem = null
+                        selectedItemId = null
                     },
                     modifier = Modifier.minimumInteractiveComponentSize()
                 ) {
@@ -318,7 +321,7 @@ fun UmpamaScreen(
             },
             dismissButton = {
                 TextButton(
-                    onClick = { selectedItem = null },
+                    onClick = { selectedItemId = null },
                     modifier = Modifier.minimumInteractiveComponentSize()
                 ) {
                     Text("Tutup")

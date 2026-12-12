@@ -312,7 +312,14 @@ class GplRepository private constructor(context: Context) {
         writeMutex.withLock {
             LegacyMigrationHelper.migrateIfNeeded(appContext, db)
             if (passed) {
-                PakpakWordQuestProgress.recordLevelResult(appContext, world, level, stars, score)
+                PakpakWordQuestProgress.recordLevelResult(
+                    appContext,
+                    world,
+                    level,
+                    stars,
+                    score,
+                    enforceUnlockCheck = false
+                )
                 val levelKey = "w${world.id}_l$level"
                 val prev = db.wordQuestDao().getLevel(levelKey)
                 db.wordQuestDao().upsert(

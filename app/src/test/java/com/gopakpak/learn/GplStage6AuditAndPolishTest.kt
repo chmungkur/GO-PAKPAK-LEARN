@@ -112,6 +112,8 @@ class GplStage6AuditAndPolishTest {
 
         composeRule.onNodeWithText("Ronde 1/5").assertIsDisplayed()
         composeRule.onNodeWithTag("wq_tile_0").performScrollTo().performClick()
+        composeRule.onNodeWithTag("wq_tile_1").performScrollTo().performClick()
+        composeRule.onNodeWithTag("wq_tile_2").performScrollTo().performClick()
         composeRule.onNodeWithTag("wq_check_btn").performScrollTo().performClick()
         composeRule.onNodeWithTag("wq_next_btn").performScrollTo().performClick()
         composeRule.waitForIdle()

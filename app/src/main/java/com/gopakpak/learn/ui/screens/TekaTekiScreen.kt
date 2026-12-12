@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
@@ -62,6 +64,7 @@ import com.gopakpak.learn.ui.components.GplCenteredContainer
 import com.gopakpak.learn.ui.components.GplConfettiBurstOverlay
 import com.gopakpak.learn.ui.components.GplGameProgressSummaryPill
 import com.gopakpak.learn.ui.components.GplRewardBannerPill
+import com.gopakpak.learn.ui.components.GplRewardedCoinsButton
 import com.gopakpak.learn.ui.components.GplShakeContainer
 import com.gopakpak.learn.ui.components.GplStarRatingRow
 import com.gopakpak.learn.ui.components.findActivity
@@ -212,6 +215,7 @@ private val tekaTekiBank: List<PakpakRiddle> = listOf(
 fun TekaTekiScreen(
     uiState: GplUiState,
     onPlaySfx: (GplSfx) -> Unit,
+    onEarnCoins: (Int, String) -> Unit = { _, _ -> },
     onSpendCoins: suspend (Int, String) -> Boolean,
     onRecordResult: (level: Int, score: Int, stars: Int, correctCount: Int, mistakes: Int, passed: Boolean) -> Unit,
     onExitToHub: () -> Unit
@@ -227,8 +231,8 @@ fun TekaTekiScreen(
     var replaySeed by rememberSaveable { mutableIntStateOf(kotlin.random.Random.nextInt()) }
     var notice by remember { mutableStateOf<String?>(null) }
 
-    BackHandler {
-        if (activeLevel != null) activeLevel = null else onExitToHub()
+    BackHandler(enabled = activeLevel != null) {
+        activeLevel = null
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -389,7 +393,8 @@ fun TekaTekiScreen(
                     if (passed) confettiTrigger++
                     onPlaySfx(if (passed) GplSfx.LEVEL_WIN else GplSfx.WRONG)
                     onRecordResult(level, score, stars, correctCount, mistakes, passed)
-                    if (level >= 2 && activity != null) {
+                    if (passed && level >= 2 && activity != null) {
+                        delay(900)
                         GPLAdsManager.showInterstitialIfReady(activity)
                     }
                 }
@@ -575,7 +580,7 @@ fun TekaTekiScreen(
                                                         Text("Petunjuk 2 (Gratis)")
                                                     }
                                                 }
-                                                if (clueTier < 3) {
+                                                 if (clueTier < 3) {
                                                     OutlinedButton(
                                                         onClick = {
                                                             scope.launch {
@@ -589,11 +594,14 @@ fun TekaTekiScreen(
                                                                 }
                                                             }
                                                         },
-                                                        modifier = Modifier.weight(1f).height(48.dp)
+                                                        modifier = Modifier
+                                                            .weight(1f)
+                                                            .height(48.dp)
+                                                            .testTag("tt_clue3_btn")
                                                     ) {
                                                         Icon(Icons.Rounded.Lightbulb, contentDescription = null, modifier = Modifier.size(16.dp))
                                                         Spacer(Modifier.width(4.dp))
-                                                        Text(if (level == 1) "Petunjuk 3" else "Petunjuk 3 (10)")
+                                                        Text(if (level == 1) "Petunjuk 3 (Gratis)" else "Petunjuk 3 (10)")
                                                     }
                                                 }
                                             }
@@ -654,12 +662,22 @@ fun TekaTekiScreen(
                                         }
 
                                         if (chosenOption == null) {
+                                            val elimUsed = hiddenOptions.isNotEmpty()
                                             Spacer(Modifier.height(8.dp))
                                             OutlinedButton(
+                                                enabled = !elimUsed,
                                                 onClick = {
+                                                    if (hiddenOptions.isNotEmpty()) {
+                                                        notice = "Bantuan eliminasi sudah digunakan pada teka-teki ini."
+                                                        return@OutlinedButton
+                                                    }
+                                                    val wrongs = r.options.filter { it != r.answer && it !in hiddenOptions }
+                                                    if (wrongs.isEmpty()) {
+                                                        notice = "Tidak ada opsi salah tersisa."
+                                                        return@OutlinedButton
+                                                    }
                                                     scope.launch {
-                                                        val wrongs = r.options.filter { it != r.answer && it !in hiddenOptions }
-                                                        if (wrongs.isNotEmpty() && onSpendCoins(15, "50:50 Teka-Teki")) {
+                                                        if (onSpendCoins(15, "50:50 Teka-Teki")) {
                                                             hiddenOptions = hiddenOptions + wrongs.take(2)
                                                             onPlaySfx(GplSfx.TAP)
                                                         } else {
@@ -667,19 +685,37 @@ fun TekaTekiScreen(
                                                         }
                                                     }
                                                 },
-                                                modifier = Modifier.fillMaxWidth().height(48.dp)
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .height(48.dp)
+                                                    .testTag("tt_elim_btn")
                                             ) {
                                                 Icon(Icons.Rounded.Lightbulb, contentDescription = null, modifier = Modifier.size(16.dp))
                                                 Spacer(Modifier.width(6.dp))
-                                                Text("Eliminasi 2 Jawaban Salah (15 Koin)")
+                                                Text(if (elimUsed) "2 Jawaban Sudah Dieliminasi" else "Eliminasi 2 Jawaban Salah (15 Koin)")
                                             }
+                                            Spacer(Modifier.height(8.dp))
+                                            GplRewardedCoinsButton(
+                                                rewardSourceLabel = "Bonus Iklan Teka-Teki",
+                                                onCoinsEarned = onEarnCoins,
+                                                onStatusMessage = { notice = it }
+                                            )
                                         }
 
                                         AnimatedVisibility(visible = chosenOption != null) {
                                             val isRight = chosenOption == r.answer
                                             val fbColor = if (isRight) gplColors.success else gplColors.error
                                             val outOfLives = lives <= 0
-                                            Column {
+                                            val feedbackRequester = remember { BringIntoViewRequester() }
+                                            LaunchedEffect(roundIdx, chosenOption) {
+                                                delay(120)
+                                                feedbackRequester.bringIntoView()
+                                            }
+                                            Column(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .bringIntoViewRequester(feedbackRequester)
+                                            ) {
                                                 Spacer(Modifier.height(12.dp))
                                                 Surface(
                                                     shape = RoundedCornerShape(14.dp),

@@ -19,6 +19,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -40,11 +41,17 @@ import com.gopakpak.learn.ui.theme.LocalGplColors
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
 
+private class NativeAdHolder(
+    val ad: NativeAd,
+    val viewAttached: AtomicBoolean = AtomicBoolean(false),
+    val destroyed: AtomicBoolean = AtomicBoolean(false)
+)
+
 @Composable
 fun GplNativeAd(modifier: Modifier = Modifier) {
     val gplColors = LocalGplColors.current
     val initialized by GPLAdsManager.initializedFlow.collectAsState()
-    val adState = remember { mutableStateOf<NativeAd?>(null) }
+    val adState = remember { mutableStateOf<NativeAdHolder?>(null) }
     val active = remember { AtomicBoolean(true) }
     val loading = remember { AtomicBoolean(false) }
     val mainHandler = remember { Handler(Looper.getMainLooper()) }
@@ -55,8 +62,11 @@ fun GplNativeAd(modifier: Modifier = Modifier) {
             active.set(false)
             loading.set(false)
             mainHandler.removeCallbacksAndMessages(null)
-            adState.value?.destroy()
+            val current = adState.value
             adState.value = null
+            if (current != null && !current.viewAttached.get() && current.destroyed.compareAndSet(false, true)) {
+                runCatching { current.ad.destroy() }
+            }
         }
     }
 
@@ -89,34 +99,47 @@ fun GplNativeAd(modifier: Modifier = Modifier) {
                 mainHandler.post {
                     loading.set(false)
                     if (active.get()) {
-                        adState.value?.destroy()
-                        adState.value = nativeAd
+                        val previous = adState.value
+                        adState.value = NativeAdHolder(nativeAd)
+                        if (previous != null && !previous.viewAttached.get() && previous.destroyed.compareAndSet(false, true)) {
+                            runCatching { previous.ad.destroy() }
+                        }
                     } else {
-                        nativeAd.destroy()
+                        runCatching { nativeAd.destroy() }
                     }
                 }
             }
 
             override fun onAdFailedToLoad(adError: LoadAdError) {
-                loading.set(false)
+                mainHandler.post {
+                    if (active.get()) {
+                        loading.set(false)
+                    }
+                }
                 // Gagal memuat: jangan tampilkan placeholder kosong.
             }
         })
     }
 
-    adState.value?.let { ad ->
-        AndroidView(
-            factory = { viewContext ->
-                createGplNativeAdView(viewContext, ad, gplColors)
-            },
-            update = { view ->
-                applyNativeAdTheme(view, gplColors)
-            },
-            onRelease = { view ->
-                view.destroy()
-            },
-            modifier = modifier.fillMaxWidth()
-        )
+    adState.value?.let { holder ->
+        key(holder.ad) {
+            AndroidView(
+                factory = { viewContext ->
+                    holder.viewAttached.set(true)
+                    createGplNativeAdView(viewContext, holder.ad, gplColors)
+                },
+                update = { view ->
+                    applyNativeAdTheme(view, gplColors)
+                },
+                onRelease = { view ->
+                    runCatching { view.destroy() }
+                    if (holder.destroyed.compareAndSet(false, true)) {
+                        runCatching { holder.ad.destroy() }
+                    }
+                },
+                modifier = modifier.fillMaxWidth()
+            )
+        }
     }
 }
 

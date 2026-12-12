@@ -87,24 +87,42 @@ internal object CocokkanKataDeckManager {
 
         // Satu arti Indonesia hanya boleh muncul sekali per ronde.
         val picked = mutableListOf<QuizPair>()
+        val pickedKeys = mutableSetOf<String>()
         val meaningsThisRound = mutableSetOf<String>()
 
         for (pair in unused) {
             if (picked.size >= requestedCount) break
 
             val meaning = meaningKey(pair)
-
+            val pairKey = key(pair)
             if (meaningsThisRound.add(meaning)) {
                 picked.add(pair)
+                pickedKeys.add(pairKey)
             }
         }
 
-        // Tidak memaksa duplikasi arti hanya untuk memenuhi
-        // jumlah kartu yang diminta.
-        // Jangan konsumsi riwayat jika jumlah pasangan tidak memenuhi target.
+        // Jika sisa pasangan pada siklus berjalan tidak memiliki arti unik yang cukup,
+        // mulai siklus baru sambil tetap menghindari duplikasi kartu dan arti di ronde aktif.
+        if (picked.size < requestedCount) {
+            used.clear()
+            val refreshed = candidates
+                .filter { key(it) !in pickedKeys }
+                .shuffled(random)
+            for (pair in refreshed) {
+                if (picked.size >= requestedCount) break
+
+                val meaning = meaningKey(pair)
+                val pairKey = key(pair)
+                if (meaningsThisRound.add(meaning)) {
+                    picked.add(pair)
+                    pickedKeys.add(pairKey)
+                }
+            }
+        }
+
         if (picked.size < requestedCount) return emptyList()
 
-        used.addAll(picked.map { key(it) })
+        used.addAll(pickedKeys)
 
         prefs.edit()
             .putStringSet(KEY_USED_PAIRS, used)

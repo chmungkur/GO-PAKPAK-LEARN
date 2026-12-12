@@ -1,9 +1,15 @@
 package com.gopakpak.learn.ui.screens
 
 import android.Manifest
+import android.content.Intent
+import android.net.Uri
 import android.os.Build
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -55,6 +61,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -105,7 +112,7 @@ fun ProfileScreen(
     val xpInto = GplRepository.xpIntoCurrentLevel(profile.xp)
     val unlockedAchievements = uiState.achievements.count { it.unlocked }
 
-    var showEditDialog by remember { mutableStateOf(false) }
+    var showEditDialog by rememberSaveable { mutableStateOf(false) }
 
     LazyColumn(
         contentPadding = PaddingValues(16.dp),
@@ -273,8 +280,8 @@ fun ProfileScreen(
     }
 
     if (showEditDialog) {
-        var nameInput by remember { mutableStateOf(profile.displayName) }
-        var avatarChoice by remember { mutableStateOf(profile.avatarEmoji) }
+        var nameInput by rememberSaveable { mutableStateOf(profile.displayName) }
+        var avatarChoice by rememberSaveable { mutableStateOf(profile.avatarEmoji) }
         AlertDialog(
             onDismissRequest = { showEditDialog = false },
             title = { Text("Ubah Profil Pelajar", color = gplColors.textPrimary) },
@@ -492,7 +499,7 @@ fun HistoryScreen(
     onClearHistory: () -> Unit
 ) {
     val gplColors = LocalGplColors.current
-    var showConfirm by remember { mutableStateOf(false) }
+    var showConfirm by rememberSaveable { mutableStateOf(false) }
     val formatter = remember { SimpleDateFormat("dd MMM, HH:mm", Locale.getDefault()) }
 
     LazyColumn(
@@ -708,7 +715,7 @@ fun CoinHistoryScreen(
     onClearTransactions: () -> Unit
 ) {
     val gplColors = LocalGplColors.current
-    var showConfirm by remember { mutableStateOf(false) }
+    var showConfirm by rememberSaveable { mutableStateOf(false) }
     val formatter = remember { SimpleDateFormat("dd MMM, HH:mm", Locale.getDefault()) }
 
     LazyColumn(
@@ -839,8 +846,36 @@ fun SettingsScreen(
     val gplColors = LocalGplColors.current
     val settings = uiState.settings
     val context = LocalContext.current
-    var permissionMessage by remember { mutableStateOf<String?>(null) }
-    var resetTarget by remember { mutableStateOf<Pair<String, String>?>(null) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var permissionMessage by rememberSaveable { mutableStateOf<String?>(null) }
+    var resetTargetId by rememberSaveable { mutableStateOf<String?>(null) }
+    val gameResetOptions = remember {
+        listOf(
+            "wordquest" to "Susun Kata (Word Quest)",
+            "cocokkan_kata" to "Cocokkan Kata",
+            "susun_kalimat" to "Susun Kalimat",
+            "tebak_gambar" to "Tebak Gambar Budaya",
+            "puzzle_gambar" to "Puzzle Gambar Pakpak",
+            "teka_teki" to "Teka-Teki Pakpak"
+        )
+    }
+
+    DisposableEffect(lifecycleOwner, settings.remindersEnabled) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                if (StudyReminderScheduler.hasNotificationPermission(context)) {
+                    permissionMessage = null
+                } else if (settings.remindersEnabled) {
+                    onSetRemindersEnabled(false)
+                    permissionMessage = "Izin notifikasi dinonaktifkan di Setelan Android. Aktifkan kembali untuk menerima pengingat harian."
+                }
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
 
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
@@ -1021,6 +1056,41 @@ fun SettingsScreen(
                         }
                         permissionMessage?.let { msg ->
                             Text(msg, style = MaterialTheme.typography.bodySmall, color = gplColors.warning)
+                            OutlinedButton(
+                                onClick = {
+                                    val notificationSettingsIntent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                                        Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                                            putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                                        }
+                                    } else {
+                                        Intent(
+                                            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                            Uri.fromParts("package", context.packageName, null)
+                                        )
+                                    }.apply {
+                                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                    }
+                                    val launched = runCatching {
+                                        context.startActivity(notificationSettingsIntent)
+                                    }.isSuccess
+                                    if (!launched) {
+                                        runCatching {
+                                            context.startActivity(
+                                                Intent(
+                                                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                                    Uri.fromParts("package", context.packageName, null)
+                                                ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                            )
+                                        }
+                                    }
+                                },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .defaultMinSize(minHeight = 48.dp)
+                                    .testTag("settings_open_notification_settings")
+                            ) {
+                                Text("Buka Setelan Notifikasi")
+                            }
                         }
                     }
                 }
@@ -1042,16 +1112,9 @@ fun SettingsScreen(
                             color = gplColors.textPrimary,
                             modifier = Modifier.semantics { heading() }
                         )
-                        listOf(
-                            "wordquest" to "Susun Kata (Word Quest)",
-                            "cocokkan_kata" to "Cocokkan Kata",
-                            "susun_kalimat" to "Susun Kalimat",
-                            "tebak_gambar" to "Tebak Gambar Budaya",
-                            "puzzle_gambar" to "Puzzle Gambar Pakpak",
-                            "teka_teki" to "Teka-Teki Pakpak"
-                        ).forEach { (id, label) ->
+                        gameResetOptions.forEach { (id, label) ->
                             OutlinedButton(
-                                onClick = { resetTarget = id to label },
+                                onClick = { resetTargetId = id },
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .defaultMinSize(minHeight = 48.dp)
@@ -1066,9 +1129,10 @@ fun SettingsScreen(
         }
     }
 
+    val resetTarget = resetTargetId?.let { id -> gameResetOptions.find { it.first == id } }
     resetTarget?.let { (id, label) ->
         AlertDialog(
-            onDismissRequest = { resetTarget = null },
+            onDismissRequest = { resetTargetId = null },
             title = { Text("Reset Progres $label?", color = gplColors.textPrimary) },
             text = {
                 Text(
@@ -1080,7 +1144,7 @@ fun SettingsScreen(
                 TextButton(
                     onClick = {
                         onResetGameProgress(id)
-                        resetTarget = null
+                        resetTargetId = null
                     },
                     modifier = Modifier.minimumInteractiveComponentSize()
                 ) {
@@ -1089,7 +1153,7 @@ fun SettingsScreen(
             },
             dismissButton = {
                 TextButton(
-                    onClick = { resetTarget = null },
+                    onClick = { resetTargetId = null },
                     modifier = Modifier.minimumInteractiveComponentSize()
                 ) { Text("Batal") }
             }

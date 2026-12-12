@@ -149,7 +149,8 @@ object PakpakWordQuestProgress {
         world: QuestWorld,
         level: Int,
         stars: Int,
-        score: Int
+        score: Int,
+        enforceUnlockCheck: Boolean = true
     ): Boolean {
         require(level in 1..world.levelCount) {
             "Level tidak valid."
@@ -163,7 +164,7 @@ object PakpakWordQuestProgress {
             "Skor tidak boleh negatif."
         }
 
-        if (!isLevelUnlocked(context, world, level)) {
+        if (enforceUnlockCheck && !isLevelUnlocked(context, world, level)) {
             return false
         }
 

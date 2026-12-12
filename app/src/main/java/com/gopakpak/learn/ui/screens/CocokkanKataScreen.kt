@@ -1,10 +1,8 @@
 package com.gopakpak.learn.ui.screens
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -50,9 +48,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -100,12 +98,8 @@ fun CocokkanKataScreen(
     var seed by rememberSaveable { mutableIntStateOf(Random.nextInt()) }
     var notice by remember { mutableStateOf<String?>(null) }
 
-    BackHandler {
-        if (activeLevel != null) {
-            activeLevel = null
-        } else {
-            onExitToHub()
-        }
+    BackHandler(enabled = activeLevel != null) {
+        activeLevel = null
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -292,7 +286,8 @@ fun CocokkanKataScreen(
                         if (passed) confettiTrigger++
                         onPlaySfx(if (passed) GplSfx.LEVEL_WIN else GplSfx.WRONG)
                         onRecordResult(level, score, stars, deck.size, mistakes, passed)
-                        if (level >= 2 && activity != null) {
+                        if (passed && level >= 2 && activity != null) {
+                            delay(900)
                             GPLAdsManager.showInterstitialIfReady(activity)
                         }
                     }
@@ -300,6 +295,7 @@ fun CocokkanKataScreen(
             }
 
             val arenaListState = rememberLazyListState()
+            val bannerHeight = if (LocalDensity.current.fontScale > 1.15f) 72.dp else 56.dp
 
             LaunchedEffect(level, seed, finished) {
                 arenaListState.scrollToItem(0)
@@ -338,39 +334,37 @@ fun CocokkanKataScreen(
                     }
                 }
 
-                if (previewLeft > 0) {
-                    item {
+                if (!finished) {
+                    val chosenLeft = selectedLeftIdx?.let { deck.getOrNull(it) }
+                    val statusText = when {
+                        previewLeft > 0 -> "👀 Mode Pratinjau Memori ($previewLeft dtk) — Ingat posisinya!"
+                        chosenLeft != null -> "Dipilih: \"${chosenLeft.pakpak}\" — ketuk padanan Indonesianya di kanan."
+                        else -> "Ketuk kata Pakpak di kiri, lalu ketuk padanan Indonesianya di kanan."
+                    }
+                    val highlightStatus = previewLeft > 0 || chosenLeft != null
+                    item(key = "ck_status_banner") {
                         GplCenteredContainer {
                             Surface(
-                                shape = RoundedCornerShape(14.dp),
-                                color = gplColors.goldSoft,
-                                modifier = Modifier.fillMaxWidth()
+                                shape = RoundedCornerShape(12.dp),
+                                color = if (highlightStatus) gplColors.goldSoft else gplColors.surfaceAlt,
+                                border = BorderStroke(
+                                    1.dp,
+                                    if (highlightStatus) gplColors.gold.copy(alpha = 0.6f) else gplColors.border
+                                ),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(bannerHeight)
                             ) {
-                                Text(
-                                    text = "👀 Mode Pratinjau Memori ($previewLeft dtk) — Ingat posisinya!",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = gplColors.onGoldSoft,
-                                    modifier = Modifier.padding(12.dp)
-                                )
-                            }
-                        }
-                    }
-                } else if (!finished && selectedLeftIdx != null) {
-                    val chosenLeft = selectedLeftIdx?.let { deck.getOrNull(it) }
-                    if (chosenLeft != null) {
-                        item {
-                            GplCenteredContainer {
-                                Surface(
-                                    shape = RoundedCornerShape(12.dp),
-                                    color = gplColors.goldSoft,
-                                    border = BorderStroke(1.dp, gplColors.gold.copy(alpha = 0.6f)),
-                                    modifier = Modifier.fillMaxWidth()
+                                Box(
+                                    contentAlignment = Alignment.CenterStart,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
                                 ) {
                                     Text(
-                                        text = "Dipilih: \"${chosenLeft.pakpak}\" — ketuk padanan Indonesianya di kanan.",
+                                        text = statusText,
                                         style = MaterialTheme.typography.labelMedium,
-                                        color = gplColors.onGoldSoft,
-                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp)
+                                        color = if (highlightStatus) gplColors.onGoldSoft else gplColors.textSecondary,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                 }
                             }
@@ -446,23 +440,21 @@ fun CocokkanKataScreen(
                 } else {
                     item {
                         GplCenteredContainer {
-                            GplShakeContainer(shakeKey = shakeTrigger) {
-                                Row(
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .animateContentSize()
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(
+                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                    modifier = Modifier.weight(1f)
                                 ) {
-                                    Column(
-                                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                                        modifier = Modifier.weight(1f)
-                                    ) {
-                                        Text("Pakpak", style = MaterialTheme.typography.labelLarge, color = gplColors.brandAccent)
-                                        deck.forEachIndexed { idx, pair ->
-                                            val isMatched = idx in matchedIndices
-                                            val isSelected = selectedLeftIdx == idx
-                                            val isHinted = hintedIdx == idx
-                                            val isWrong = wrongPair?.first == idx
+                                    Text("Pakpak", style = MaterialTheme.typography.labelLarge, color = gplColors.brandAccent)
+                                    deck.forEachIndexed { idx, pair ->
+                                        val isMatched = idx in matchedIndices
+                                        val isSelected = selectedLeftIdx == idx
+                                        val isHinted = hintedIdx == idx
+                                        val isWrong = wrongPair?.first == idx
+                                        GplShakeContainer(shakeKey = if (isWrong) shakeTrigger else 0) {
                                             MatchTileCard(
                                                 text = pair.pakpak,
                                                 isMatched = isMatched,
@@ -473,24 +465,27 @@ fun CocokkanKataScreen(
                                                 onClick = {
                                                     onPlaySfx(GplSfx.TAP)
                                                     wrongPair = null
-                                                    selectedLeftIdx = idx
+                                                    hintedIdx = null
+                                                    selectedLeftIdx = if (selectedLeftIdx == idx) null else idx
                                                 }
                                             )
                                         }
                                     }
+                                }
 
-                                    Column(
-                                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                                        modifier = Modifier.weight(1f)
-                                    ) {
-                                        Text("Indonesia", style = MaterialTheme.typography.labelLarge, color = gplColors.brandAccent)
-                                        val displayRight = if (previewLeft > 0) deck.withIndex().toList() else rightShuffled
-                                        displayRight.forEachIndexed { visualIdx, indexedPair ->
-                                            val pairIdx = indexedPair.index
-                                            val pair = indexedPair.value
-                                            val isMatched = pairIdx in matchedIndices
-                                            val isHinted = hintedIdx == pairIdx
-                                            val isWrong = wrongPair?.second == pairIdx
+                                Column(
+                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Text("Indonesia", style = MaterialTheme.typography.labelLarge, color = gplColors.brandAccent)
+                                    val displayRight = if (previewLeft > 0) deck.withIndex().toList() else rightShuffled
+                                    displayRight.forEachIndexed { visualIdx, indexedPair ->
+                                        val pairIdx = indexedPair.index
+                                        val pair = indexedPair.value
+                                        val isMatched = pairIdx in matchedIndices
+                                        val isHinted = hintedIdx == pairIdx
+                                        val isWrong = wrongPair?.second == pairIdx
+                                        GplShakeContainer(shakeKey = if (isWrong) shakeTrigger else 0) {
                                             MatchTileCard(
                                                 text = pair.indonesia,
                                                 isMatched = isMatched,
@@ -530,31 +525,45 @@ fun CocokkanKataScreen(
 
                     item {
                         GplCenteredContainer {
+                            val hasUnmatched = matchedIndices.size < deck.size
+                            val hintCanUse = previewLeft == 0 && !finished && hintedIdx == null && hasUnmatched
+                            val autoCanUse = previewLeft == 0 && !finished && hasUnmatched
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                                 OutlinedButton(
+                                    enabled = hintCanUse,
                                     onClick = {
                                         scope.launch {
-                                            val nextUnmatchedIdx = deck.indices.firstOrNull { it !in matchedIndices }
-                                            if (nextUnmatchedIdx != null && onSpendCoins(20, "Petunjuk Cocokkan Kata")) {
-                                                hintedIdx = nextUnmatchedIdx
-                                                selectedLeftIdx = nextUnmatchedIdx
+                                            if (previewLeft > 0 || hintedIdx != null) return@launch
+                                            val targetIdx = selectedLeftIdx?.takeIf { it !in matchedIndices }
+                                                ?: deck.indices.firstOrNull { it !in matchedIndices }
+                                                ?: return@launch
+                                            if (onSpendCoins(20, "Petunjuk Cocokkan Kata")) {
+                                                hintedIdx = targetIdx
+                                                selectedLeftIdx = targetIdx
                                             } else {
                                                 notice = "Koin tidak cukup (butuh 20 koin)."
                                             }
                                         }
                                     },
-                                    modifier = Modifier.weight(1f).height(48.dp)
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(48.dp)
+                                        .testTag("ck_hint_button")
                                 ) {
                                     Icon(Icons.Rounded.Lightbulb, contentDescription = null, modifier = Modifier.size(16.dp))
                                     Spacer(Modifier.width(4.dp))
-                                    Text("Hint (20)")
+                                    Text(if (hintedIdx != null) "Disorot" else "Hint (20)")
                                 }
                                 OutlinedButton(
+                                    enabled = autoCanUse,
                                     onClick = {
                                         scope.launch {
-                                            val nextUnmatchedIdx = deck.indices.firstOrNull { it !in matchedIndices }
-                                            if (nextUnmatchedIdx != null && onSpendCoins(30, "Auto-Match Cocokkan Kata")) {
-                                                matchedIndices = matchedIndices + nextUnmatchedIdx
+                                            if (previewLeft > 0) return@launch
+                                            val targetIdx = selectedLeftIdx?.takeIf { it !in matchedIndices }
+                                                ?: deck.indices.firstOrNull { it !in matchedIndices }
+                                                ?: return@launch
+                                            if (onSpendCoins(30, "Auto-Match Cocokkan Kata")) {
+                                                matchedIndices = matchedIndices + targetIdx
                                                 selectedLeftIdx = null
                                                 hintedIdx = null
                                                 score += 80
@@ -564,7 +573,10 @@ fun CocokkanKataScreen(
                                             }
                                         }
                                     },
-                                    modifier = Modifier.weight(1f).height(48.dp)
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(48.dp)
+                                        .testTag("ck_auto_button")
                                 ) {
                                     Icon(Icons.Rounded.AutoFixHigh, contentDescription = null, modifier = Modifier.size(16.dp))
                                     Spacer(Modifier.width(4.dp))
@@ -622,35 +634,33 @@ private fun MatchTileCard(
     onClick: () -> Unit
 ) {
     val gplColors = LocalGplColors.current
-    val scale by animateFloatAsState(
+    val bg by animateColorAsState(
         targetValue = when {
-            isSelected -> 1.03f
-            isMatched -> 0.98f
-            else -> 1f
+            isMatched -> gplColors.success.copy(alpha = 0.16f)
+            isWrong -> gplColors.error.copy(alpha = 0.18f)
+            isSelected -> gplColors.goldSoft
+            else -> gplColors.surface
         },
-        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
-        label = "match_tile_scale"
+        animationSpec = tween(durationMillis = 150),
+        label = "match_tile_bg"
     )
-    val bg = when {
-        isMatched -> gplColors.success.copy(alpha = 0.16f)
-        isWrong -> gplColors.error.copy(alpha = 0.18f)
-        isSelected -> gplColors.goldSoft
-        else -> gplColors.surface
-    }
-    val border = when {
-        isMatched -> gplColors.success
-        isWrong -> gplColors.error
-        isSelected -> gplColors.gold
-        else -> gplColors.border
-    }
+    val border by animateColorAsState(
+        targetValue = when {
+            isMatched -> gplColors.success
+            isWrong -> gplColors.error
+            isSelected -> gplColors.gold
+            else -> gplColors.border
+        },
+        animationSpec = tween(durationMillis = 150),
+        label = "match_tile_border"
+    )
     Surface(
         shape = RoundedCornerShape(14.dp),
         color = bg,
-        border = BorderStroke(if (isSelected || isMatched) 1.6.dp else 1.2.dp, border),
+        border = BorderStroke(1.4.dp, border),
         modifier = Modifier
             .fillMaxWidth()
             .defaultMinSize(minHeight = 48.dp)
-            .scale(scale)
             .clip(RoundedCornerShape(14.dp))
             .clickable(enabled = enabled, onClick = onClick)
             .then(if (tag.isNotBlank()) Modifier.testTag(tag) else Modifier)
@@ -665,7 +675,7 @@ private fun MatchTileCard(
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = if (isMatched) gplColors.success else gplColors.textPrimary,
-                maxLines = 2,
+                maxLines = 4,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
             )

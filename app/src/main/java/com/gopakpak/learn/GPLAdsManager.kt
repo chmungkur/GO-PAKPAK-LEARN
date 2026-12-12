@@ -23,6 +23,8 @@ import com.google.android.ump.UserMessagingPlatform
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import java.lang.ref.WeakReference
+import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
 object GPLAdsManager {
@@ -82,6 +84,9 @@ object GPLAdsManager {
     private var loadingInterstitial = false
 
     private val mainHandler = Handler(Looper.getMainLooper())
+    private val initExecutor = Executors.newSingleThreadExecutor()
+    private val consentInFlight = AtomicBoolean(false)
+    private val pendingConsentCallbacks = mutableListOf<() -> Unit>()
     private val pendingCallbacks = mutableListOf<() -> Unit>()
 
     private const val INTERSTITIAL_COOLDOWN_MS = 3 * 60 * 1000L
@@ -95,8 +100,31 @@ object GPLAdsManager {
         activity: Activity,
         onComplete: (() -> Unit)? = null
     ) {
+        if (initialized) {
+            onComplete?.let { mainHandler.post(it) }
+            return
+        }
+
+        if (onComplete != null) {
+            synchronized(pendingConsentCallbacks) {
+                pendingConsentCallbacks.add(onComplete)
+            }
+        }
+
+        if (!consentInFlight.compareAndSet(false, true)) {
+            return
+        }
+
+        val appContext = activity.applicationContext
+        val activityRef = WeakReference(activity)
         val consentInformation =
-            UserMessagingPlatform.getConsentInformation(activity)
+            UserMessagingPlatform.getConsentInformation(appContext)
+
+        if (activity.isFinishing || activity.isDestroyed) {
+            consentInFlight.set(false)
+            drainConsentCallbacksAndInitialize(appContext, consentInformation)
+            return
+        }
 
         val parameters =
             ConsentRequestParameters.Builder().build()
@@ -105,22 +133,37 @@ object GPLAdsManager {
             activity,
             parameters,
             {
-                UserMessagingPlatform.loadAndShowConsentFormIfRequired(activity) {
-                    initializeIfAllowed(
-                        activity.applicationContext,
-                        consentInformation,
-                        onComplete
-                    )
+                val currentActivity = activityRef.get()
+                if (currentActivity == null || currentActivity.isFinishing || currentActivity.isDestroyed) {
+                    consentInFlight.set(false)
+                    drainConsentCallbacksAndInitialize(appContext, consentInformation)
+                    return@requestConsentInfoUpdate
+                }
+                UserMessagingPlatform.loadAndShowConsentFormIfRequired(currentActivity) {
+                    consentInFlight.set(false)
+                    drainConsentCallbacksAndInitialize(appContext, consentInformation)
                 }
             },
             {
-                initializeIfAllowed(
-                    activity.applicationContext,
-                    consentInformation,
-                    onComplete
-                )
+                consentInFlight.set(false)
+                drainConsentCallbacksAndInitialize(appContext, consentInformation)
             }
         )
+    }
+
+    private fun drainConsentCallbacksAndInitialize(
+        context: Context,
+        consentInformation: ConsentInformation
+    ) {
+        val callbacks = synchronized(pendingConsentCallbacks) {
+            pendingConsentCallbacks.toList().also { pendingConsentCallbacks.clear() }
+        }
+        val combinedCallback: (() -> Unit)? = if (callbacks.isEmpty()) {
+            null
+        } else {
+            { callbacks.forEach { it() } }
+        }
+        initializeIfAllowed(context.applicationContext, consentInformation, combinedCallback)
     }
 
     private fun initializeIfAllowed(
@@ -145,7 +188,7 @@ object GPLAdsManager {
             initializing = true
         }
 
-        Thread {
+        initExecutor.execute {
             try {
                 MobileAds.initialize(
                     context,
@@ -168,7 +211,7 @@ object GPLAdsManager {
             }
 
             callbacks.forEach { callback -> mainHandler.post(callback) }
-        }.start()
+        }
     }
 
     fun isInitialized(): Boolean = initialized

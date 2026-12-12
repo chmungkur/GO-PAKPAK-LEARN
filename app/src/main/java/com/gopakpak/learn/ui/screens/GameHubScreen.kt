@@ -101,6 +101,7 @@ fun GameHubScreen(
 
     var unlockDialogTargetId by rememberSaveable { mutableStateOf<String?>(null) }
     var adStatusMessage by remember { mutableStateOf<String?>(null) }
+    var unlockInProgress by remember { mutableStateOf(false) }
 
 
     val wqCompleted = uiState.wordQuestLevels.values.count { it.completed }
@@ -319,7 +320,11 @@ fun GameHubScreen(
     unlockDialogTarget?.let { target ->
         val canAffordCoins = uiState.profile.coins >= BONUS_GAME_UNLOCK_COIN_COST
         AlertDialog(
-            onDismissRequest = { unlockDialogTargetId = null },
+            onDismissRequest = {
+                if (!unlockInProgress) {
+                    unlockDialogTargetId = null
+                }
+            },
             title = {
                 Text(
                     text = "🔓 Buka ${target.title}",
@@ -356,17 +361,21 @@ fun GameHubScreen(
             confirmButton = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                     Button(
-                        enabled = rewardedAdReady && !rewardedSessionActive && activity != null,
+                        enabled = rewardedAdReady && !rewardedSessionActive && !unlockInProgress && activity != null,
                         onClick = {
+                            if (unlockInProgress) return@Button
                             if (activity != null) {
+                                unlockInProgress = true
                                 GPLAdsManager.showRewarded(
                                     activity = activity,
                                     onRewardEarned = {
                                         onUnlockBonusGame(target.id, true)
+                                        unlockInProgress = false
                                         unlockDialogTargetId = null
                                         target.onOpen()
                                     },
                                     onUnavailable = {
+                                        unlockInProgress = false
                                         adStatusMessage = "Iklan reward belum tersedia saat ini (periksa koneksi atau buka dengan koin)."
                                     }
                                 )
@@ -388,16 +397,22 @@ fun GameHubScreen(
                         Text("Tonton Iklan Reward")
                     }
                     OutlinedButton(
-                        enabled = canAffordCoins,
+                        enabled = canAffordCoins && !unlockInProgress,
                         onClick = {
+                            if (unlockInProgress) return@OutlinedButton
                             scope.launch {
-                                val paid = onSpendCoins(BONUS_GAME_UNLOCK_COIN_COST, "Buka Game: ${target.title}")
-                                if (paid) {
-                                    onUnlockBonusGame(target.id, false)
-                                    unlockDialogTargetId = null
-                                    target.onOpen()
-                                } else {
-                                    adStatusMessage = "Koin tidak mencukupi (butuh $BONUS_GAME_UNLOCK_COIN_COST Koin)."
+                                unlockInProgress = true
+                                try {
+                                    val paid = onSpendCoins(BONUS_GAME_UNLOCK_COIN_COST, "Buka Game: ${target.title}")
+                                    if (paid) {
+                                        onUnlockBonusGame(target.id, false)
+                                        unlockDialogTargetId = null
+                                        target.onOpen()
+                                    } else {
+                                        adStatusMessage = "Koin tidak mencukupi (butuh $BONUS_GAME_UNLOCK_COIN_COST Koin)."
+                                    }
+                                } finally {
+                                    unlockInProgress = false
                                 }
                             }
                         },
@@ -426,6 +441,7 @@ fun GameHubScreen(
                     )
 
                     TextButton(
+                        enabled = !unlockInProgress,
                         onClick = { unlockDialogTargetId = null },
                         modifier = Modifier
                             .align(Alignment.End)

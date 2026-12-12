@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoFixHigh
@@ -68,8 +70,12 @@ import com.gopakpak.learn.ui.components.findActivity
 import com.gopakpak.learn.ui.components.stringSetSaver
 import com.gopakpak.learn.ui.theme.LocalGplColors
 import com.gopakpak.learn.ui.viewmodel.GplUiState
+import androidx.compose.material3.CircularProgressIndicator
+import com.gopakpak.learn.SusunKalimatQuestion
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private data class SentenceRoundItem(
     val maskedSentence: String,
@@ -90,7 +96,18 @@ fun SusunKalimatScreen(
 ) {
     val gplColors = LocalGplColors.current
     val context = LocalContext.current
-    val sentenceDataResult = remember(context) { runCatching { SusunKalimatData.load(context) } }
+    var sentenceDataResult by remember(context) {
+        mutableStateOf<Result<List<SusunKalimatQuestion>>?>(
+            SusunKalimatData.cachedOrNull()?.let { Result.success(it) }
+        )
+    }
+    LaunchedEffect(context) {
+        if (sentenceDataResult == null) {
+            sentenceDataResult = withContext(Dispatchers.IO) {
+                runCatching { SusunKalimatData.load(context) }
+            }
+        }
+    }
     val activity = context.findActivity()
     val scope = rememberCoroutineScope()
 
@@ -100,12 +117,12 @@ fun SusunKalimatScreen(
     var seed by rememberSaveable { mutableIntStateOf(kotlin.random.Random.nextInt()) }
     var notice by remember { mutableStateOf<String?>(null) }
 
-    BackHandler {
-        if (activeLevel != null) activeLevel = null else onExitToHub()
+    BackHandler(enabled = activeLevel != null) {
+        activeLevel = null
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        if (sentenceDataResult.isFailure) {
+        if (sentenceDataResult?.isFailure == true) {
             GplCenteredContainer {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -231,10 +248,25 @@ fun SusunKalimatScreen(
                     }
                 }
             }
+        } else if (sentenceDataResult == null) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier.fillMaxSize()
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    CircularProgressIndicator(color = gplColors.gold)
+                    Spacer(Modifier.height(12.dp))
+                    Text(
+                        text = "Menyiapkan kalimat Pakpak...",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = gplColors.textSecondary
+                    )
+                }
+            }
         } else {
             val level = activeLevel!!
             val count = 4 + level
-            val sentenceQuestions = sentenceDataResult.getOrNull().orEmpty()
+            val sentenceQuestions = sentenceDataResult?.getOrNull().orEmpty()
             val rounds: List<SentenceRoundItem> = remember(level, seed, sentenceQuestions) {
                 val wordPool = sentenceQuestions
                     .flatMap { question ->
@@ -251,8 +283,17 @@ fun SusunKalimatScreen(
                     .take((4 + level).coerceAtMost(sentenceQuestions.size))
                     .mapIndexed { questionIndex, q ->
                         val tokens = q.sentence.trim().split(Regex("\\s+"))
-                        val blankIdx = kotlin.random.Random(seed + questionIndex)
-                            .nextInt(tokens.size)
+                        val candidateIndices = tokens.indices.filter { idx ->
+                            val token = tokens[idx]
+                            val stripped = token.dropLast(token.takeLastWhile { ch -> ch in ".,!?;:" }.length)
+                            stripped.length >= 2
+                        }
+                        val blankRng = kotlin.random.Random(seed + questionIndex)
+                        val blankIdx = if (candidateIndices.isNotEmpty()) {
+                            candidateIndices[blankRng.nextInt(candidateIndices.size)]
+                        } else {
+                            blankRng.nextInt(tokens.size)
+                        }
                         val originalToken = tokens[blankIdx]
                         val suffix = originalToken.takeLastWhile { it in ".,!?;:" }
                         val targetWord = originalToken.dropLast(suffix.length)
@@ -305,7 +346,8 @@ fun SusunKalimatScreen(
                     if (passed) confettiTrigger++
                     onPlaySfx(if (passed) GplSfx.LEVEL_WIN else GplSfx.WRONG)
                     onRecordResult(level, score, stars, correctCount, mistakes, passed)
-                    if (level >= 2 && activity != null) {
+                    if (passed && level >= 2 && activity != null) {
+                        delay(900)
                         GPLAdsManager.showInterstitialIfReady(activity)
                     }
                 }
@@ -522,24 +564,38 @@ fun SusunKalimatScreen(
                                         }
 
                                         if (chosenWord == null) {
+                                            val hintUsed = hiddenOptions.isNotEmpty()
                                             Spacer(Modifier.height(10.dp))
                                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                                                 OutlinedButton(
+                                                    enabled = !hintUsed,
                                                     onClick = {
+                                                        if (hiddenOptions.isNotEmpty()) {
+                                                            notice = "Hint sudah digunakan untuk kalimat ini."
+                                                            return@OutlinedButton
+                                                        }
+                                                        val wrongs = item.options.filter { !it.equals(item.answerWord, true) && it !in hiddenOptions }
+                                                        if (wrongs.isEmpty()) {
+                                                            notice = "Tidak ada pilihan salah tersisa."
+                                                            return@OutlinedButton
+                                                        }
                                                         scope.launch {
-                                                            val wrongs = item.options.filter { !it.equals(item.answerWord, true) && it !in hiddenOptions }
-                                                            if (wrongs.isNotEmpty() && onSpendCoins(15, "Petunjuk Susun Kalimat")) {
+                                                            if (onSpendCoins(15, "Petunjuk Susun Kalimat")) {
                                                                 hiddenOptions = hiddenOptions + wrongs.take(2)
+                                                                onPlaySfx(GplSfx.TAP)
                                                             } else {
                                                                 notice = "Koin tidak cukup (butuh 15 koin)."
                                                             }
                                                         }
                                                     },
-                                                    modifier = Modifier.weight(1f).height(48.dp)
+                                                    modifier = Modifier
+                                                        .weight(1f)
+                                                        .height(48.dp)
+                                                        .testTag("sk_hint_button")
                                                 ) {
                                                     Icon(Icons.Rounded.Lightbulb, contentDescription = null, modifier = Modifier.size(16.dp))
                                                     Spacer(Modifier.width(4.dp))
-                                                    Text("Hint (15)")
+                                                    Text(if (hintUsed) "Hint Terpakai" else "Hint (15)")
                                                 }
                                                 OutlinedButton(
                                                     onClick = {
@@ -554,7 +610,10 @@ fun SusunKalimatScreen(
                                                             }
                                                         }
                                                     },
-                                                    modifier = Modifier.weight(1f).height(48.dp)
+                                                    modifier = Modifier
+                                                        .weight(1f)
+                                                        .height(48.dp)
+                                                        .testTag("sk_auto_button")
                                                 ) {
                                                     Icon(Icons.Rounded.AutoFixHigh, contentDescription = null, modifier = Modifier.size(16.dp))
                                                     Spacer(Modifier.width(4.dp))
@@ -570,40 +629,51 @@ fun SusunKalimatScreen(
                                         } else {
                                             val isAnswerRight = chosenWord.equals(item.answerWord, ignoreCase = true)
                                             val feedbackColor = if (isAnswerRight) gplColors.success else gplColors.error
-                                            Spacer(Modifier.height(12.dp))
-                                            Surface(
-                                                shape = RoundedCornerShape(12.dp),
-                                                color = feedbackColor.copy(alpha = 0.14f),
-                                                border = BorderStroke(1.dp, feedbackColor.copy(alpha = 0.5f)),
-                                                modifier = Modifier.fillMaxWidth().testTag("sk_feedback_banner")
-                                            ) {
-                                                Text(
-                                                    text = if (isAnswerRight) {
-                                                        "Tepat! Kalimat lengkap: \"${item.fullSentence}\""
-                                                    } else {
-                                                        "Kurang tepat. Kata benar: ${item.answerWord}"
-                                                    },
-                                                    style = MaterialTheme.typography.bodyMedium,
-                                                    fontWeight = FontWeight.Medium,
-                                                    color = feedbackColor,
-                                                    modifier = Modifier.padding(12.dp)
-                                                )
+                                            val feedbackRequester = remember { BringIntoViewRequester() }
+                                            LaunchedEffect(index, chosenWord) {
+                                                delay(80)
+                                                feedbackRequester.bringIntoView()
                                             }
-                                            Spacer(Modifier.height(10.dp))
-                                            Button(
-                                                onClick = {
-                                                    if (index + 1 >= rounds.size) finished = true else index++
-                                                },
-                                                colors = ButtonDefaults.buttonColors(
-                                                    containerColor = gplColors.actionContainer,
-                                                    contentColor = gplColors.onActionContainer
-                                                ),
+                                            Column(
                                                 modifier = Modifier
                                                     .fillMaxWidth()
-                                                    .height(48.dp)
-                                                    .testTag("sk_next_button")
+                                                    .bringIntoViewRequester(feedbackRequester)
                                             ) {
-                                                Text(if (index + 1 >= rounds.size) "Lihat Hasil" else "Kalimat Berikutnya")
+                                                Spacer(Modifier.height(12.dp))
+                                                Surface(
+                                                    shape = RoundedCornerShape(12.dp),
+                                                    color = feedbackColor.copy(alpha = 0.14f),
+                                                    border = BorderStroke(1.dp, feedbackColor.copy(alpha = 0.5f)),
+                                                    modifier = Modifier.fillMaxWidth().testTag("sk_feedback_banner")
+                                                ) {
+                                                    Text(
+                                                        text = if (isAnswerRight) {
+                                                            "Tepat! Kalimat lengkap: \"${item.fullSentence}\""
+                                                        } else {
+                                                            "Kurang tepat. Kata benar: ${item.answerWord}"
+                                                        },
+                                                        style = MaterialTheme.typography.bodyMedium,
+                                                        fontWeight = FontWeight.Medium,
+                                                        color = feedbackColor,
+                                                        modifier = Modifier.padding(12.dp)
+                                                    )
+                                                }
+                                                Spacer(Modifier.height(10.dp))
+                                                Button(
+                                                    onClick = {
+                                                        if (index + 1 >= rounds.size) finished = true else index++
+                                                    },
+                                                    colors = ButtonDefaults.buttonColors(
+                                                        containerColor = gplColors.actionContainer,
+                                                        contentColor = gplColors.onActionContainer
+                                                    ),
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .height(48.dp)
+                                                        .testTag("sk_next_button")
+                                                ) {
+                                                    Text(if (index + 1 >= rounds.size) "Lihat Hasil" else "Kalimat Berikutnya")
+                                                }
                                             }
                                         }
                                     }

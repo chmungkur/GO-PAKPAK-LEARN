@@ -2,8 +2,11 @@ package com.gopakpak.learn.audio
 
 import android.content.Context
 import android.media.AudioAttributes
+import android.media.AudioFocusRequest
+import android.media.AudioManager
 import android.media.MediaPlayer
 import android.media.SoundPool
+import android.os.Build
 import com.gopakpak.learn.R
 
 enum class GplSfx {
@@ -18,9 +21,42 @@ enum class GplSfx {
 class GPLAudioManager private constructor(context: Context) {
 
     private val appContext = context.applicationContext
+    private val audioManager = appContext.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
     private var soundPool: SoundPool? = null
     private val sfxIds = mutableMapOf<GplSfx, Int>()
     private var bgmPlayer: MediaPlayer? = null
+    private val bgmAttributes = AudioAttributes.Builder()
+        .setUsage(AudioAttributes.USAGE_GAME)
+        .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+        .build()
+    private var focusRequest: AudioFocusRequest? = null
+    @Volatile private var hasAudioFocus: Boolean = false
+    @Volatile private var duckedByFocus: Boolean = false
+
+    private val focusChangeListener = AudioManager.OnAudioFocusChangeListener { focusChange ->
+        when (focusChange) {
+            AudioManager.AUDIOFOCUS_GAIN -> {
+                hasAudioFocus = true
+                duckedByFocus = false
+                syncBgmState()
+            }
+            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> {
+                duckedByFocus = true
+                bgmPlayer?.setVolume(bgmVolume * 0.25f, bgmVolume * 0.25f)
+            }
+            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
+                hasAudioFocus = false
+                duckedByFocus = false
+                runCatching { bgmPlayer?.takeIf { it.isPlaying }?.pause() }
+            }
+            AudioManager.AUDIOFOCUS_LOSS -> {
+                hasAudioFocus = false
+                duckedByFocus = false
+                abandonBgmFocus()
+                runCatching { bgmPlayer?.takeIf { it.isPlaying }?.pause() }
+            }
+        }
+    }
 
     @Volatile var soundEnabled: Boolean = true
         private set
@@ -105,6 +141,42 @@ class GPLAudioManager private constructor(context: Context) {
         syncBgmState()
     }
 
+    private fun requestBgmFocus(): Boolean {
+        if (hasAudioFocus) return true
+        val am = audioManager ?: return true
+        val result = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val req = focusRequest ?: AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+                .setAudioAttributes(bgmAttributes)
+                .setAcceptsDelayedFocusGain(false)
+                .setWillPauseWhenDucked(false)
+                .setOnAudioFocusChangeListener(focusChangeListener)
+                .build()
+                .also { focusRequest = it }
+            am.requestAudioFocus(req)
+        } else {
+            @Suppress("DEPRECATION")
+            am.requestAudioFocus(
+                focusChangeListener,
+                AudioManager.STREAM_MUSIC,
+                AudioManager.AUDIOFOCUS_GAIN
+            )
+        }
+        hasAudioFocus = result == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
+        return hasAudioFocus
+    }
+
+    private fun abandonBgmFocus() {
+        val am = audioManager ?: return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            focusRequest?.let { runCatching { am.abandonAudioFocusRequest(it) } }
+        } else {
+            @Suppress("DEPRECATION")
+            runCatching { am.abandonAudioFocus(focusChangeListener) }
+        }
+        hasAudioFocus = false
+        duckedByFocus = false
+    }
+
     private fun syncBgmState() {
         bgmSyncCountForTest++
         val bgmActive = soundEnabled && bgmEnabled
@@ -114,8 +186,13 @@ class GPLAudioManager private constructor(context: Context) {
                 releaseBgmPlayer()
                 return
             }
-            if (shouldPlay) {
-                val player = bgmPlayer ?: MediaPlayer.create(appContext, R.raw.bgm_pakpak_calm)?.apply {
+            if (shouldPlay && requestBgmFocus()) {
+                val player = bgmPlayer ?: MediaPlayer.create(
+                    appContext,
+                    R.raw.bgm_pakpak_calm,
+                    bgmAttributes,
+                    AudioManager.AUDIO_SESSION_ID_GENERATE
+                )?.apply {
                     isLooping = true
                     setOnErrorListener { mp, _, _ ->
                         runCatching { mp.release() }
@@ -123,13 +200,17 @@ class GPLAudioManager private constructor(context: Context) {
                         true
                     }
                 }?.also { bgmPlayer = it }
-                player?.setVolume(bgmVolume, bgmVolume)
+                val targetVol = if (duckedByFocus) bgmVolume * 0.25f else bgmVolume
+                player?.setVolume(targetVol, targetVol)
                 if (player != null && !player.isPlaying) {
                     player.start()
                 }
             } else {
                 bgmPlayer?.let {
                     if (it.isPlaying) it.pause()
+                }
+                if (!shouldPlay) {
+                    abandonBgmFocus()
                 }
             }
         } catch (_: Throwable) {
@@ -138,6 +219,7 @@ class GPLAudioManager private constructor(context: Context) {
     }
 
     private fun releaseBgmPlayer() {
+        abandonBgmFocus()
         try {
             bgmPlayer?.let { player ->
                 if (player.isPlaying) player.stop()

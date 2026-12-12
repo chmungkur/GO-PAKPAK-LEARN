@@ -1,10 +1,13 @@
 package com.gopakpak.learn
 
 import android.app.Activity
+import android.os.Handler
+import android.os.Looper
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
+import androidx.core.os.HandlerCompat
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
@@ -31,6 +34,11 @@ object GPLBannerAd {
     }
 
     private val states = IdentityHashMap<FrameLayout, BannerState>()
+    private val mainHandler = Handler(Looper.getMainLooper())
+
+    private fun postForState(state: BannerState, action: () -> Unit) {
+        HandlerCompat.postDelayed(mainHandler, Runnable { action() }, state, 0L)
+    }
 
     fun load(
         activity: Activity,
@@ -80,7 +88,7 @@ object GPLBannerAd {
         container.addOnLayoutChangeListener(state.layoutListener)
         lifecycleOwner.lifecycle.addObserver(state.lifecycleObserver)
 
-        container.post {
+        postForState(state) {
             requestForCurrentWidth(state)
         }
     }
@@ -90,7 +98,6 @@ object GPLBannerAd {
         if (existing != null) {
             destroyState(container, existing)
         } else {
-            container.removeCallbacks(null)
             container.removeAllViews()
             container.visibility = View.GONE
         }
@@ -103,7 +110,7 @@ object GPLBannerAd {
         if (states[container] !== state) return
 
         states.remove(container)
-        container.removeCallbacks(null)
+        mainHandler.removeCallbacksAndMessages(state)
         container.removeOnLayoutChangeListener(state.layoutListener)
         state.lifecycleOwner.lifecycle.removeObserver(state.lifecycleObserver)
 
@@ -166,7 +173,7 @@ object GPLBannerAd {
         BannerAd.load(request, object : AdLoadCallback<BannerAd> {
 
             override fun onAdLoaded(ad: BannerAd) {
-                container.post {
+                postForState(state) {
                     state.isLoading = false
 
                     if (
@@ -177,7 +184,7 @@ object GPLBannerAd {
                         !container.isAttachedToWindow
                     ) {
                         ad.destroy()
-                        return@post
+                        return@postForState
                     }
 
                     val currentWidthDp =
@@ -189,7 +196,7 @@ object GPLBannerAd {
                     if (currentWidthDp != state.lastRequestedWidthDp) {
                         ad.destroy()
                         requestForCurrentWidth(state)
-                        return@post
+                        return@postForState
                     }
 
                     container.removeAllViews()
@@ -209,7 +216,7 @@ object GPLBannerAd {
             }
 
             override fun onAdFailedToLoad(error: LoadAdError) {
-                container.post {
+                postForState(state) {
                     state.isLoading = false
 
                     if (
@@ -217,7 +224,7 @@ object GPLBannerAd {
                         state.lifecycleOwner.lifecycle.currentState == Lifecycle.State.DESTROYED ||
                         activity.isFinishing ||
                         activity.isDestroyed
-                    ) return@post
+                    ) return@postForState
 
                     val currentWidthDp =
                         (

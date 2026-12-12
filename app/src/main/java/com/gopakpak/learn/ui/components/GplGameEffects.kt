@@ -2,6 +2,7 @@ package com.gopakpak.learn.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.animateIntAsState
@@ -26,10 +27,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
@@ -91,37 +89,34 @@ fun GplConfettiBurstOverlay(
         }
     }
 
-    var elapsedMs by remember(triggerKey) { mutableLongStateOf(0L) }
-    val durationMs = 1700L
+    val progress = remember(triggerKey) { Animatable(0f) }
 
     LaunchedEffect(triggerKey) {
-        val startNanos = withFrameNanos { it }
-        while (true) {
-            val now = withFrameNanos { it }
-            elapsedMs = (now - startNanos) / 1_000_000L
-            if (elapsedMs >= durationMs) break
-        }
+        progress.snapTo(0f)
+        progress.animateTo(
+            targetValue = 1f,
+            animationSpec = tween(durationMillis = 1700, easing = LinearEasing)
+        )
     }
 
-    val progress = (elapsedMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f)
-    if (progress < 1f) {
-        Canvas(modifier = modifier.fillMaxSize()) {
-            val t = elapsedMs / 1000f
-            val alpha = (1f - progress * progress).coerceIn(0f, 1f)
-            val gravity = 1.25f
-            particles.forEach { p ->
-                val x = (p.xFraction + p.vx * t) * size.width
-                val y = (p.startYFraction + p.vy * t + 0.5f * gravity * t * t) * size.height
-                if (y <= size.height + 40f) {
-                    val pxSize = p.sizeDp.dp.toPx()
-                    val rot = p.initialRotation + p.rotationSpeed * t
-                    rotate(degrees = rot, pivot = Offset(x, y)) {
-                        drawRect(
-                            color = p.color.copy(alpha = alpha),
-                            topLeft = Offset(x - pxSize / 2f, y - pxSize / 3f),
-                            size = Size(pxSize, pxSize * 0.65f)
-                        )
-                    }
+    Canvas(modifier = modifier.fillMaxSize()) {
+        val p = progress.value
+        if (p <= 0f || p >= 1f) return@Canvas
+        val t = p * 1.7f
+        val alpha = (1f - p * p).coerceIn(0f, 1f)
+        val gravity = 1.25f
+        particles.forEach { particle ->
+            val x = (particle.xFraction + particle.vx * t) * size.width
+            val y = (particle.startYFraction + particle.vy * t + 0.5f * gravity * t * t) * size.height
+            if (y <= size.height + 40f) {
+                val pxSize = particle.sizeDp.dp.toPx()
+                val rot = particle.initialRotation + particle.rotationSpeed * t
+                rotate(degrees = rot, pivot = Offset(x, y)) {
+                    drawRect(
+                        color = particle.color.copy(alpha = alpha),
+                        topLeft = Offset(x - pxSize / 2f, y - pxSize / 3f),
+                        size = Size(pxSize, pxSize * 0.65f)
+                    )
                 }
             }
         }
@@ -195,17 +190,17 @@ fun GplShakeContainer(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit
 ) {
-    val offsetX = remember { Animatable(0f) }
+    val offsetXDp = remember { Animatable(0f) }
     LaunchedEffect(shakeKey) {
         if (shakeKey > 0) {
-            val offsets = listOf(-14f, 14f, -10f, 10f, -5f, 0f)
-            offsets.forEach { target ->
-                offsetX.animateTo(target, animationSpec = tween(durationMillis = 45))
+            val offsetsDp = listOf(-8f, 8f, -5f, 5f, -2f, 0f)
+            offsetsDp.forEach { target ->
+                offsetXDp.animateTo(target, animationSpec = tween(durationMillis = 45))
             }
         }
     }
     Box(
-        modifier = modifier.offset { IntOffset(offsetX.value.roundToInt(), 0) }
+        modifier = modifier.offset { IntOffset(offsetXDp.value.dp.roundToPx(), 0) }
     ) {
         content()
     }

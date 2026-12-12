@@ -76,6 +76,7 @@ import com.gopakpak.learn.ui.components.GplCenteredContainer
 import com.gopakpak.learn.ui.components.GplConfettiBurstOverlay
 import com.gopakpak.learn.ui.components.GplGameProgressSummaryPill
 import com.gopakpak.learn.ui.components.GplRewardBannerPill
+import com.gopakpak.learn.ui.components.GplRewardedCoinsButton
 import com.gopakpak.learn.ui.components.GplStarRatingRow
 import com.gopakpak.learn.ui.components.findActivity
 import com.gopakpak.learn.ui.components.intListSaver
@@ -203,20 +204,104 @@ private fun generateSolvablePuzzle(steps: Int, seed: Int): List<Int> {
     return board.toList()
 }
 
-private fun pickBestHintTilePosition(board: List<Int>): Int? {
+private data class PuzzleSearchNode(
+    val f: Int,
+    val g: Int,
+    val emptyIdx: Int,
+    val firstMovePos: Int,
+    val board: List<Int>,
+    val packed: Long
+)
+
+private fun packPuzzleBoard(board: List<Int>): Long {
+    var acc = 0L
+    for (i in board.indices) {
+        val v = if (board[i] < 0) 8 else board[i]
+        acc = acc or ((v.toLong() and 0xFL) shl (i * 4))
+    }
+    return acc
+}
+
+private fun manhattanDistance(board: List<Int>): Int =
+    board.withIndex().sumOf { (idx, v) ->
+        if (v < 0) 0 else abs(idx / 3 - v / 3) + abs(idx % 3 - v % 3)
+    }
+
+private fun pickManhattanFallbackMove(board: List<Int>): Int? {
     val emptyIdx = board.indexOf(-1)
     if (emptyIdx < 0) return null
-    val neighbors = adjacentIndices(emptyIdx)
-    return neighbors.minByOrNull { neighborPos ->
+    return adjacentIndices(emptyIdx).minByOrNull { neighborPos ->
         val tileId = board[neighborPos]
         val simulatedBoard = board.toMutableList().apply {
             this[emptyIdx] = tileId
             this[neighborPos] = -1
         }
-        simulatedBoard.withIndex().sumOf { (idx, v) ->
-            if (v < 0) 0 else abs(idx / 3 - v / 3) + abs(idx % 3 - v % 3)
+        manhattanDistance(simulatedBoard)
+    }
+}
+
+internal fun solvePuzzleBestHintPosition(board: List<Int>): Int? {
+    if (board.size != 9 || board == SOLVED_BOARD) return null
+    val emptyIdx = board.indexOf(-1)
+    if (emptyIdx < 0) return null
+
+    val goalPacked = packPuzzleBoard(SOLVED_BOARD)
+    val pq = java.util.PriorityQueue<PuzzleSearchNode>(compareBy { it.f })
+    val bestG = HashMap<Long, Int>(1024)
+    bestG[packPuzzleBoard(board)] = 0
+
+    for (neighborPos in adjacentIndices(emptyIdx)) {
+        val nextBoard = board.toMutableList().apply {
+            this[emptyIdx] = this[neighborPos]
+            this[neighborPos] = -1
+        }
+        val nextPacked = packPuzzleBoard(nextBoard)
+        if (nextPacked == goalPacked) return neighborPos
+        bestG[nextPacked] = 1
+        pq.add(
+            PuzzleSearchNode(
+                f = 1 + manhattanDistance(nextBoard),
+                g = 1,
+                emptyIdx = neighborPos,
+                firstMovePos = neighborPos,
+                board = nextBoard,
+                packed = nextPacked
+            )
+        )
+    }
+
+    var expansions = 0
+    while (pq.isNotEmpty() && expansions < 60_000) {
+        val cur = pq.poll() ?: break
+        if (cur.g > (bestG[cur.packed] ?: Int.MAX_VALUE)) continue
+        if (cur.packed == goalPacked) return cur.firstMovePos
+        expansions++
+
+        for (neighborPos in adjacentIndices(cur.emptyIdx)) {
+            val nextBoard = cur.board.toMutableList().apply {
+                this[cur.emptyIdx] = this[neighborPos]
+                this[neighborPos] = -1
+            }
+            val nextPacked = packPuzzleBoard(nextBoard)
+            if (nextPacked == goalPacked) return cur.firstMovePos
+            val nextG = cur.g + 1
+            if (nextG < (bestG[nextPacked] ?: Int.MAX_VALUE)) {
+                bestG[nextPacked] = nextG
+                pq.add(
+                    PuzzleSearchNode(
+                        f = nextG + manhattanDistance(nextBoard),
+                        g = nextG,
+                        emptyIdx = neighborPos,
+                        firstMovePos = cur.firstMovePos,
+                        board = nextBoard,
+                        packed = nextPacked
+                    )
+                )
+            }
         }
     }
+
+    return pickManhattanFallbackMove(board)
 }
 
 private suspend fun loadPuzzleTilesAsync(
@@ -287,6 +372,7 @@ private suspend fun loadPuzzleTilesAsync(
 fun PuzzleGambarScreen(
     uiState: GplUiState,
     onPlaySfx: (GplSfx) -> Unit,
+    onEarnCoins: (Int, String) -> Unit = { _, _ -> },
     onSpendCoins: suspend (Int, String) -> Boolean,
     onRecordResult: (level: Int, score: Int, stars: Int, correctCount: Int, mistakes: Int, passed: Boolean) -> Unit,
     onExitToHub: () -> Unit
@@ -302,8 +388,8 @@ fun PuzzleGambarScreen(
     var replaySeed by rememberSaveable { mutableIntStateOf(1) }
     var notice by remember { mutableStateOf<String?>(null) }
 
-    BackHandler {
-        if (activeLevel != null) activeLevel = null else onExitToHub()
+    BackHandler(enabled = activeLevel != null) {
+        activeLevel = null
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -445,8 +531,9 @@ fun PuzzleGambarScreen(
             var resultRecorded by rememberSaveable(stage.level, replaySeed) { mutableStateOf(false) }
             var confettiTrigger by remember(stage.level, replaySeed) { mutableIntStateOf(0) }
 
-            LaunchedEffect(stage.level, replaySeed, solved) {
-                while (!solved) {
+            val isTimerRunning = !solved && slicedTiles != null && !showPreview
+            LaunchedEffect(stage.level, replaySeed, isTimerRunning) {
+                while (isTimerRunning) {
                     delay(1000)
                     elapsedSeconds++
                 }
@@ -467,6 +554,7 @@ fun PuzzleGambarScreen(
                         onPlaySfx(GplSfx.LEVEL_WIN)
                         onRecordResult(stage.level, finalScore, stars, 9, (moves - stage.shuffleSteps).coerceAtLeast(0), true)
                         if (stage.level >= 2 && activity != null) {
+                            delay(900)
                             GPLAdsManager.showInterstitialIfReady(activity)
                         }
                     }
@@ -767,22 +855,45 @@ fun PuzzleGambarScreen(
                                     }
                                     Spacer(Modifier.height(8.dp))
                                     OutlinedButton(
+                                        enabled = slicedTiles != null && hintedPos == null && !solved,
                                         onClick = {
+                                            if (slicedTiles == null) {
+                                                notice = "Menyiapkan kepingan puzzle..."
+                                                return@OutlinedButton
+                                            }
+                                            if (hintedPos != null) {
+                                                notice = "Langkah terbaik sudah disorot. Geser kepingan hijau!"
+                                                return@OutlinedButton
+                                            }
                                             scope.launch {
-                                                if (onSpendCoins(15, "Petunjuk Langkah Puzzle")) {
-                                                    hintedPos = pickBestHintTilePosition(board)
+                                                val bestMove = withContext(Dispatchers.Default) {
+                                                    solvePuzzleBestHintPosition(board)
+                                                }
+                                                if (bestMove == null) {
+                                                    notice = "Puzzle sudah selesai!"
+                                                } else if (onSpendCoins(15, "Petunjuk Langkah Puzzle")) {
+                                                    hintedPos = bestMove
                                                     onPlaySfx(GplSfx.TAP)
                                                 } else {
                                                     notice = "Koin tidak cukup (butuh 15 koin)."
                                                 }
                                             }
                                         },
-                                        modifier = Modifier.fillMaxWidth().height(48.dp)
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(48.dp)
+                                            .testTag("pz_hint_btn")
                                     ) {
                                         Icon(Icons.Rounded.Lightbulb, contentDescription = null, modifier = Modifier.size(16.dp))
                                         Spacer(Modifier.width(6.dp))
-                                        Text("Sorot Langkah Terbaik (15 Koin)")
+                                        Text(if (hintedPos != null) "Langkah Sudah Disorot" else "Sorot Langkah Terbaik (15 Koin)")
                                     }
+                                    Spacer(Modifier.height(8.dp))
+                                    GplRewardedCoinsButton(
+                                        rewardSourceLabel = "Bonus Iklan Puzzle Gambar",
+                                        onCoinsEarned = onEarnCoins,
+                                        onStatusMessage = { notice = it }
+                                    )
                                 }
                             }
                         }

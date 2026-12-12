@@ -187,11 +187,16 @@ object PakpakWordQuestEngine {
      * Dunia lainnya tetap menggunakan mekanisme standar.
      */
 
+    @Volatile
+    private var cachedCultureWords: List<QuestWord>? = null
+
     /**
      * Memuat sumber soal khusus Budaya Pakpak dari asset JSON.
      * Isi istilah dan pertanyaan dipertahankan sesuai dataset.
      */
     private fun loadCultureWords(context: Context): List<QuestWord> {
+        cachedCultureWords?.let { return it }
+
         val jsonText = context.assets
             .open("wordquest/world4_budaya_pakpak.json")
             .bufferedReader(Charsets.UTF_8)
@@ -199,7 +204,7 @@ object PakpakWordQuestEngine {
 
         val entries = JSONObject(jsonText).getJSONArray("entries")
 
-        return (0 until entries.length()).mapNotNull { index ->
+        val loaded = (0 until entries.length()).mapNotNull { index ->
             val item = entries.optJSONObject(index)
                 ?: return@mapNotNull null
 
@@ -221,6 +226,8 @@ object PakpakWordQuestEngine {
         }.distinctBy {
             "${normalize(it.pakpak)}|${normalize(it.indonesia)}"
         }
+        cachedCultureWords = loaded
+        return loaded
     }
 
     /**

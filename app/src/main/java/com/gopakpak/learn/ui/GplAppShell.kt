@@ -1,5 +1,6 @@
 package com.gopakpak.learn.ui
 
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -37,6 +38,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import com.gopakpak.learn.BuildConfig
 import com.gopakpak.learn.audio.GplSfx
 import com.gopakpak.learn.data.content.PakpakContentRepository
 import com.gopakpak.learn.ui.components.GplTopAppBar
@@ -132,7 +134,7 @@ private fun resolveTopBarTitles(entry: androidx.navigation.NavBackStackEntry?): 
         dest.hasRoute<GplRoute.Achievements>() -> "Prestasi & Lencana" to "Pencapaian Belajar"
         dest.hasRoute<GplRoute.CoinHistory>() -> "Riwayat Koin" to "Catatan Transaksi"
         dest.hasRoute<GplRoute.Settings>() -> "Pengaturan" to "Tema, Audio & Notifikasi"
-        dest.hasRoute<GplRoute.About>() -> "Tentang Aplikasi" to "GO PAKPAK LEARN 1.5.0"
+        dest.hasRoute<GplRoute.About>() -> "Tentang Aplikasi" to "GO PAKPAK LEARN ${BuildConfig.VERSION_NAME}"
         else -> "GO PAKPAK LEARN" to null
     }
 }
@@ -192,6 +194,7 @@ fun GplAppShell(
     val currentDest = navBackStackEntry?.destination
     val isTopLevel = currentDest.isTopLevel()
     val (barTitle, barSubtitle) = resolveTopBarTitles(navBackStackEntry)
+    val backDispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
 
     val topDestinations = listOf(
         TopLevelDestination(
@@ -248,7 +251,11 @@ fun GplAppShell(
                     canNavigateBack = !isTopLevel,
                     onBack = {
                         onPlaySfx(GplSfx.TAP)
-                        navController.popBackStack()
+                        if (backDispatcher != null) {
+                            backDispatcher.onBackPressed()
+                        } else {
+                            navController.popBackStack()
+                        }
                     },
                     coins = uiState.profile.coins,
                     onCoinsClick = {
@@ -401,27 +408,27 @@ fun GplAppShell(
                             uiState = uiState,
                             onOpenWordQuest = {
                                 onPlaySfx(GplSfx.TAP)
-                                navController.navigate(GplRoute.WordQuest)
+                                navController.navigate(GplRoute.WordQuest) { launchSingleTop = true }
                             },
                             onOpenCocokkanKata = {
                                 onPlaySfx(GplSfx.TAP)
-                                navController.navigate(GplRoute.CocokkanKata)
+                                navController.navigate(GplRoute.CocokkanKata) { launchSingleTop = true }
                             },
                             onOpenSusunKalimat = {
                                 onPlaySfx(GplSfx.TAP)
-                                navController.navigate(GplRoute.SusunKalimat)
+                                navController.navigate(GplRoute.SusunKalimat) { launchSingleTop = true }
                             },
                             onOpenTebakGambar = {
                                 onPlaySfx(GplSfx.TAP)
-                                navController.navigate(GplRoute.TebakGambarBudaya)
+                                navController.navigate(GplRoute.TebakGambarBudaya) { launchSingleTop = true }
                             },
                             onOpenPuzzleGambar = {
                                 onPlaySfx(GplSfx.TAP)
-                                navController.navigate(GplRoute.PuzzleGambarPakpak)
+                                navController.navigate(GplRoute.PuzzleGambarPakpak) { launchSingleTop = true }
                             },
                             onOpenTekaTeki = {
                                 onPlaySfx(GplSfx.TAP)
-                                navController.navigate(GplRoute.TekaTekiPakpak)
+                                navController.navigate(GplRoute.TekaTekiPakpak) { launchSingleTop = true }
                             },
                             onUnlockBonusGame = onUnlockBonusGame,
                             onSpendCoins = onSpendCoins
@@ -559,6 +566,7 @@ fun GplAppShell(
                         TebakGambarBudayaScreen(
                             uiState = uiState,
                             onPlaySfx = onPlaySfx,
+                            onEarnCoins = onEarnCoins,
                             onSpendCoins = onSpendCoins,
                             onRecordResult = { level, score, stars, correct, mistakes, passed ->
                                 onRecordBonusGameResult(
@@ -583,6 +591,7 @@ fun GplAppShell(
                         PuzzleGambarScreen(
                             uiState = uiState,
                             onPlaySfx = onPlaySfx,
+                            onEarnCoins = onEarnCoins,
                             onSpendCoins = onSpendCoins,
                             onRecordResult = { level, score, stars, correct, mistakes, passed ->
                                 onRecordBonusGameResult(
@@ -607,6 +616,7 @@ fun GplAppShell(
                         TekaTekiScreen(
                             uiState = uiState,
                             onPlaySfx = onPlaySfx,
+                            onEarnCoins = onEarnCoins,
                             onSpendCoins = onSpendCoins,
                             onRecordResult = { level, score, stars, correct, mistakes, passed ->
                                 onRecordBonusGameResult(

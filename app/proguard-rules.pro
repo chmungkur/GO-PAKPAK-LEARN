@@ -1,4 +1,4 @@
-# GO PAKPAK LEARN 1.5.0 R8 / ProGuard Configuration
+# GO PAKPAK LEARN 1.5.2 R8 / ProGuard Configuration
 # SDK consumer rules are supplied by dependencies.
 
 # Room Entities & DAOs
