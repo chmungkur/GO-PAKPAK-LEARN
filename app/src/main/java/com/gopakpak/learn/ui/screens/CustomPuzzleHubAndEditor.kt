@@ -34,6 +34,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CameraAlt
 import androidx.compose.material.icons.rounded.DeleteOutline
@@ -79,8 +81,12 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -110,6 +116,21 @@ private data class PendingPhotoEdit(
     val sourceType: String
 )
 
+private fun decodeDownsampledBitmap(path: String, reqSizePx: Int = 256): ImageBitmap? {
+    return runCatching {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(path, bounds)
+        val rawMin = minOf(bounds.outWidth, bounds.outHeight)
+        if (rawMin <= 0) return@runCatching null
+        var sampleSize = 1
+        while (rawMin / (sampleSize * 2) >= reqSizePx) {
+            sampleSize *= 2
+        }
+        val opts = BitmapFactory.Options().apply { inSampleSize = sampleSize }
+        BitmapFactory.decodeFile(path, opts)?.asImageBitmap()
+    }.getOrNull()
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun CustomPuzzleHubAndEditor(
@@ -128,7 +149,7 @@ internal fun CustomPuzzleHubAndEditor(
 
     var pendingEdit by remember { mutableStateOf<PendingPhotoEdit?>(null) }
     var decodingImage by remember { mutableStateOf(false) }
-    var tempCameraFile by remember { mutableStateOf<File?>(null) }
+    var tempCameraFilePath by rememberSaveable { mutableStateOf<String?>(null) }
     var photoToDelete by remember { mutableStateOf<CustomPuzzlePhotoEntity?>(null) }
     var photoToLaunch by remember { mutableStateOf<CustomPuzzlePhotoEntity?>(null) }
     var showHistoryDialog by rememberSaveable { mutableStateOf(false) }
@@ -169,8 +190,8 @@ internal fun CustomPuzzleHubAndEditor(
     val cameraLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.TakePicture()
     ) { ok ->
-        val file = tempCameraFile
-        tempCameraFile = null
+        val file = tempCameraFilePath?.let(::File)
+        tempCameraFilePath = null
         if (ok && file != null && file.exists() && file.length() > 0L) {
             decodingImage = true
             scope.launch {
@@ -312,15 +333,15 @@ internal fun CustomPuzzleHubAndEditor(
                                     onPlaySfx(GplSfx.TAP)
                                     try {
                                         val (file, uri) = CustomPuzzleStorage.createTempCameraCaptureUri(context)
-                                        tempCameraFile = file
+                                        tempCameraFilePath = file.absolutePath
                                         cameraLauncher.launch(uri)
                                     } catch (_: ActivityNotFoundException) {
-                                        tempCameraFile?.delete()
-                                        tempCameraFile = null
+                                        tempCameraFilePath?.let { File(it).delete() }
+                                        tempCameraFilePath = null
                                         onNotice("Kamera tidak tersedia di perangkat ini. Pilih foto dari galeri.")
                                     } catch (_: Exception) {
-                                        tempCameraFile?.delete()
-                                        tempCameraFile = null
+                                        tempCameraFilePath?.let { File(it).delete() }
+                                        tempCameraFilePath = null
                                         onNotice("Tidak dapat membuka kamera. Pilih foto dari galeri.")
                                     }
                                 },
@@ -388,7 +409,7 @@ internal fun CustomPuzzleHubAndEditor(
                         val path = File(photo.thumbPath).takeIf { it.exists() }?.absolutePath
                             ?: File(photo.imagePath).takeIf { it.exists() }?.absolutePath
                             ?: return@withContext null
-                        runCatching { BitmapFactory.decodeFile(path)?.asImageBitmap() }.getOrNull()
+                        decodeDownsampledBitmap(path, reqSizePx = 256)
                     }
                 }
                 val defaultMode = runCatching { PuzzlePlayMode.valueOf(photo.defaultMode) }
@@ -551,7 +572,9 @@ internal fun CustomPuzzleHubAndEditor(
                         onNotice("Foto \"${target.title}\" telah dihapus.")
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = gplColors.error, contentColor = Color.White),
-                    modifier = Modifier.testTag("cp_confirm_delete_btn")
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .testTag("cp_confirm_delete_btn")
                 ) {
                     Text("Hapus Foto")
                 }
@@ -559,7 +582,9 @@ internal fun CustomPuzzleHubAndEditor(
             dismissButton = {
                 TextButton(
                     onClick = { photoToDelete = null },
-                    modifier = Modifier.testTag("cp_cancel_delete_btn")
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .testTag("cp_cancel_delete_btn")
                 ) {
                     Text("Batal")
                 }
@@ -584,7 +609,7 @@ internal fun CustomPuzzleHubAndEditor(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.height(320.dp)
                 ) {
-                    items(sessions.take(30)) { s ->
+                    items(sessions.take(30), key = { it.sessionId }) { s ->
                         val statusLabel = when (s.status) {
                             "COMPLETED" -> "Selesai"
                             "RESTARTED" -> "Diacak Ulang"
@@ -612,7 +637,10 @@ internal fun CustomPuzzleHubAndEditor(
                 }
             },
             confirmButton = {
-                TextButton(onClick = { showHistoryDialog = false }) {
+                TextButton(
+                    onClick = { showHistoryDialog = false },
+                    modifier = Modifier.minimumInteractiveComponentSize()
+                ) {
                     Text("Tutup")
                 }
             }
@@ -654,16 +682,18 @@ private fun LaunchCustomPuzzleDialog(
                             shape = RoundedCornerShape(50),
                             color = if (selected) gplColors.actionContainer else gplColors.surfaceAlt,
                             modifier = Modifier
+                                .defaultMinSize(minHeight = 48.dp)
                                 .clip(RoundedCornerShape(50))
                                 .clickable { mode = m }
                                 .testTag("cp_launch_mode_${m.name}")
                         ) {
-                            Text(
-                                text = m.label,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = if (selected) gplColors.onActionContainer else gplColors.textPrimary,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
-                            )
+                            Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
+                                Text(
+                                    text = m.label,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = if (selected) gplColors.onActionContainer else gplColors.textPrimary
+                                )
+                            }
                         }
                     }
                 }
@@ -675,32 +705,65 @@ private fun LaunchCustomPuzzleDialog(
                             shape = RoundedCornerShape(50),
                             color = if (selected) gplColors.gold else gplColors.surfaceAlt,
                             modifier = Modifier
+                                .defaultMinSize(minHeight = 48.dp)
                                 .clip(RoundedCornerShape(50))
                                 .clickable {
                                     cols = preset.gridSize
                                     rows = preset.gridSize
                                 }
                         ) {
-                            Text(
-                                text = "${preset.gridSize}×${preset.gridSize}",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = if (selected) gplColors.navy else gplColors.textPrimary,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                            )
+                            Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                                Text(
+                                    text = "${preset.gridSize}×${preset.gridSize}",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = if (selected) gplColors.navy else gplColors.textPrimary
+                                )
+                            }
                         }
                     }
                 }
-                Row(
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text("Kustom Kolom/Baris:", style = MaterialTheme.typography.bodySmall, color = gplColors.textSecondary)
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                        OutlinedButton(enabled = cols > 2, onClick = { cols-- }, contentPadding = PaddingValues(horizontal = 10.dp)) { Text("K-") }
-                        OutlinedButton(enabled = cols < 7, onClick = { cols++ }, contentPadding = PaddingValues(horizontal = 10.dp)) { Text("K+") }
-                        OutlinedButton(enabled = rows > 2, onClick = { rows-- }, contentPadding = PaddingValues(horizontal = 10.dp)) { Text("B-") }
-                        OutlinedButton(enabled = rows < 7, onClick = { rows++ }, contentPadding = PaddingValues(horizontal = 10.dp)) { Text("B+") }
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                    Row(
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Kolom: $cols", style = MaterialTheme.typography.bodySmall, color = gplColors.textSecondary)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            OutlinedButton(
+                                enabled = cols > 2,
+                                onClick = { cols-- },
+                                contentPadding = PaddingValues(horizontal = 12.dp),
+                                modifier = Modifier.minimumInteractiveComponentSize()
+                            ) { Text("-") }
+                            OutlinedButton(
+                                enabled = cols < 7,
+                                onClick = { cols++ },
+                                contentPadding = PaddingValues(horizontal = 12.dp),
+                                modifier = Modifier.minimumInteractiveComponentSize()
+                            ) { Text("+") }
+                        }
+                    }
+                    Row(
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Baris: $rows", style = MaterialTheme.typography.bodySmall, color = gplColors.textSecondary)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            OutlinedButton(
+                                enabled = rows > 2,
+                                onClick = { rows-- },
+                                contentPadding = PaddingValues(horizontal = 12.dp),
+                                modifier = Modifier.minimumInteractiveComponentSize()
+                            ) { Text("-") }
+                            OutlinedButton(
+                                enabled = rows < 7,
+                                onClick = { rows++ },
+                                contentPadding = PaddingValues(horizontal = 12.dp),
+                                modifier = Modifier.minimumInteractiveComponentSize()
+                            ) { Text("+") }
+                        }
                     }
                 }
                 Surface(
@@ -731,13 +794,18 @@ private fun LaunchCustomPuzzleDialog(
                     containerColor = gplColors.actionContainer,
                     contentColor = gplColors.onActionContainer
                 ),
-                modifier = Modifier.testTag("cp_launch_start_btn")
+                modifier = Modifier
+                    .minimumInteractiveComponentSize()
+                    .testTag("cp_launch_start_btn")
             ) {
                 Text("Mulai Susun")
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.minimumInteractiveComponentSize()
+            ) {
                 Text("Batal")
             }
         }
@@ -873,11 +941,23 @@ private fun CustomPhotoCropEditor(
                             valueRange = 1f..4f
                         )
 
+                        val focusManager = LocalFocusManager.current
+                        val keyboardController = LocalSoftwareKeyboardController.current
                         OutlinedTextField(
                             value = title,
                             onValueChange = { title = it.take(40) },
                             label = { Text("Judul Foto Puzzle") },
                             singleLine = true,
+                            keyboardOptions = KeyboardOptions(
+                                capitalization = KeyboardCapitalization.Words,
+                                imeAction = ImeAction.Done
+                            ),
+                            keyboardActions = KeyboardActions(
+                                onDone = {
+                                    keyboardController?.hide()
+                                    focusManager.clearFocus()
+                                }
+                            ),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .testTag("cp_title_input")
@@ -893,14 +973,14 @@ private fun CustomPhotoCropEditor(
                                     shape = RoundedCornerShape(50),
                                     color = if (selected) gplColors.actionContainer else gplColors.surfaceAlt,
                                     modifier = Modifier
+                                        .defaultMinSize(minHeight = 48.dp)
                                         .clip(RoundedCornerShape(50))
                                         .clickable {
                                             onPlaySfx(GplSfx.TAP)
                                             mode = m
                                         }
-                                        .defaultMinSize(minHeight = 40.dp)
                                 ) {
-                                    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)) {
+                                    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
                                         Text(
                                             text = m.label,
                                             style = MaterialTheme.typography.labelMedium,
@@ -922,14 +1002,14 @@ private fun CustomPhotoCropEditor(
                                     shape = RoundedCornerShape(50),
                                     color = if (selected) gplColors.gold else gplColors.surfaceAlt,
                                     modifier = Modifier
+                                        .defaultMinSize(minHeight = 48.dp)
                                         .clip(RoundedCornerShape(50))
                                         .clickable {
                                             cols = preset.gridSize
                                             rows = preset.gridSize
                                         }
-                                        .defaultMinSize(minHeight = 40.dp)
                                 ) {
-                                    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
+                                    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
                                         Text(
                                             text = "${preset.gridSize}×${preset.gridSize}",
                                             style = MaterialTheme.typography.labelMedium,
@@ -942,11 +1022,11 @@ private fun CustomPhotoCropEditor(
                                 shape = RoundedCornerShape(50),
                                 color = if (cols != rows || showCustomStepper) gplColors.gold else gplColors.surfaceAlt,
                                 modifier = Modifier
+                                    .defaultMinSize(minHeight = 48.dp)
                                     .clip(RoundedCornerShape(50))
                                     .clickable { showCustomStepper = !showCustomStepper }
-                                    .defaultMinSize(minHeight = 40.dp)
                             ) {
-                                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
                                     Icon(Icons.Rounded.Tune, contentDescription = null, modifier = Modifier.size(14.dp))
                                     Spacer(Modifier.width(4.dp))
                                     Text("Kustom", style = MaterialTheme.typography.labelMedium)
@@ -955,17 +1035,48 @@ private fun CustomPhotoCropEditor(
                         }
                         if (showCustomStepper) {
                             Spacer(Modifier.height(8.dp))
-                            Row(
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Text("Kolom: $cols • Baris: $rows", style = MaterialTheme.typography.bodySmall, color = gplColors.textSecondary)
-                                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    OutlinedButton(enabled = cols > 2, onClick = { cols-- }, contentPadding = PaddingValues(horizontal = 10.dp)) { Text("K-") }
-                                    OutlinedButton(enabled = cols < 7, onClick = { cols++ }, contentPadding = PaddingValues(horizontal = 10.dp)) { Text("K+") }
-                                    OutlinedButton(enabled = rows > 2, onClick = { rows-- }, contentPadding = PaddingValues(horizontal = 10.dp)) { Text("B-") }
-                                    OutlinedButton(enabled = rows < 7, onClick = { rows++ }, contentPadding = PaddingValues(horizontal = 10.dp)) { Text("B+") }
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                                Row(
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Text("Kolom: $cols", style = MaterialTheme.typography.bodySmall, color = gplColors.textSecondary)
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        OutlinedButton(
+                                            enabled = cols > 2,
+                                            onClick = { cols-- },
+                                            contentPadding = PaddingValues(horizontal = 12.dp),
+                                            modifier = Modifier.minimumInteractiveComponentSize()
+                                        ) { Text("-") }
+                                        OutlinedButton(
+                                            enabled = cols < 7,
+                                            onClick = { cols++ },
+                                            contentPadding = PaddingValues(horizontal = 12.dp),
+                                            modifier = Modifier.minimumInteractiveComponentSize()
+                                        ) { Text("+") }
+                                    }
+                                }
+                                Row(
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Text("Baris: $rows", style = MaterialTheme.typography.bodySmall, color = gplColors.textSecondary)
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        OutlinedButton(
+                                            enabled = rows > 2,
+                                            onClick = { rows-- },
+                                            contentPadding = PaddingValues(horizontal = 12.dp),
+                                            modifier = Modifier.minimumInteractiveComponentSize()
+                                        ) { Text("-") }
+                                        OutlinedButton(
+                                            enabled = rows < 7,
+                                            onClick = { rows++ },
+                                            contentPadding = PaddingValues(horizontal = 12.dp),
+                                            modifier = Modifier.minimumInteractiveComponentSize()
+                                        ) { Text("+") }
+                                    }
                                 }
                             }
                         }

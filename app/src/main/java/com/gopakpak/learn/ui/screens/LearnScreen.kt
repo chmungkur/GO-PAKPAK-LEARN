@@ -33,6 +33,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -64,12 +65,20 @@ fun LearnScreen(
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
 
     val topics = PakpakContentRepository.lessonTopics
-    val completedCount = topics.count { uiState.lessonProgress[it.id]?.completed == true }
-    val umpamaReadCount = uiState.completedContentKeys.count { it.startsWith("umpama:") }
+    val completedCount = remember(uiState.lessonProgress) {
+        topics.count { uiState.lessonProgress[it.id]?.completed == true }
+    }
+    val umpamaReadCount = remember(uiState.completedContentKeys) {
+        uiState.completedContentKeys.count { it.startsWith("umpama:") }
+    }
     val conversationCategories = PakpakContentRepository.conversationsByCategory
-    val totalDialogs = conversationCategories.sumOf { (_, list) -> list.size }
-    val completedDialogs = conversationCategories.sumOf { (cat, list) ->
-        list.count { "chat:$cat:${it.title}" in uiState.completedContentKeys }
+    val totalDialogs = remember(conversationCategories) {
+        conversationCategories.sumOf { (_, list) -> list.size }
+    }
+    val completedDialogs = remember(uiState.completedContentKeys, conversationCategories) {
+        conversationCategories.sumOf { (cat, list) ->
+            list.count { "chat:$cat:${it.title}" in uiState.completedContentKeys }
+        }
     }
     val quizSummary = uiState.gameSummaries["quiz"]
 
@@ -378,7 +387,7 @@ private fun LearnTopicRowCard(
                         text = title,
                         style = MaterialTheme.typography.titleMedium,
                         color = gplColors.textPrimary,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false)
                     )

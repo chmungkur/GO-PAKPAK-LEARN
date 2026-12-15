@@ -32,6 +32,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Bookmark
@@ -73,11 +75,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import com.gopakpak.learn.BuildConfig
 import com.gopakpak.learn.data.local.GplRepository
@@ -107,10 +113,12 @@ fun ProfileScreen(
 ) {
     val gplColors = LocalGplColors.current
     val profile = uiState.profile
-    val level = GplRepository.levelFromXp(profile.xp)
-    val levelTitle = GplRepository.titleForLevel(level)
-    val xpInto = GplRepository.xpIntoCurrentLevel(profile.xp)
-    val unlockedAchievements = uiState.achievements.count { it.unlocked }
+    val level = remember(profile.xp) { GplRepository.levelFromXp(profile.xp) }
+    val levelTitle = remember(level) { GplRepository.titleForLevel(level) }
+    val xpInto = remember(profile.xp) { GplRepository.xpIntoCurrentLevel(profile.xp) }
+    val unlockedAchievements = remember(uiState.achievements) {
+        uiState.achievements.count { it.unlocked }
+    }
 
     var showEditDialog by rememberSaveable { mutableStateOf(false) }
 
@@ -287,11 +295,23 @@ fun ProfileScreen(
             title = { Text("Ubah Profil Pelajar", color = gplColors.textPrimary) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    val focusManager = LocalFocusManager.current
+                    val keyboardController = LocalSoftwareKeyboardController.current
                     OutlinedTextField(
                         value = nameInput,
                         onValueChange = { nameInput = it },
                         label = { Text("Nama Tampilan") },
                         singleLine = true,
+                        keyboardOptions = KeyboardOptions(
+                            capitalization = KeyboardCapitalization.Words,
+                            imeAction = ImeAction.Done
+                        ),
+                        keyboardActions = KeyboardActions(
+                            onDone = {
+                                keyboardController?.hide()
+                                focusManager.clearFocus()
+                            }
+                        ),
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("profile_name_input")
@@ -405,8 +425,12 @@ fun FavoritesScreen(
 ) {
     val gplColors = LocalGplColors.current
     var filterType by rememberSaveable { mutableStateOf("Semua") }
-    val types = listOf("Semua") + uiState.favorites.map { it.type }.distinct()
-    val filtered = uiState.favorites.filter { filterType == "Semua" || it.type == filterType }
+    val types = remember(uiState.favorites) {
+        listOf("Semua") + uiState.favorites.map { it.type }.distinct()
+    }
+    val filtered = remember(uiState.favorites, filterType) {
+        uiState.favorites.filter { filterType == "Semua" || it.type == filterType }
+    }
 
     LazyColumn(
         contentPadding = PaddingValues(16.dp),

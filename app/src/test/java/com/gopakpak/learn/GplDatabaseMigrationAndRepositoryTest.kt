@@ -198,7 +198,7 @@ class GplDatabaseMigrationAndRepositoryTest {
 
         val migratedDb = Room.databaseBuilder(context, GplDatabase::class.java, dbName)
             .allowMainThreadQueries()
-            .addMigrations(GplDatabase.MIGRATION_1_2, GplDatabase.MIGRATION_2_3)
+            .addMigrations(GplDatabase.MIGRATION_1_2, GplDatabase.MIGRATION_2_3, GplDatabase.MIGRATION_3_4)
             .build()
         try {
             val kosakata = migratedDb.lessonProgressDao().getById("kosakata")
@@ -282,6 +282,27 @@ class GplDatabaseMigrationAndRepositoryTest {
             detail = "Skor 450"
         )
         assertEquals(6, repo.gameSummariesFlow.first()["puzzle_gambar"]?.unlockedLevel)
+        assertTrue(GplRepository.bonusGameLevelKey("puzzle_gambar", 5) in repo.completedContentKeysFlow.first())
+
+        repo.recordBonusGameResult(
+            gameId = "puzzle_gambar",
+            level = 10,
+            maxLevel = 10,
+            score = 680,
+            stars = 3,
+            correctCount = 9,
+            mistakes = 0,
+            passed = true,
+            historyType = "Game Budaya",
+            historyTitle = "Puzzle Gambar Tahap 10",
+            detail = "Skor 680 • 3 bintang"
+        )
+        assertEquals(10, repo.gameSummariesFlow.first()["puzzle_gambar"]?.unlockedLevel)
+        assertTrue(GplRepository.bonusGameLevelKey("puzzle_gambar", 10) in repo.completedContentKeysFlow.first())
+
+        repo.resetGameProgress("puzzle_gambar")
+        assertEquals(1, repo.gameSummariesFlow.first()["puzzle_gambar"]?.unlockedLevel)
+        assertFalse(GplRepository.bonusGameLevelKey("puzzle_gambar", 10) in repo.completedContentKeysFlow.first())
 
         // Failed Cocokkan Kata attempt keeps unlockedLevel unchanged
         repo.resetGameProgress("cocokkan_kata")
@@ -348,7 +369,7 @@ class GplDatabaseMigrationAndRepositoryTest {
 
         val migratedDb = Room.databaseBuilder(context, GplDatabase::class.java, dbName)
             .allowMainThreadQueries()
-            .addMigrations(GplDatabase.MIGRATION_2_3)
+            .addMigrations(GplDatabase.MIGRATION_2_3, GplDatabase.MIGRATION_3_4)
             .build()
         try {
             val summary = migratedDb.gameSummaryDao().getById("puzzle_gambar")

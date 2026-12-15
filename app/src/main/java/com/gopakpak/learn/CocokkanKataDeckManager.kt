@@ -1,6 +1,7 @@
 package com.gopakpak.learn
 
 import android.content.Context
+import androidx.core.content.edit
 import java.util.Locale
 import kotlin.random.Random
 
@@ -124,9 +125,9 @@ internal object CocokkanKataDeckManager {
 
         used.addAll(pickedKeys)
 
-        prefs.edit()
-            .putStringSet(KEY_USED_PAIRS, used)
-            .apply()
+        prefs.edit {
+            putStringSet(KEY_USED_PAIRS, used)
+        }
 
         return picked
     }
@@ -136,9 +137,8 @@ internal object CocokkanKataDeckManager {
         context.getSharedPreferences(
             PREFS,
             Context.MODE_PRIVATE
-        )
-            .edit()
-            .remove(KEY_USED_PAIRS)
-            .apply()
+        ).edit {
+            remove(KEY_USED_PAIRS)
+        }
     }
 }

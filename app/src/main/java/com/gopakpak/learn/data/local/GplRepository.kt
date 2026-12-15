@@ -1,6 +1,8 @@
 package com.gopakpak.learn.data.local
 
 import android.content.Context
+import androidx.core.content.edit
+import androidx.room.withTransaction
 import com.gopakpak.learn.GPLCoinManager
 import com.gopakpak.learn.GPLStore
 import com.gopakpak.learn.PakpakWordQuestProgress
@@ -29,7 +31,8 @@ class GplRepository private constructor(context: Context) {
     private val bonusUnlockPrefs = appContext.getSharedPreferences("gpl_unlocked_bonus_games_v1", Context.MODE_PRIVATE)
     private val onboardingPrefs = appContext.getSharedPreferences("gpl_onboarding_v1", Context.MODE_PRIVATE)
     private val _unlockedBonusGamesFlow = MutableStateFlow(
-        bonusUnlockPrefs.getStringSet("unlocked_ids", emptySet())?.toSet() ?: emptySet()
+        (bonusUnlockPrefs.getStringSet("unlocked_ids", emptySet())?.toSet() ?: emptySet()) +
+            ALL_BONUS_GAME_IDS
     )
     val unlockedBonusGamesFlow: StateFlow<Set<String>> = _unlockedBonusGamesFlow.asStateFlow()
 
@@ -42,6 +45,7 @@ class GplRepository private constructor(context: Context) {
         scope.launch {
             writeMutex.withLock {
                 LegacyMigrationHelper.migrateIfNeeded(appContext, db)
+                ensureBonusGameCompletionsBackfilledInternal()
                 touchDailyStreakInternal()
                 evaluateAchievementsInternal()
             }
@@ -98,6 +102,7 @@ class GplRepository private constructor(context: Context) {
     suspend fun ensureInitialized() {
         writeMutex.withLock {
             LegacyMigrationHelper.migrateIfNeeded(appContext, db)
+            ensureBonusGameCompletionsBackfilledInternal()
         }
     }
 
@@ -115,7 +120,7 @@ class GplRepository private constructor(context: Context) {
     }
 
     fun setOnboardingDismissed(dismissed: Boolean) {
-        onboardingPrefs.edit().putBoolean("dismissed", dismissed).apply()
+        onboardingPrefs.edit { putBoolean("dismissed", dismissed) }
         _onboardingDismissedFlow.value = dismissed
     }
 
@@ -126,11 +131,11 @@ class GplRepository private constructor(context: Context) {
             val updated = transform(current).copy(id = 1, legacyMigrated = true)
             db.settingsDao().upsertSettings(updated)
 
-            GPLStore.settings(appContext).edit()
-                .putBoolean("sound", updated.soundEnabled)
-                .putInt("font_size", updated.fontScalePreset)
-                .putBoolean("notifications", updated.remindersEnabled)
-                .apply()
+            GPLStore.settings(appContext).edit {
+                putBoolean("sound", updated.soundEnabled)
+                putInt("font_size", updated.fontScalePreset)
+                putBoolean("notifications", updated.remindersEnabled)
+            }
         }
     }
 
@@ -161,7 +166,7 @@ class GplRepository private constructor(context: Context) {
             }
             if (legacyKey != null) {
                 appContext.getSharedPreferences("learning_progress", Context.MODE_PRIVATE)
-                    .edit().putBoolean(legacyKey, nowCompleted).apply()
+                    .edit { putBoolean(legacyKey, nowCompleted) }
             }
             if (shouldAward) {
                 awardLearningInternal(
@@ -282,14 +287,16 @@ class GplRepository private constructor(context: Context) {
         if (amount <= 0) return db.profileDao().getProfile()?.coins ?: 0
         return writeMutex.withLock {
             LegacyMigrationHelper.migrateIfNeeded(appContext, db)
-            val profile = db.profileDao().getProfile() ?: LearnerProfileEntity()
-            val nextBalance = (profile.coins.toLong() + amount).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
-            db.profileDao().upsertProfile(profile.copy(coins = nextBalance))
-            db.coinTransactionDao().insert(
-                CoinTransactionEntity(amount = amount, type = "EARN", description = description)
-            )
-            GPLCoinManager.addCoins(appContext, amount, description)
-            nextBalance
+            db.withTransaction {
+                val profile = db.profileDao().getProfile() ?: LearnerProfileEntity()
+                val nextBalance = (profile.coins.toLong() + amount).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+                db.profileDao().upsertProfile(profile.copy(coins = nextBalance))
+                db.coinTransactionDao().insert(
+                    CoinTransactionEntity(amount = amount, type = "EARN", description = description)
+                )
+                GPLCoinManager.addCoins(appContext, amount, description)
+                nextBalance
+            }
         }
     }
 
@@ -297,15 +304,17 @@ class GplRepository private constructor(context: Context) {
         if (amount <= 0) return false
         return writeMutex.withLock {
             LegacyMigrationHelper.migrateIfNeeded(appContext, db)
-            val profile = db.profileDao().getProfile() ?: LearnerProfileEntity()
-            if (profile.coins < amount) return@withLock false
-            val nextBalance = profile.coins - amount
-            db.profileDao().upsertProfile(profile.copy(coins = nextBalance))
-            db.coinTransactionDao().insert(
-                CoinTransactionEntity(amount = -amount, type = "SPEND", description = description)
-            )
-            GPLCoinManager.spendCoins(appContext, amount, description)
-            true
+            db.withTransaction {
+                val profile = db.profileDao().getProfile() ?: LearnerProfileEntity()
+                if (profile.coins < amount) return@withTransaction false
+                val nextBalance = profile.coins - amount
+                db.profileDao().upsertProfile(profile.copy(coins = nextBalance))
+                db.coinTransactionDao().insert(
+                    CoinTransactionEntity(amount = -amount, type = "SPEND", description = description)
+                )
+                GPLCoinManager.spendCoins(appContext, amount, description)
+                true
+            }
         }
     }
 
@@ -386,11 +395,11 @@ class GplRepository private constructor(context: Context) {
             } else {
                 currentUnlocked.coerceIn(1, 10)
             }
-            prefs.edit()
-                .putInt("games_played", prefs.getInt("games_played", 0) + 1)
-                .putInt("best_score", maxOf(prefs.getInt("best_score", 0), score))
-                .putInt("unlocked_level", nextUnlocked)
-                .apply()
+            prefs.edit {
+                putInt("games_played", prefs.getInt("games_played", 0) + 1)
+                putInt("best_score", maxOf(prefs.getInt("best_score", 0), score))
+                putInt("unlocked_level", nextUnlocked)
+            }
 
             val summary = db.gameSummaryDao().getById("cocokkan_kata") ?: GameSummaryEntity("cocokkan_kata")
             val mergedUnlocked = if (passed) {
@@ -408,6 +417,14 @@ class GplRepository private constructor(context: Context) {
                     updatedAt = System.currentTimeMillis()
                 )
             )
+            if (passed) {
+                db.completedContentDao().insertIgnore(
+                    CompletedContentEntity(
+                        contentKey = bonusGameLevelKey("cocokkan_kata", level),
+                        type = "GameLevel"
+                    )
+                )
+            }
             val xpEarned = if (passed) 35 + stars * 15 else 15
             val coinsEarned = if (passed) 12 + stars * 6 else 3
             awardLearningInternal(
@@ -444,11 +461,11 @@ class GplRepository private constructor(context: Context) {
             } else {
                 currentUnlocked.coerceIn(1, 10)
             }
-            prefs.edit()
-                .putInt("games_played", prefs.getInt("games_played", 0) + 1)
-                .putInt("best_score", maxOf(prefs.getInt("best_score", 0), score))
-                .putInt("unlocked_level", nextUnlocked)
-                .apply()
+            prefs.edit {
+                putInt("games_played", prefs.getInt("games_played", 0) + 1)
+                putInt("best_score", maxOf(prefs.getInt("best_score", 0), score))
+                putInt("unlocked_level", nextUnlocked)
+            }
 
             val summary = db.gameSummaryDao().getById("susun_kalimat") ?: GameSummaryEntity("susun_kalimat")
             val mergedUnlocked = if (passed) {
@@ -466,6 +483,14 @@ class GplRepository private constructor(context: Context) {
                     updatedAt = System.currentTimeMillis()
                 )
             )
+            if (passed) {
+                db.completedContentDao().insertIgnore(
+                    CompletedContentEntity(
+                        contentKey = bonusGameLevelKey("susun_kalimat", level),
+                        type = "GameLevel"
+                    )
+                )
+            }
             val xpEarned = if (passed) 40 + stars * 15 else 15
             val coinsEarned = if (passed) 12 + stars * 6 else 3
             awardLearningInternal(
@@ -494,10 +519,10 @@ class GplRepository private constructor(context: Context) {
         writeMutex.withLock {
             LegacyMigrationHelper.migrateIfNeeded(appContext, db)
             val quizPrefs = appContext.getSharedPreferences("quiz_results", Context.MODE_PRIVATE)
-            quizPrefs.edit()
-                .putInt("quiz_count", quizPrefs.getInt("quiz_count", 0) + 1)
-                .putInt("best_score", maxOf(quizPrefs.getInt("best_score", 0), score))
-                .apply()
+            quizPrefs.edit {
+                putInt("quiz_count", quizPrefs.getInt("quiz_count", 0) + 1)
+                putInt("best_score", maxOf(quizPrefs.getInt("best_score", 0), score))
+            }
 
             val summary = db.gameSummaryDao().getById("quiz") ?: GameSummaryEntity("quiz")
             db.gameSummaryDao().upsert(
@@ -543,8 +568,8 @@ class GplRepository private constructor(context: Context) {
             LegacyMigrationHelper.migrateIfNeeded(appContext, db)
             val current = bonusUnlockPrefs.getStringSet("unlocked_ids", emptySet())?.toMutableSet() ?: mutableSetOf()
             if (current.add(gameId)) {
-                bonusUnlockPrefs.edit().putStringSet("unlocked_ids", current).apply()
-                _unlockedBonusGamesFlow.value = current.toSet()
+                bonusUnlockPrefs.edit { putStringSet("unlocked_ids", current) }
+                _unlockedBonusGamesFlow.value = current.toSet() + ALL_BONUS_GAME_IDS
                 val title = when (gameId) {
                     "tebak_gambar" -> "Tebak Gambar Budaya"
                     "puzzle_gambar" -> "Puzzle Gambar Pakpak"
@@ -593,6 +618,14 @@ class GplRepository private constructor(context: Context) {
                     updatedAt = System.currentTimeMillis()
                 )
             )
+            if (passed) {
+                db.completedContentDao().insertIgnore(
+                    CompletedContentEntity(
+                        contentKey = bonusGameLevelKey(gameId, level),
+                        type = "GameLevel"
+                    )
+                )
+            }
             val xp = if (passed) 40 + stars * 15 else 15
             val coins = if (passed) 12 + stars * 6 else 3
             awardLearningInternal(
@@ -614,16 +647,33 @@ class GplRepository private constructor(context: Context) {
                 "wordquest" -> {
                     db.wordQuestDao().clearAll()
                     appContext.getSharedPreferences("gpl_word_quest_progress_v1", Context.MODE_PRIVATE)
-                        .edit().clear().apply()
+                        .edit { clear() }
                 }
                 "cocokkan_kata" -> {
                     appContext.getSharedPreferences("gpl_cocokkan_kata_v1", Context.MODE_PRIVATE)
-                        .edit().clear().apply()
+                        .edit { clear() }
                 }
                 "susun_kalimat" -> {
                     appContext.getSharedPreferences("gpl_susun_kalimat_v1", Context.MODE_PRIVATE)
-                        .edit().clear().apply()
+                        .edit { clear() }
                 }
+            }
+            db.completedContentDao().deleteByPrefix("game:$gameId:level:%")
+            val resetMetaKey = when (gameId) {
+                "tebak_gambar" -> TEBAK_GAMBAR_BACKFILL_KEY
+                "puzzle_gambar" -> PUZZLE_GAMBAR_BACKFILL_KEY
+                "cocokkan_kata" -> COCOKKAN_KATA_BACKFILL_KEY
+                "susun_kalimat" -> SUSUN_KALIMAT_BACKFILL_KEY
+                "teka_teki" -> TEKA_TEKI_BACKFILL_KEY
+                else -> null
+            }
+            if (resetMetaKey != null) {
+                db.completedContentDao().insertIgnore(
+                    CompletedContentEntity(
+                        contentKey = resetMetaKey,
+                        type = "Meta"
+                    )
+                )
             }
             db.gameSummaryDao().upsert(GameSummaryEntity(gameId = gameId))
             evaluateAchievementsInternal()
@@ -801,7 +851,170 @@ class GplRepository private constructor(context: Context) {
         db.achievementDao().upsertAll(updated)
     }
 
+    private suspend fun ensureBonusGameCompletionsBackfilledInternal() {
+        if (!db.completedContentDao().exists(TEBAK_GAMBAR_BACKFILL_KEY)) {
+            val summary = db.gameSummaryDao().getById("tebak_gambar")
+            if (summary != null) {
+                if (summary.unlockedLevel >= 2) {
+                    db.completedContentDao().insertIgnore(
+                        CompletedContentEntity(
+                            contentKey = bonusGameLevelKey("tebak_gambar", 1),
+                            type = "GameLevel"
+                        )
+                    )
+                }
+                if (summary.unlockedLevel >= 3) {
+                    db.completedContentDao().insertIgnore(
+                        CompletedContentEntity(
+                            contentKey = bonusGameLevelKey("tebak_gambar", 2),
+                            type = "GameLevel"
+                        )
+                    )
+                }
+                if (db.historyDao().existsMatching("Game Budaya", "Tebak Gambar Budaya Lv.3", "%bintang%")) {
+                    db.completedContentDao().insertIgnore(
+                        CompletedContentEntity(
+                            contentKey = bonusGameLevelKey("tebak_gambar", 3),
+                            type = "GameLevel"
+                        )
+                    )
+                }
+            }
+            db.completedContentDao().insertIgnore(
+                CompletedContentEntity(
+                    contentKey = TEBAK_GAMBAR_BACKFILL_KEY,
+                    type = "Meta"
+                )
+            )
+        }
+
+        if (!db.completedContentDao().exists(PUZZLE_GAMBAR_BACKFILL_KEY)) {
+            val puzzleSummary = db.gameSummaryDao().getById("puzzle_gambar")
+            if (puzzleSummary != null) {
+                val maxPrevCompleted = (puzzleSummary.unlockedLevel - 1).coerceIn(0, 9)
+                for (lvl in 1..maxPrevCompleted) {
+                    db.completedContentDao().insertIgnore(
+                        CompletedContentEntity(
+                            contentKey = bonusGameLevelKey("puzzle_gambar", lvl),
+                            type = "GameLevel"
+                        )
+                    )
+                }
+                if (db.historyDao().existsMatching("Game Budaya", "Puzzle Gambar Tahap 10", "%bintang%")) {
+                    db.completedContentDao().insertIgnore(
+                        CompletedContentEntity(
+                            contentKey = bonusGameLevelKey("puzzle_gambar", 10),
+                            type = "GameLevel"
+                        )
+                    )
+                }
+            }
+            db.completedContentDao().insertIgnore(
+                CompletedContentEntity(
+                    contentKey = PUZZLE_GAMBAR_BACKFILL_KEY,
+                    type = "Meta"
+                )
+            )
+        }
+
+        if (!db.completedContentDao().exists(COCOKKAN_KATA_BACKFILL_KEY)) {
+            val ckSummary = db.gameSummaryDao().getById("cocokkan_kata")
+            if (ckSummary != null) {
+                val maxPrevCompleted = (ckSummary.unlockedLevel - 1).coerceIn(0, 9)
+                for (lvl in 1..maxPrevCompleted) {
+                    db.completedContentDao().insertIgnore(
+                        CompletedContentEntity(
+                            contentKey = bonusGameLevelKey("cocokkan_kata", lvl),
+                            type = "GameLevel"
+                        )
+                    )
+                }
+                if (db.historyDao().existsMatching("Cocokkan Kata", "Cocokkan Kata Level 10", "%Bintang%")) {
+                    db.completedContentDao().insertIgnore(
+                        CompletedContentEntity(
+                            contentKey = bonusGameLevelKey("cocokkan_kata", 10),
+                            type = "GameLevel"
+                        )
+                    )
+                }
+            }
+            db.completedContentDao().insertIgnore(
+                CompletedContentEntity(
+                    contentKey = COCOKKAN_KATA_BACKFILL_KEY,
+                    type = "Meta"
+                )
+            )
+        }
+
+        if (!db.completedContentDao().exists(SUSUN_KALIMAT_BACKFILL_KEY)) {
+            val skSummary = db.gameSummaryDao().getById("susun_kalimat")
+            if (skSummary != null) {
+                val maxPrevCompleted = (skSummary.unlockedLevel - 1).coerceIn(0, 9)
+                for (lvl in 1..maxPrevCompleted) {
+                    db.completedContentDao().insertIgnore(
+                        CompletedContentEntity(
+                            contentKey = bonusGameLevelKey("susun_kalimat", lvl),
+                            type = "GameLevel"
+                        )
+                    )
+                }
+                if (db.historyDao().existsMatching("Susun Kalimat", "Susun Kalimat Level 10", "%Bintang%")) {
+                    db.completedContentDao().insertIgnore(
+                        CompletedContentEntity(
+                            contentKey = bonusGameLevelKey("susun_kalimat", 10),
+                            type = "GameLevel"
+                        )
+                    )
+                }
+            }
+            db.completedContentDao().insertIgnore(
+                CompletedContentEntity(
+                    contentKey = SUSUN_KALIMAT_BACKFILL_KEY,
+                    type = "Meta"
+                )
+            )
+        }
+
+        if (!db.completedContentDao().exists(TEKA_TEKI_BACKFILL_KEY)) {
+            val ttSummary = db.gameSummaryDao().getById("teka_teki")
+            if (ttSummary != null) {
+                val maxPrevCompleted = (ttSummary.unlockedLevel - 1).coerceIn(0, 2)
+                for (lvl in 1..maxPrevCompleted) {
+                    db.completedContentDao().insertIgnore(
+                        CompletedContentEntity(
+                            contentKey = bonusGameLevelKey("teka_teki", lvl),
+                            type = "GameLevel"
+                        )
+                    )
+                }
+                if (db.historyDao().existsMatching("Game Logika", "Teka-Teki Pakpak Lv.3", "%bintang%")) {
+                    db.completedContentDao().insertIgnore(
+                        CompletedContentEntity(
+                            contentKey = bonusGameLevelKey("teka_teki", 3),
+                            type = "GameLevel"
+                        )
+                    )
+                }
+            }
+            db.completedContentDao().insertIgnore(
+                CompletedContentEntity(
+                    contentKey = TEKA_TEKI_BACKFILL_KEY,
+                    type = "Meta"
+                )
+            )
+        }
+    }
+
     companion object {
+        val ALL_BONUS_GAME_IDS: Set<String> = setOf("tebak_gambar", "puzzle_gambar", "teka_teki")
+        private const val TEBAK_GAMBAR_BACKFILL_KEY = "meta:tebak_gambar:v1_backfilled"
+        private const val PUZZLE_GAMBAR_BACKFILL_KEY = "meta:puzzle_gambar:v1_backfilled"
+        private const val COCOKKAN_KATA_BACKFILL_KEY = "meta:cocokkan_kata:v1_backfilled"
+        private const val SUSUN_KALIMAT_BACKFILL_KEY = "meta:susun_kalimat:v1_backfilled"
+        private const val TEKA_TEKI_BACKFILL_KEY = "meta:teka_teki:v1_backfilled"
+
+        fun bonusGameLevelKey(gameId: String, level: Int): String = "game:$gameId:level:$level"
+
         @Volatile
         private var INSTANCE: GplRepository? = null
 

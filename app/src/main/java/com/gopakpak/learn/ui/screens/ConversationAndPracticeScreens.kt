@@ -25,6 +25,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
@@ -60,9 +62,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.gopakpak.learn.GPLAdsManager
@@ -229,7 +234,10 @@ fun ConversationDetailScreen(
                 }
             }
 
-            items(current.lines.indices.toList()) { idx ->
+            items(
+                items = current.lines.indices.toList(),
+                key = { idx -> "${current.title}_$idx" }
+            ) { idx ->
                 val line = current.lines[idx]
                 val favKey = "chat:${current.title}:${line.pakpak}"
                 val isFav = favKey in uiState.favoriteKeys
@@ -717,11 +725,20 @@ fun ReadingWritingScreen(
                                 }
 
                                 is PracticePrompt.CopyText -> {
+                                    val focusManager = LocalFocusManager.current
+                                    val keyboardController = LocalSoftwareKeyboardController.current
                                     OutlinedTextField(
                                         value = typedInput,
                                         onValueChange = { if (feedback == null) typedInput = it },
                                         label = { Text("Ketik ulang kata Pakpak di atas") },
                                         singleLine = true,
+                                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                                        keyboardActions = KeyboardActions(
+                                            onDone = {
+                                                keyboardController?.hide()
+                                                focusManager.clearFocus()
+                                            }
+                                        ),
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .testTag("rw_copy_input")

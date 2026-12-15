@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import androidx.core.content.edit
 import com.google.android.libraries.ads.mobile.sdk.MobileAds
 import com.google.android.libraries.ads.mobile.sdk.initialization.InitializationConfig
 import com.google.android.libraries.ads.mobile.sdk.common.AdLoadCallback
@@ -72,6 +73,13 @@ object GPLAdsManager {
     private val rewardedSessionLock = Any()
 
     @Volatile
+    internal var testAdsEnabledOverride: Boolean? = null
+
+    fun isAdsServingEnabled(): Boolean =
+        (testAdsEnabledOverride ?: BuildConfig.ADMOB_ADS_ENABLED) &&
+            !BuildConfig.ADMOB_SCREENSHOT_MODE
+
+    @Volatile
     private var initialized = false
 
     @Volatile
@@ -100,6 +108,11 @@ object GPLAdsManager {
         activity: Activity,
         onComplete: (() -> Unit)? = null
     ) {
+        if (!isAdsServingEnabled()) {
+            onComplete?.let { mainHandler.post(it) }
+            return
+        }
+
         if (initialized) {
             onComplete?.let { mainHandler.post(it) }
             return
@@ -171,7 +184,7 @@ object GPLAdsManager {
         consentInformation: ConsentInformation,
         onComplete: (() -> Unit)?
     ) {
-        if (!consentInformation.canRequestAds()) {
+        if (!isAdsServingEnabled() || !consentInformation.canRequestAds()) {
             onComplete?.let { mainHandler.post(it) }
             return
         }
@@ -217,14 +230,14 @@ object GPLAdsManager {
     fun isInitialized(): Boolean = initialized
 
     fun preloadFullscreenAds(context: Context) {
-        if (!initialized) return
+        if (!isAdsServingEnabled() || !initialized) return
         loadInterstitial(context.applicationContext)
         startRewardedPreloader(context.applicationContext)
     }
 
     fun loadInterstitial(context: Context) {
         if (
-            BuildConfig.ADMOB_SCREENSHOT_MODE ||
+            !isAdsServingEnabled() ||
             interstitialAdUnitId.isBlank() ||
             !initialized ||
             interstitialAd != null ||
@@ -255,6 +268,7 @@ object GPLAdsManager {
     }
 
     fun showInterstitialIfReady(activity: Activity) {
+        if (!isAdsServingEnabled()) return
         if (activity.isFinishing || activity.isDestroyed) return
 
         val appContext = activity.applicationContext
@@ -289,9 +303,9 @@ object GPLAdsManager {
             override fun onAdShowedFullScreenContent() {
                 val shownAt = System.currentTimeMillis()
                 lastInterstitialShownAt = shownAt
-                preferences.edit()
-                    .putLong(KEY_LAST_INTERSTITIAL_SHOWN, shownAt)
-                    .apply()
+                preferences.edit {
+                    putLong(KEY_LAST_INTERSTITIAL_SHOWN, shownAt)
+                }
             }
 
             override fun onAdDismissedFullScreenContent() {
@@ -316,7 +330,7 @@ object GPLAdsManager {
     }
 
     fun startRewardedPreloader(context: Context) {
-        if (BuildConfig.ADMOB_SCREENSHOT_MODE || rewardedAdUnitId.isBlank() || !initialized) return
+        if (!isAdsServingEnabled() || rewardedAdUnitId.isBlank() || !initialized) return
 
         synchronized(rewardedSessionLock) {
             if (rewardedPreloaderStarted) {
@@ -376,7 +390,7 @@ object GPLAdsManager {
         onRewardEarned: () -> Unit,
         onUnavailable: () -> Unit
     ) {
-        if (activity.isFinishing || activity.isDestroyed) {
+        if (!isAdsServingEnabled() || activity.isFinishing || activity.isDestroyed) {
             mainHandler.post(onUnavailable)
             return
         }

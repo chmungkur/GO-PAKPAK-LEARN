@@ -1,6 +1,7 @@
 package com.gopakpak.learn
 
 import android.content.Context
+import androidx.core.content.edit
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -15,7 +16,7 @@ object GPLStore {
     fun toggleFavorite(context: Context, key: String): Boolean {
         val values = favorites(context)
         val added = if (values.contains(key)) { values.remove(key); false } else { values.add(key); true }
-        prefs(context).edit().putStringSet("favorites", values).apply()
+        prefs(context).edit { putStringSet("favorites", values) }
         return added
     }
 
@@ -28,7 +29,7 @@ object GPLStore {
             .put("time", System.currentTimeMillis())
         val next = JSONArray().put(item)
         for (i in 0 until minOf(old.length(), 39)) next.put(old.getJSONObject(i))
-        p.edit().putString("history", next.toString()).apply()
+        p.edit { putString("history", next.toString()) }
     }
 
     fun history(context: Context): List<JSONObject> {
@@ -36,16 +37,19 @@ object GPLStore {
         return (0 until array.length()).mapNotNull { array.optJSONObject(it) }
     }
 
-    fun clearHistory(context: Context) { prefs(context).edit().remove("history").apply() }
+    fun clearHistory(context: Context) { prefs(context).edit { remove("history") } }
     fun learnedWord(context: Context, word: String) {
         val p = prefs(context)
         val set = p.getStringSet("learned_words", emptySet<String>())?.toMutableSet() ?: mutableSetOf<String>()
         set.add(word.trim().lowercase())
-        p.edit().putStringSet("learned_words", set).apply()
+        p.edit { putStringSet("learned_words", set) }
     }
     fun learnedCount(context: Context) = prefs(context).getStringSet("learned_words", emptySet<String>())?.size ?: 0
     fun saveProfile(context: Context, name: String, avatar: String) {
-        prefs(context).edit().putString("profile_name", name).putString("profile_avatar", avatar).apply()
+        prefs(context).edit {
+            putString("profile_name", name)
+            putString("profile_avatar", avatar)
+        }
     }
     fun profileName(context: Context) = prefs(context).getString("profile_name", "Sahabat Pakpak") ?: "Sahabat Pakpak"
     fun avatar(context: Context) = prefs(context).getString("profile_avatar", "🌿") ?: "🌿"

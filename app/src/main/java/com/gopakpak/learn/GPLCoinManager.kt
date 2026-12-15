@@ -1,6 +1,7 @@
 package com.gopakpak.learn
 
 import android.content.Context
+import androidx.core.content.edit
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -40,29 +41,28 @@ object GPLCoinManager {
                 Context.MODE_PRIVATE
             )
 
-            val editor = target.edit()
+            target.edit {
+                if (!target.contains(KEY_BALANCE)) {
+                    val oldBalance = legacy.getInt("coins", 0).coerceAtLeast(0)
 
-            if (!target.contains(KEY_BALANCE)) {
-                val oldBalance = legacy.getInt("coins", 0).coerceAtLeast(0)
+                    putInt(KEY_BALANCE, oldBalance)
 
-                editor.putInt(KEY_BALANCE, oldBalance)
-
-                if (oldBalance > 0) {
-                    val history = JSONArray()
-                    history.put(
-                        JSONObject().apply {
-                            put("amount", oldBalance)
-                            put("type", "MIGRATION")
-                            put("description", "Migrasi saldo Cocokkan Kata")
-                            put("timestamp", System.currentTimeMillis())
-                        }
-                    )
-                    editor.putString(KEY_TRANSACTIONS, trimHistory(history).toString())
+                    if (oldBalance > 0) {
+                        val history = JSONArray()
+                        history.put(
+                            JSONObject().apply {
+                                put("amount", oldBalance)
+                                put("type", "MIGRATION")
+                                put("description", "Migrasi saldo Cocokkan Kata")
+                                put("timestamp", System.currentTimeMillis())
+                            }
+                        )
+                        putString(KEY_TRANSACTIONS, trimHistory(history).toString())
+                    }
                 }
-            }
 
-            editor.putBoolean(KEY_MIGRATED, true)
-            editor.commit()
+                putBoolean(KEY_MIGRATED, true)
+            }
         }
     }
 
@@ -98,10 +98,10 @@ object GPLCoinManager {
                 }
             )
 
-            p.edit()
-                .putInt(KEY_BALANCE, newBalance)
-                .putString(KEY_TRANSACTIONS, trimHistory(history).toString())
-                .commit()
+            p.edit {
+                putInt(KEY_BALANCE, newBalance)
+                putString(KEY_TRANSACTIONS, trimHistory(history).toString())
+            }
 
             return newBalance
         }
@@ -134,10 +134,10 @@ object GPLCoinManager {
                 }
             )
 
-            p.edit()
-                .putInt(KEY_BALANCE, newBalance)
-                .putString(KEY_TRANSACTIONS, trimHistory(history).toString())
-                .commit()
+            p.edit {
+                putInt(KEY_BALANCE, newBalance)
+                putString(KEY_TRANSACTIONS, trimHistory(history).toString())
+            }
 
             return true
         }
@@ -155,7 +155,7 @@ object GPLCoinManager {
             val history = trimHistory(rawHistory)
 
             if (history.length() != rawHistory.length()) {
-                p.edit().putString(KEY_TRANSACTIONS, history.toString()).commit()
+                p.edit { putString(KEY_TRANSACTIONS, history.toString()) }
             }
 
             val result = mutableListOf<GPLCoinTransaction>()
@@ -182,9 +182,10 @@ object GPLCoinManager {
     fun clearTransactions(context: Context): Boolean {
         synchronized(lock) {
             migrateIfNeeded(context)
-            return prefs(context).edit()
-                .putString(KEY_TRANSACTIONS, JSONArray().toString())
-                .commit()
+            prefs(context).edit {
+                putString(KEY_TRANSACTIONS, JSONArray().toString())
+            }
+            return true
         }
     }
 

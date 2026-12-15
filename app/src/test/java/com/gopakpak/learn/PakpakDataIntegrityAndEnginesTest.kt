@@ -4,7 +4,8 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.gopakpak.learn.data.content.ConversationData
 import com.gopakpak.learn.data.content.PakpakContentRepository
-import com.gopakpak.learn.ui.screens.solvePuzzleBestHintPosition
+import com.gopakpak.learn.puzzle.PuzzleHintResult
+import com.gopakpak.learn.puzzle.SlidingPuzzleEngine
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -124,21 +125,24 @@ class PakpakDataIntegrityAndEnginesTest {
     @Test
     fun puzzleAStarSolverReturnsNullWhenSolvedAndSolvesMultiMoveBoardsCleanly() {
         val solved = listOf(0, 1, 2, 3, 4, 5, 6, 7, -1)
-        assertNull(solvePuzzleBestHintPosition(solved))
+        assertEquals(PuzzleHintResult.AlreadySolved, SlidingPuzzleEngine.solveBestNextMove(solved, 3, 3))
 
         // 1 move away: empty at 7, tile 7 at 8 -> best move is index 8
         val oneAway = listOf(0, 1, 2, 3, 4, 5, 6, -1, 7)
-        assertEquals(8, solvePuzzleBestHintPosition(oneAway))
+        val oneAwayHint = SlidingPuzzleEngine.solveBestNextMove(oneAway, 3, 3) as? PuzzleHintResult.Move
+        assertNotNull(oneAwayHint)
+        assertEquals(8, oneAwayHint?.tilePos)
 
         // Multi-step scrambled solvable board (classic local-minimum corner rotation)
         var board = listOf(1, 2, -1, 0, 4, 5, 3, 6, 7)
         var steps = 0
         while (board != solved && steps < 25) {
-            val movePos = solvePuzzleBestHintPosition(board)
-            assertNotNull("Expected optimal hint move at step $steps", movePos)
+            val hint = SlidingPuzzleEngine.solveBestNextMove(board, 3, 3) as? PuzzleHintResult.Move
+            assertNotNull("Expected optimal hint move at step $steps", hint)
+            val movePos = hint!!.tilePos
             val emptyIdx = board.indexOf(-1)
             val next = board.toMutableList()
-            next[emptyIdx] = board[movePos!!]
+            next[emptyIdx] = board[movePos]
             next[movePos] = -1
             board = next
             steps++

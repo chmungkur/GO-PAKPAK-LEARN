@@ -20,8 +20,16 @@
 -keepclasseswithmembers class com.gopakpak.learn.ui.navigation.** {
     kotlinx.serialization.KSerializer serializer(...);
 }
+-keep,includedescriptorclasses class com.gopakpak.learn.encyclopedia.model.**$$serializer { *; }
+-keepclassmembers class com.gopakpak.learn.encyclopedia.model.** {
+    *** Companion;
+}
+-keepclasseswithmembers class com.gopakpak.learn.encyclopedia.model.** {
+    kotlinx.serialization.KSerializer serializer(...);
+}
 
 # BuildConfig & BroadcastReceiver
 -keep class com.gopakpak.learn.BuildConfig { *; }
 -keep class com.gopakpak.learn.notifications.StudyReminderReceiver { *; }
 -keep class com.gopakpak.learn.notifications.StudyReminderBootReceiver { *; }
+

@@ -25,15 +25,17 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.VolumeOff
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material.icons.rounded.VideoLibrary
-import androidx.compose.material.icons.rounded.VolumeOff
-import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -54,6 +56,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -66,11 +69,14 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -191,7 +197,7 @@ fun GplTopAppBar(
                     .testTag("top_sound_toggle")
             ) {
                 Icon(
-                    imageVector = if (soundEnabled) Icons.Rounded.VolumeUp else Icons.Rounded.VolumeOff,
+                    imageVector = if (soundEnabled) Icons.AutoMirrored.Rounded.VolumeUp else Icons.AutoMirrored.Rounded.VolumeOff,
                     contentDescription = if (soundEnabled) "Matikan efek suara" else "Nyalakan efek suara",
                     tint = if (soundEnabled) gplColors.gold else Color.White.copy(alpha = 0.65f)
                 )
@@ -227,6 +233,8 @@ fun GplSearchBar(
     modifier: Modifier = Modifier
 ) {
     val gplColors = LocalGplColors.current
+    val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
     OutlinedTextField(
         value = query,
         onValueChange = onQueryChange,
@@ -259,6 +267,13 @@ fun GplSearchBar(
             }
         },
         singleLine = true,
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        keyboardActions = KeyboardActions(
+            onSearch = {
+                keyboardController?.hide()
+                focusManager.clearFocus()
+            }
+        ),
         shape = RoundedCornerShape(16.dp),
         colors = OutlinedTextFieldDefaults.colors(
             focusedContainerColor = gplColors.surface,
@@ -277,9 +292,9 @@ fun GplSearchBar(
 @Composable
 fun GplSectionTitle(
     title: String,
+    modifier: Modifier = Modifier,
     actionLabel: String? = null,
-    onActionClick: (() -> Unit)? = null,
-    modifier: Modifier = Modifier
+    onActionClick: (() -> Unit)? = null
 ) {
     val gplColors = LocalGplColors.current
     Row(
@@ -317,8 +332,8 @@ fun GplStatBadgeCard(
     emoji: String,
     label: String,
     value: String,
-    accent: Color = LocalGplColors.current.gold,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    accent: Color = LocalGplColors.current.gold
 ) {
     val gplColors = LocalGplColors.current
     Card(
@@ -362,10 +377,10 @@ fun GplStatBadgeCard(
 
 @Composable
 fun GplEmptyState(
-    icon: ImageVector = Icons.Rounded.Verified,
     title: String,
     message: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    icon: ImageVector = Icons.Rounded.Verified
 ) {
     val gplColors = LocalGplColors.current
     Card(
@@ -452,12 +467,13 @@ fun GplAdaptiveBannerSlot(
     placement: GPLAdsManager.BannerPlacement,
     modifier: Modifier = Modifier
 ) {
+    val adsServingEnabled = GPLAdsManager.isAdsServingEnabled()
     val adsReady by GPLAdsManager.initializedFlow.collectAsState()
     val context = LocalContext.current
     val activity = context.findActivity()
     val lifecycleOwner = LocalLifecycleOwner.current
 
-    AnimatedVisibility(visible = adsReady && activity != null) {
+    AnimatedVisibility(visible = adsServingEnabled && adsReady && activity != null) {
         if (activity != null) {
             val container = remember(context) {
                 FrameLayout(context).apply {
@@ -541,6 +557,7 @@ fun GplRewardedCoinsButton(
     modifier: Modifier = Modifier,
     buttonLabel: String = "Tonton Video Hadiah (+30 Koin)"
 ) {
+    if (!GPLAdsManager.isAdsServingEnabled()) return
     val gplColors = LocalGplColors.current
     val context = LocalContext.current
     val activity = context.findActivity()
@@ -548,7 +565,7 @@ fun GplRewardedCoinsButton(
     val rewardedAdReady by GPLAdsManager.rewardedAdReadyFlow.collectAsState()
     val rewardedSessionActive by GPLAdsManager.rewardedSessionActiveFlow.collectAsState()
     var rewardCooldownRemaining by remember {
-        mutableStateOf(GPLRewardLimitManager.cooldownRemaining(context))
+        mutableLongStateOf(GPLRewardLimitManager.cooldownRemaining(context))
     }
     var rewardGateRevision by remember { mutableIntStateOf(0) }
 
@@ -585,7 +602,7 @@ fun GplRewardedCoinsButton(
     Column(modifier = modifier.fillMaxWidth()) {
         OutlinedButton(
             onClick = {
-                if (rewardButtonEnabled && activity != null) {
+                if (rewardButtonEnabled) {
                     GPLAdsManager.showRewarded(
                         activity = activity,
                         onRewardEarned = {

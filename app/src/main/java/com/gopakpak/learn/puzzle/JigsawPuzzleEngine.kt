@@ -9,6 +9,7 @@ import android.graphics.PorterDuffXfermode
 import android.graphics.Rect
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.core.graphics.createBitmap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.min
@@ -253,7 +254,7 @@ object JigsawPuzzleEngine {
             Rect(0, top, source.width, top + cropH)
         }
 
-        val normalized = Bitmap.createBitmap(boardW, boardH, Bitmap.Config.ARGB_8888)
+        val normalized = createBitmap(boardW, boardH)
         val boardCanvas = Canvas(normalized)
         val copyPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
         boardCanvas.drawBitmap(source, srcRect, Rect(0, 0, boardW, boardH), copyPaint)
@@ -278,7 +279,7 @@ object JigsawPuzzleEngine {
                 for (c in 0 until safeCols) {
                     val pieceId = r * safeCols + c
                     val shape = topology[pieceId]
-                    val outBmp = Bitmap.createBitmap(pieceOutSize, pieceOutSize, Bitmap.Config.ARGB_8888)
+                    val outBmp = createBitmap(pieceOutSize, pieceOutSize)
                     val pCanvas = Canvas(outBmp)
 
                     val path = buildPiecePath(

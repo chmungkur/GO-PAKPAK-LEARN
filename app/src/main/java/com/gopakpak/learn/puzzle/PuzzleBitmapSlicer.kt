@@ -9,6 +9,7 @@ import android.graphics.Rect
 import androidx.annotation.DrawableRes
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.core.graphics.createBitmap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -20,6 +21,46 @@ data class SlicedPuzzleAssets(
 )
 
 object PuzzleBitmapSlicer {
+
+    /**
+     * Decodes a small center-cropped square thumbnail off the main thread for stage lists.
+     */
+    suspend fun loadDrawableThumbnail(
+        resources: Resources,
+        @DrawableRes imageRes: Int,
+        targetPx: Int = 192
+    ): ImageBitmap? = withContext(Dispatchers.Default) {
+        runCatching {
+            val safeTarget = targetPx.coerceIn(64, 512)
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeResource(resources, imageRes, bounds)
+            val rawMin = min(bounds.outWidth, bounds.outHeight).coerceAtLeast(1)
+            var sampleSize = 1
+            while (rawMin / (sampleSize * 2) >= safeTarget) {
+                sampleSize *= 2
+            }
+            val decodeOpts = BitmapFactory.Options().apply { inSampleSize = sampleSize }
+            val decoded = BitmapFactory.decodeResource(resources, imageRes, decodeOpts)
+                ?: return@withContext null
+            try {
+                val cropSide = min(decoded.width, decoded.height).coerceAtLeast(1)
+                val left = (decoded.width - cropSide) / 2
+                val top = (decoded.height - cropSide) / 2
+                val thumb = createBitmap(safeTarget, safeTarget)
+                val canvas = Canvas(thumb)
+                val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+                canvas.drawBitmap(
+                    decoded,
+                    Rect(left, top, left + cropSide, top + cropSide),
+                    Rect(0, 0, safeTarget, safeTarget),
+                    paint
+                )
+                thumb.asImageBitmap()
+            } finally {
+                decoded.recycle()
+            }
+        }.getOrNull()
+    }
 
     /**
      * Decodes a drawable resource and center-crops it to an exact 1:1 square
@@ -169,7 +210,7 @@ object PuzzleBitmapSlicer {
             Rect(0, top, source.width, top + cropH)
         }
 
-        val normalizedBoard = Bitmap.createBitmap(boardW, boardH, Bitmap.Config.ARGB_8888)
+        val normalizedBoard = createBitmap(boardW, boardH)
         val canvas = Canvas(normalizedBoard)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
         canvas.drawBitmap(source, srcRect, Rect(0, 0, boardW, boardH), paint)

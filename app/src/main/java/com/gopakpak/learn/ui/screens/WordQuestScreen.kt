@@ -54,6 +54,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -87,6 +88,7 @@ import com.gopakpak.learn.QuestMasterChoiceQuestion
 import com.gopakpak.learn.QuestRound
 import com.gopakpak.learn.QuestWorld
 import com.gopakpak.learn.audio.GplSfx
+import com.gopakpak.learn.ui.components.CoinActionTransactionGuard
 import com.gopakpak.learn.ui.components.GplAdaptiveBannerSlot
 import com.gopakpak.learn.ui.components.GplAnimatedProgressBar
 import com.gopakpak.learn.ui.components.GplAnimatedScoreComboPill
@@ -176,14 +178,37 @@ fun WordQuestScreen(
         return roomPrev || PakpakWordQuestProgress.isLevelUnlocked(context, world, level)
     }
 
-    val totalCompleted = QuestWorld.entries.sumOf { w ->
-        (1..w.levelCount).count { lv ->
-            uiState.wordQuestLevels["w${w.id}_l$lv"]?.completed == true ||
-                PakpakWordQuestProgress.isLevelCompleted(context, w, lv)
+    val totalCompleted = remember(uiState.wordQuestLevels, mode) {
+        QuestWorld.entries.sumOf { w ->
+            (1..w.levelCount).count { lv ->
+                uiState.wordQuestLevels["w${w.id}_l$lv"]?.completed == true ||
+                    PakpakWordQuestProgress.isLevelCompleted(context, w, lv)
+            }
         }
     }
-    val totalStars = uiState.wordQuestLevels.values.sumOf { it.bestStars }
-        .coerceAtLeast(PakpakWordQuestProgress.totalStars(context))
+    val totalStars = remember(uiState.wordQuestLevels, mode) {
+        uiState.wordQuestLevels.values.sumOf { it.bestStars }
+            .coerceAtLeast(PakpakWordQuestProgress.totalStars(context))
+    }
+    val worldUnlockedFlags = remember(uiState.wordQuestLevels, mode) {
+        QuestWorld.entries.map { isWorldUnlocked(it) }
+    }
+    val worldCompletedCounts = remember(uiState.wordQuestLevels, mode) {
+        QuestWorld.entries.map { w ->
+            (1..w.levelCount).count { lv ->
+                uiState.wordQuestLevels["w${w.id}_l$lv"]?.completed == true ||
+                    PakpakWordQuestProgress.isLevelCompleted(context, w, lv)
+            }
+        }
+    }
+    val worldStarsList = remember(uiState.wordQuestLevels, mode) {
+        QuestWorld.entries.map { w ->
+            (1..w.levelCount).sumOf { lv ->
+                uiState.wordQuestLevels["w${w.id}_l$lv"]?.bestStars
+                    ?: PakpakWordQuestProgress.getLevelProgress(context, w, lv).bestStars
+            }
+        }
+    }
 
     Column(modifier = Modifier.fillMaxSize()) {
         if (mode != WordQuestViewMode.ARENA) {
@@ -245,13 +270,8 @@ fun WordQuestScreen(
                                         )
                                         Spacer(Modifier.height(10.dp))
                                         WorldTrailCanvas(
-                                            unlockedFlags = QuestWorld.entries.map { isWorldUnlocked(it) },
-                                            completedCounts = QuestWorld.entries.map { w ->
-                                                (1..w.levelCount).count { lv ->
-                                                    uiState.wordQuestLevels["w${w.id}_l$lv"]?.completed == true ||
-                                                        PakpakWordQuestProgress.isLevelCompleted(context, w, lv)
-                                                }
-                                            },
+                                            unlockedFlags = worldUnlockedFlags,
+                                            completedCounts = worldCompletedCounts,
                                             modifier = Modifier
                                                 .fillMaxWidth()
                                                 .height(110.dp)
@@ -262,15 +282,10 @@ fun WordQuestScreen(
                         }
 
                         items(QuestWorld.entries, key = { it.id }) { world ->
-                            val unlocked = isWorldUnlocked(world)
-                            val worldCompleted = (1..world.levelCount).count { lv ->
-                                uiState.wordQuestLevels["w${world.id}_l$lv"]?.completed == true ||
-                                    PakpakWordQuestProgress.isLevelCompleted(context, world, lv)
-                            }
-                            val worldStars = (1..world.levelCount).sumOf { lv ->
-                                uiState.wordQuestLevels["w${world.id}_l$lv"]?.bestStars
-                                    ?: PakpakWordQuestProgress.getLevelProgress(context, world, lv).bestStars
-                            }
+                            val worldIdx = world.id - 1
+                            val unlocked = worldUnlockedFlags.getOrElse(worldIdx) { isWorldUnlocked(world) }
+                            val worldCompleted = worldCompletedCounts.getOrElse(worldIdx) { 0 }
+                            val worldStars = worldStarsList.getOrElse(worldIdx) { 0 }
                             GplCenteredContainer {
                                 Card(
                                     shape = RoundedCornerShape(18.dp),
@@ -646,7 +661,8 @@ private fun WordQuestArena(
         if (!isAsyncWorld) {
             runCatching {
                 if (level == 10) {
-                    PakpakWordQuestEngine.createMasterSession(
+                    PakpakWordQuestEngine.createWorldMasterSession(
+                        world = world,
                         roundCount = 5,
                         random = kotlin.random.Random(replaySeed + 200)
                     )
@@ -760,6 +776,8 @@ private fun WordQuestArena(
     var freeHintUsed by rememberSaveable(world.id, level, replaySeed) { mutableStateOf(false) }
     var hintUsedThisRound by rememberSaveable(world.id, level, replaySeed, roundIndex) { mutableStateOf(false) }
     var hintMessage by rememberSaveable(world.id, level, replaySeed, roundIndex) { mutableStateOf<String?>(null) }
+    val hintGuard = remember(world.id, level, replaySeed, roundIndex) { CoinActionTransactionGuard() }
+    val hintInFlight by hintGuard.isInFlight.collectAsState()
     var masterTimeLeft by rememberSaveable(world.id, level, replaySeed, roundIndex) { mutableIntStateOf(12) }
     var masterLives by rememberSaveable(world.id, level, replaySeed) { mutableIntStateOf(3) }
     var confettiTrigger by remember(world.id, level, replaySeed) { mutableIntStateOf(0) }
@@ -1115,7 +1133,7 @@ private fun WordQuestArena(
                                     ) {
                                         var cursor = 0
                                         var selectedCursor = 0
-                                        val slotSize = if (LocalDensity.current.fontScale > 1.15f) 42.dp else 34.dp
+                                        val slotSize = if (LocalDensity.current.fontScale >= 1.12f) 42.dp else 34.dp
                                         FlowRow(
                                             horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
                                             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -1276,21 +1294,45 @@ private fun WordQuestArena(
                                             Icon(Icons.Rounded.ClearAll, contentDescription = "Bersihkan semua huruf", modifier = Modifier.size(18.dp))
                                         }
                                         OutlinedButton(
-                                            enabled = !hintUsedThisRound && roundFeedback == null,
+                                            enabled = !hintUsedThisRound && roundFeedback == null && !hintInFlight,
                                             onClick = {
-                                                scope.launch {
-                                                    if (hintUsedThisRound) return@launch
-                                                    val cost = if (!freeHintUsed) 0 else 15
-                                                    val ok = cost == 0 || onSpendCoins(cost, "Petunjuk Susun Kata")
-                                                    if (ok) {
-                                                        freeHintUsed = true
-                                                        hintUsedThisRound = true
-                                                        val expected = round.answerText.uppercase()
-                                                        val firstChar = expected.firstOrNull() ?: '?'
-                                                        hintMessage = "Petunjuk: Diawali huruf '$firstChar' (${expected.length} karakter)."
-                                                    } else {
-                                                        hintMessage = "Koin belum cukup (butuh 15 koin)."
+                                                if (hintUsedThisRound || roundFeedback != null || hintInFlight) return@OutlinedButton
+                                                val snapWorldId = world.id
+                                                val snapLevel = level
+                                                val snapSeed = replaySeed
+                                                val snapRoundIdx = roundIndex
+                                                val snapAnswerText = round.answerText
+                                                val cost = if (!freeHintUsed) 0 else 15
+                                                hintGuard.launchExclusive(
+                                                    scope = scope,
+                                                    onFailure = {
+                                                        hintMessage = "Transaksi koin gagal diproses."
                                                     }
+                                                ) {
+                                                    val ok = cost == 0 || onSpendCoins(cost, "Petunjuk Susun Kata")
+                                                    if (!ok) {
+                                                        hintMessage = "Koin belum cukup (butuh 15 koin)."
+                                                        return@launchExclusive
+                                                    }
+                                                    val stillValid = !finished &&
+                                                        roundFeedback == null &&
+                                                        !hintUsedThisRound &&
+                                                        world.id == snapWorldId &&
+                                                        level == snapLevel &&
+                                                        replaySeed == snapSeed &&
+                                                        roundIndex == snapRoundIdx
+                                                    if (!stillValid) {
+                                                        if (cost > 0) {
+                                                            onEarnCoins(cost, "Pengembalian Petunjuk Susun Kata")
+                                                            onStatusNotice("Ronde berubah saat memproses petunjuk. Koin dikembalikan.")
+                                                        }
+                                                        return@launchExclusive
+                                                    }
+                                                    freeHintUsed = true
+                                                    hintUsedThisRound = true
+                                                    val expected = snapAnswerText.uppercase()
+                                                    val firstChar = expected.firstOrNull() ?: '?'
+                                                    hintMessage = "Petunjuk: Diawali huruf '$firstChar' (${expected.length} karakter)."
                                                 }
                                             },
                                             modifier = Modifier

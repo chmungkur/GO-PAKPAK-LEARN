@@ -44,8 +44,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -67,6 +69,8 @@ import androidx.compose.ui.unit.dp
 import com.gopakpak.learn.GPLAdsManager
 import com.gopakpak.learn.R
 import com.gopakpak.learn.audio.GplSfx
+import com.gopakpak.learn.data.local.GplRepository
+import com.gopakpak.learn.ui.components.CoinActionTransactionGuard
 import com.gopakpak.learn.ui.components.GplAdaptiveBannerSlot
 import com.gopakpak.learn.ui.components.GplAnimatedProgressBar
 import com.gopakpak.learn.ui.components.GplAnimatedScoreComboPill
@@ -83,11 +87,10 @@ import com.gopakpak.learn.ui.components.stringSetSaver
 import com.gopakpak.learn.ui.theme.LocalGplColors
 import com.gopakpak.learn.ui.viewmodel.GplUiState
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
 private data class BudayaImageQuestion(
     val level: Int,
-    @DrawableRes val imageRes: Int,
+    @param:DrawableRes val imageRes: Int,
     val question: String,
     val answer: String,
     val options: List<String>,
@@ -182,6 +185,11 @@ private val budayaImageBank: List<BudayaImageQuestion> = listOf(
     )
 )
 
+internal fun calculateTebakGambarStars(
+    correctCount: Int,
+    minToPass: Int = 2
+): Int = if (correctCount < minToPass) 0 else correctCount.coerceIn(1, 3)
+
 @Composable
 fun TebakGambarBudayaScreen(
     uiState: GplUiState,
@@ -239,7 +247,7 @@ fun TebakGambarBudayaScreen(
                     }
                 }
 
-                items(3) { idx ->
+                items(3, key = { it + 1 }) { idx ->
                     val level = idx + 1
                     val title = when (level) {
                         1 -> "Ikon Budaya Pakpak"
@@ -250,7 +258,8 @@ fun TebakGambarBudayaScreen(
                         budayaImageBank.count { it.level == level }
                     }
                     val unlocked = level <= unlockedLevel
-                    val completed = level < unlockedLevel
+                    val completedKey = GplRepository.bonusGameLevelKey("tebak_gambar", level)
+                    val completed = (completedKey in uiState.completedContentKeys) || (level < unlockedLevel)
                     GplCenteredContainer {
                         Card(
                             shape = RoundedCornerShape(18.dp),
@@ -300,7 +309,8 @@ fun TebakGambarBudayaScreen(
                                         colors = ButtonDefaults.buttonColors(
                                             containerColor = gplColors.actionContainer,
                                             contentColor = gplColors.onActionContainer
-                                        )
+                                        ),
+                                        modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                                     ) {
                                         Text(if (completed) "Ulangi" else "Mainkan")
                                     }
@@ -355,6 +365,8 @@ fun TebakGambarBudayaScreen(
             var revealedTiles by rememberSaveable(level, replaySeed, roundIdx, stateSaver = intSetSaver()) {
                 mutableStateOf(listOf(4, 1).toSet())
             }
+            val hintGuard = remember(level, replaySeed, roundIdx) { CoinActionTransactionGuard() }
+            val hintInFlight by hintGuard.isInFlight.collectAsState()
 
             LaunchedEffect(level, replaySeed, roundIdx, chosenOption, finished) {
                 if (!finished && chosenOption == null) {
@@ -375,13 +387,7 @@ fun TebakGambarBudayaScreen(
                     resultRecorded = true
                     val minToPass = ((questions.size + 1) / 2).coerceAtLeast(2)
                     val passed = correctCount >= minToPass
-                    val twoStarThreshold = (questions.size - 1).coerceAtLeast(2)
-                    val stars = when {
-                        !passed -> 0
-                        correctCount >= questions.size && mistakes == 0 -> 3
-                        correctCount >= twoStarThreshold -> 2
-                        else -> 1
-                    }
+                    val stars = calculateTebakGambarStars(correctCount, minToPass)
                     if (passed) confettiTrigger++
                     onPlaySfx(if (passed) GplSfx.LEVEL_WIN else GplSfx.WRONG)
                     onRecordResult(level, score, stars, correctCount, mistakes, passed)
@@ -422,7 +428,10 @@ fun TebakGambarBudayaScreen(
                                 Spacer(Modifier.height(4.dp))
                                 GplAnimatedScoreComboPill(score = score, combo = combo)
                             }
-                            OutlinedButton(onClick = { activeLevel = null }) { Text("Level") }
+                            OutlinedButton(
+                                onClick = { activeLevel = null },
+                                modifier = Modifier.minimumInteractiveComponentSize()
+                            ) { Text("Level") }
                         }
                         Spacer(Modifier.height(8.dp))
                         GplAnimatedProgressBar(
@@ -434,13 +443,7 @@ fun TebakGambarBudayaScreen(
                 if (finished || questions.isEmpty()) {
                     val minToPass = ((questions.size + 1) / 2).coerceAtLeast(2)
                     val passed = questions.isNotEmpty() && correctCount >= minToPass
-                    val twoStarThreshold = (questions.size - 1).coerceAtLeast(2)
-                    val stars = when {
-                        !passed -> 0
-                        correctCount >= questions.size && mistakes == 0 -> 3
-                        correctCount >= twoStarThreshold -> 2
-                        else -> 1
-                    }
+                    val stars = if (questions.isNotEmpty()) calculateTebakGambarStars(correctCount, minToPass) else 0
                     val xpReward = if (passed) 40 + stars * 15 else 15
                     val coinReward = if (passed) 12 + stars * 6 else 3
                     item {
@@ -651,22 +654,46 @@ fun TebakGambarBudayaScreen(
                                             Spacer(Modifier.height(10.dp))
                                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                                                 OutlinedButton(
-                                                    enabled = !allRevealed,
+                                                    enabled = !allRevealed && !hintInFlight,
                                                     onClick = {
+                                                        if (hintInFlight || chosenOption != null) return@OutlinedButton
                                                         val closed = (0..8).filter { it !in revealedTiles }
                                                         if (closed.isEmpty()) {
                                                             notice = "Semua kisi gambar sudah terbuka!"
                                                             return@OutlinedButton
                                                         }
-                                                        scope.launch {
-                                                            val ok = !freePeekUsed || onSpendCoins(10, "Buka Kisi Tebak Gambar")
-                                                            if (ok) {
-                                                                freePeekUsed = true
-                                                                revealedTiles = revealedTiles + closed.shuffled().take(3)
-                                                                onPlaySfx(GplSfx.TAP)
-                                                            } else {
-                                                                notice = "Koin tidak cukup (butuh 10 koin)."
+                                                        val snapLevel = level
+                                                        val snapSeed = replaySeed
+                                                        val snapRoundIdx = roundIdx
+                                                        val cost = if (!freePeekUsed) 0 else 10
+                                                        hintGuard.launchExclusive(
+                                                            scope = scope,
+                                                            onFailure = {
+                                                                notice = "Transaksi koin gagal diproses."
                                                             }
+                                                        ) {
+                                                            val ok = cost == 0 || onSpendCoins(cost, "Buka Kisi Tebak Gambar")
+                                                            if (!ok) {
+                                                                notice = "Koin tidak cukup (butuh 10 koin)."
+                                                                return@launchExclusive
+                                                            }
+                                                            val currentClosed = (0..8).filter { it !in revealedTiles }
+                                                            val stillValid = activeLevel == snapLevel &&
+                                                                replaySeed == snapSeed &&
+                                                                roundIdx == snapRoundIdx &&
+                                                                !finished &&
+                                                                chosenOption == null &&
+                                                                currentClosed.isNotEmpty()
+                                                            if (!stillValid) {
+                                                                if (cost > 0) {
+                                                                    onEarnCoins(cost, "Pengembalian Kisi Tebak Gambar")
+                                                                    notice = "Soal berubah saat memproses bantuan. Koin dikembalikan."
+                                                                }
+                                                                return@launchExclusive
+                                                            }
+                                                            freePeekUsed = true
+                                                            revealedTiles = revealedTiles + currentClosed.shuffled().take(3)
+                                                            onPlaySfx(GplSfx.TAP)
                                                         }
                                                     },
                                                     modifier = Modifier
@@ -685,8 +712,9 @@ fun TebakGambarBudayaScreen(
                                                     )
                                                 }
                                                 OutlinedButton(
-                                                    enabled = !fiftyFiftyUsed,
+                                                    enabled = !fiftyFiftyUsed && !hintInFlight,
                                                     onClick = {
+                                                        if (hintInFlight || chosenOption != null) return@OutlinedButton
                                                         if (hiddenOptions.isNotEmpty()) {
                                                             notice = "50:50 sudah digunakan untuk gambar ini."
                                                             return@OutlinedButton
@@ -696,13 +724,33 @@ fun TebakGambarBudayaScreen(
                                                             notice = "Tidak ada opsi salah tersisa."
                                                             return@OutlinedButton
                                                         }
-                                                        scope.launch {
-                                                            if (onSpendCoins(15, "Hint 50:50 Tebak Gambar")) {
-                                                                hiddenOptions = hiddenOptions + wrongs.take(2)
-                                                                onPlaySfx(GplSfx.TAP)
-                                                            } else {
-                                                                notice = "Koin tidak cukup (butuh 15 koin)."
+                                                        val snapLevel = level
+                                                        val snapSeed = replaySeed
+                                                        val snapRoundIdx = roundIdx
+                                                        hintGuard.launchExclusive(
+                                                            scope = scope,
+                                                            onFailure = {
+                                                                notice = "Transaksi koin gagal diproses."
                                                             }
+                                                        ) {
+                                                            val ok = onSpendCoins(15, "Hint 50:50 Tebak Gambar")
+                                                            if (!ok) {
+                                                                notice = "Koin tidak cukup (butuh 15 koin)."
+                                                                return@launchExclusive
+                                                            }
+                                                            val stillValid = activeLevel == snapLevel &&
+                                                                replaySeed == snapSeed &&
+                                                                roundIdx == snapRoundIdx &&
+                                                                !finished &&
+                                                                chosenOption == null &&
+                                                                hiddenOptions.isEmpty()
+                                                            if (!stillValid) {
+                                                                onEarnCoins(15, "Pengembalian 50:50 Tebak Gambar")
+                                                                notice = "Soal berubah saat memproses 50:50. Koin dikembalikan."
+                                                                return@launchExclusive
+                                                            }
+                                                            hiddenOptions = hiddenOptions + wrongs.take(2)
+                                                            onPlaySfx(GplSfx.TAP)
                                                         }
                                                     },
                                                     modifier = Modifier

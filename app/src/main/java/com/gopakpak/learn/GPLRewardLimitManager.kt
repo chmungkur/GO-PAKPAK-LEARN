@@ -1,6 +1,7 @@
 package com.gopakpak.learn
 
 import android.content.Context
+import androidx.core.content.edit
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -30,10 +31,10 @@ object GPLRewardLimitManager {
         val currentDate = today()
 
         if (p.getString(KEY_DATE, "") != currentDate) {
-            p.edit()
-                .putString(KEY_DATE, currentDate)
-                .putInt(KEY_COUNT, 0)
-                .commit()
+            p.edit {
+                putString(KEY_DATE, currentDate)
+                putInt(KEY_COUNT, 0)
+            }
             return 0
         }
 
@@ -74,10 +75,11 @@ object GPLRewardLimitManager {
                 return@synchronized false
             }
 
-            p.edit()
-                .putString(KEY_DATE, today())
-                .putInt(KEY_COUNT, count + 1)
-                .putLong(KEY_LAST_REWARD, now)
-                .commit()
+            p.edit {
+                putString(KEY_DATE, today())
+                putInt(KEY_COUNT, count + 1)
+                putLong(KEY_LAST_REWARD, now)
+            }
+            true
         }
 }

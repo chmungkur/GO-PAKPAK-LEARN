@@ -37,6 +37,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -56,6 +57,8 @@ import androidx.compose.ui.unit.dp
 import com.gopakpak.learn.GPLAdsManager
 import com.gopakpak.learn.SusunKalimatData
 import com.gopakpak.learn.audio.GplSfx
+import com.gopakpak.learn.data.local.GplRepository
+import com.gopakpak.learn.ui.components.CoinActionTransactionGuard
 import com.gopakpak.learn.ui.components.GplAdaptiveBannerSlot
 import com.gopakpak.learn.ui.components.GplAnimatedProgressBar
 import com.gopakpak.learn.ui.components.GplAnimatedScoreComboPill
@@ -180,7 +183,8 @@ fun SusunKalimatScreen(
                     val level = idx + 1
                     val roundCount = 4 + level
                     val unlocked = level <= unlockedLevel
-                    val completed = level < unlockedLevel
+                    val completedKey = GplRepository.bonusGameLevelKey("susun_kalimat", level)
+                    val completed = (completedKey in uiState.completedContentKeys) || (level < unlockedLevel)
                     GplCenteredContainer {
                         Card(
                             shape = RoundedCornerShape(18.dp),
@@ -331,6 +335,8 @@ fun SusunKalimatScreen(
             var hiddenOptions by rememberSaveable(level, seed, index, stateSaver = stringSetSaver()) {
                 mutableStateOf(setOf<String>())
             }
+            val actionGuard = remember(level, seed, index) { CoinActionTransactionGuard() }
+            val actionInFlight by actionGuard.isInFlight.collectAsState()
 
             LaunchedEffect(finished, level, seed) {
                 if (finished && rounds.isNotEmpty() && !resultRecorded) {
@@ -568,8 +574,9 @@ fun SusunKalimatScreen(
                                             Spacer(Modifier.height(10.dp))
                                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                                                 OutlinedButton(
-                                                    enabled = !hintUsed,
+                                                    enabled = !hintUsed && chosenWord == null && !actionInFlight,
                                                     onClick = {
+                                                        if (actionInFlight || chosenWord != null) return@OutlinedButton
                                                         if (hiddenOptions.isNotEmpty()) {
                                                             notice = "Hint sudah digunakan untuk kalimat ini."
                                                             return@OutlinedButton
@@ -579,10 +586,29 @@ fun SusunKalimatScreen(
                                                             notice = "Tidak ada pilihan salah tersisa."
                                                             return@OutlinedButton
                                                         }
-                                                        scope.launch {
+                                                        val snapLevel = level
+                                                        val snapSeed = seed
+                                                        val snapIndex = index
+                                                        actionGuard.launchExclusive(
+                                                            scope = scope,
+                                                            onFailure = {
+                                                                notice = "Transaksi koin gagal diproses."
+                                                            }
+                                                        ) {
                                                             if (onSpendCoins(15, "Petunjuk Susun Kalimat")) {
-                                                                hiddenOptions = hiddenOptions + wrongs.take(2)
-                                                                onPlaySfx(GplSfx.TAP)
+                                                                val stillValid = activeLevel == snapLevel &&
+                                                                    seed == snapSeed &&
+                                                                    index == snapIndex &&
+                                                                    !finished &&
+                                                                    chosenWord == null &&
+                                                                    hiddenOptions.isEmpty()
+                                                                if (stillValid) {
+                                                                    hiddenOptions = hiddenOptions + wrongs.take(2)
+                                                                    onPlaySfx(GplSfx.TAP)
+                                                                } else {
+                                                                    onEarnCoins(15, "Pengembalian Hint Susun Kalimat")
+                                                                    notice = "Soal berubah saat memproses petunjuk. Koin dikembalikan."
+                                                                }
                                                             } else {
                                                                 notice = "Koin tidak cukup (butuh 15 koin)."
                                                             }
@@ -598,13 +624,34 @@ fun SusunKalimatScreen(
                                                     Text(if (hintUsed) "Hint Terpakai" else "Hint (15)")
                                                 }
                                                 OutlinedButton(
+                                                    enabled = chosenWord == null && !actionInFlight,
                                                     onClick = {
-                                                        scope.launch {
+                                                        if (actionInFlight || chosenWord != null) return@OutlinedButton
+                                                        val snapLevel = level
+                                                        val snapSeed = seed
+                                                        val snapIndex = index
+                                                        val snapAnswer = item.answerWord
+                                                        actionGuard.launchExclusive(
+                                                            scope = scope,
+                                                            onFailure = {
+                                                                notice = "Transaksi koin gagal diproses."
+                                                            }
+                                                        ) {
                                                             if (onSpendCoins(25, "Auto-Isi Susun Kalimat")) {
-                                                                chosenWord = item.answerWord
-                                                                correctCount++
-                                                                score += 75
-                                                                onPlaySfx(GplSfx.CORRECT)
+                                                                val stillValid = activeLevel == snapLevel &&
+                                                                    seed == snapSeed &&
+                                                                    index == snapIndex &&
+                                                                    !finished &&
+                                                                    chosenWord == null
+                                                                if (stillValid) {
+                                                                    chosenWord = snapAnswer
+                                                                    correctCount++
+                                                                    score += 75
+                                                                    onPlaySfx(GplSfx.CORRECT)
+                                                                } else {
+                                                                    onEarnCoins(25, "Pengembalian Auto-Isi Susun Kalimat")
+                                                                    notice = "Soal berubah saat memproses bantuan. Koin dikembalikan."
+                                                                }
                                                             } else {
                                                                 notice = "Koin tidak cukup (butuh 25 koin)."
                                                             }

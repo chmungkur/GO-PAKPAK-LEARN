@@ -70,9 +70,11 @@ fun GplNativeAd(modifier: Modifier = Modifier) {
         }
     }
 
-    LaunchedEffect(initialized) {
+    val adsEnabled = GPLAdsManager.isAdsServingEnabled()
+
+    LaunchedEffect(initialized, adsEnabled) {
         if (
-            BuildConfig.ADMOB_SCREENSHOT_MODE ||
+            !adsEnabled ||
             BuildConfig.ADMOB_NATIVE_ID.isBlank() ||
             !initialized ||
             adState.value != null ||
@@ -121,13 +123,14 @@ fun GplNativeAd(modifier: Modifier = Modifier) {
         })
     }
 
-    adState.value?.let { holder ->
-        key(holder.ad) {
-            AndroidView(
-                factory = { viewContext ->
-                    holder.viewAttached.set(true)
-                    createGplNativeAdView(viewContext, holder.ad, gplColors)
-                },
+    if (adsEnabled) {
+        adState.value?.let { holder ->
+            key(holder.ad) {
+                AndroidView(
+                    factory = { viewContext ->
+                        holder.viewAttached.set(true)
+                        createGplNativeAdView(viewContext, holder.ad, gplColors)
+                    },
                 update = { view ->
                     applyNativeAdTheme(view, gplColors)
                 },
@@ -137,8 +140,9 @@ fun GplNativeAd(modifier: Modifier = Modifier) {
                         runCatching { holder.ad.destroy() }
                     }
                 },
-                modifier = modifier.fillMaxWidth()
-            )
+                    modifier = modifier.fillMaxWidth()
+                )
+            }
         }
     }
 }

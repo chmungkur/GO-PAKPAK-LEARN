@@ -80,6 +80,9 @@ interface HistoryDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAll(items: List<HistoryEntity>)
 
+    @Query("SELECT EXISTS(SELECT 1 FROM learning_history WHERE type = :type AND title = :title AND detail LIKE :detailPattern)")
+    suspend fun existsMatching(type: String, title: String, detailPattern: String): Boolean
+
     @Query("DELETE FROM learning_history")
     suspend fun clearAll()
 }
@@ -181,6 +184,9 @@ interface CompletedContentDao {
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertIgnore(item: CompletedContentEntity)
+
+    @Query("DELETE FROM completed_content WHERE contentKey LIKE :prefix")
+    suspend fun deleteByPrefix(prefix: String)
 }
 
 @Dao
@@ -218,3 +224,58 @@ interface CustomPuzzleDao {
     @Query("DELETE FROM custom_puzzle_sessions WHERE photoId = :photoId")
     suspend fun deleteSessionsForPhoto(photoId: String)
 }
+
+@Dao
+interface EncyclopediaDao {
+    @Query("SELECT * FROM encyclopedia_bookmarks ORDER BY savedAt DESC")
+    fun observeBookmarks(): Flow<List<EncyclopediaBookmarkEntity>>
+
+    @Query("SELECT EXISTS(SELECT 1 FROM encyclopedia_bookmarks WHERE articleId = :articleId)")
+    suspend fun isBookmarked(articleId: String): Boolean
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertBookmark(bookmark: EncyclopediaBookmarkEntity)
+
+    @Query("UPDATE encyclopedia_bookmarks SET lastReadAt = :lastReadAt WHERE articleId = :articleId")
+    suspend fun updateBookmarkLastRead(articleId: String, lastReadAt: Long)
+
+    @Query("DELETE FROM encyclopedia_bookmarks WHERE articleId = :articleId")
+    suspend fun deleteBookmark(articleId: String)
+
+    @Query("SELECT * FROM encyclopedia_favorites ORDER BY favoritedAt DESC")
+    fun observeFavorites(): Flow<List<EncyclopediaFavoriteEntity>>
+
+    @Query("SELECT EXISTS(SELECT 1 FROM encyclopedia_favorites WHERE articleId = :articleId)")
+    suspend fun isFavorite(articleId: String): Boolean
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertFavorite(favorite: EncyclopediaFavoriteEntity)
+
+    @Query("DELETE FROM encyclopedia_favorites WHERE articleId = :articleId")
+    suspend fun deleteFavorite(articleId: String)
+
+    @Query("SELECT * FROM encyclopedia_reading_progress")
+    fun observeAllProgress(): Flow<List<EncyclopediaReadingProgressEntity>>
+
+    @Query("SELECT * FROM encyclopedia_reading_progress WHERE articleId = :articleId")
+    suspend fun getProgress(articleId: String): EncyclopediaReadingProgressEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertProgress(progress: EncyclopediaReadingProgressEntity)
+
+    @Query("DELETE FROM encyclopedia_reading_progress WHERE articleId = :articleId")
+    suspend fun deleteProgress(articleId: String)
+
+    @Query("SELECT * FROM encyclopedia_history ORDER BY lastReadAt DESC LIMIT :limit")
+    fun observeHistory(limit: Int = 100): Flow<List<EncyclopediaHistoryEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertHistory(history: EncyclopediaHistoryEntity)
+
+    @Query("DELETE FROM encyclopedia_history WHERE articleId = :articleId")
+    suspend fun deleteHistoryItem(articleId: String)
+
+    @Query("DELETE FROM encyclopedia_history")
+    suspend fun clearHistory()
+}
+

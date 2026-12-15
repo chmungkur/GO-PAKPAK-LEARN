@@ -30,9 +30,13 @@ import java.util.concurrent.TimeUnit
         CompletedContentEntity::class,
         CustomPuzzlePhotoEntity::class,
         CustomPuzzleRecordEntity::class,
-        CustomPuzzleSessionEntity::class
+        CustomPuzzleSessionEntity::class,
+        EncyclopediaBookmarkEntity::class,
+        EncyclopediaFavoriteEntity::class,
+        EncyclopediaReadingProgressEntity::class,
+        EncyclopediaHistoryEntity::class
     ],
-    version = 3,
+    version = 4,
     exportSchema = false
 )
 abstract class GplDatabase : RoomDatabase() {
@@ -48,6 +52,7 @@ abstract class GplDatabase : RoomDatabase() {
     abstract fun learnedWordDao(): LearnedWordDao
     abstract fun completedContentDao(): CompletedContentDao
     abstract fun customPuzzleDao(): CustomPuzzleDao
+    abstract fun encyclopediaDao(): EncyclopediaDao
 
     companion object {
         @Volatile
@@ -84,6 +89,23 @@ abstract class GplDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_3_4: Migration = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `encyclopedia_bookmarks` (`articleId` TEXT NOT NULL, `title` TEXT NOT NULL, `categoryName` TEXT NOT NULL, `savedAt` INTEGER NOT NULL, `lastReadAt` INTEGER, PRIMARY KEY(`articleId`))"
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `encyclopedia_favorites` (`articleId` TEXT NOT NULL, `title` TEXT NOT NULL, `categoryName` TEXT NOT NULL, `summary` TEXT NOT NULL, `favoritedAt` INTEGER NOT NULL, PRIMARY KEY(`articleId`))"
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `encyclopedia_reading_progress` (`articleId` TEXT NOT NULL, `lastSectionId` TEXT NOT NULL, `lastSectionTitle` TEXT NOT NULL, `scrollItemIndex` INTEGER NOT NULL, `scrollItemOffset` INTEGER NOT NULL, `progressPercent` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, PRIMARY KEY(`articleId`))"
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `encyclopedia_history` (`articleId` TEXT NOT NULL, `title` TEXT NOT NULL, `categoryName` TEXT NOT NULL, `lastSectionTitle` TEXT NOT NULL, `progressPercent` INTEGER NOT NULL, `lastReadAt` INTEGER NOT NULL, PRIMARY KEY(`articleId`))"
+                )
+            }
+        }
+
         fun getInstance(context: Context): GplDatabase {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
@@ -91,7 +113,7 @@ abstract class GplDatabase : RoomDatabase() {
                     GplDatabase::class.java,
                     "go_pakpak_learn_v15.db"
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                     .build()
                     .also { INSTANCE = it }
             }

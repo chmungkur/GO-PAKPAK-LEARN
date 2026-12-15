@@ -38,6 +38,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -57,6 +58,8 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.unit.dp
 import com.gopakpak.learn.GPLAdsManager
 import com.gopakpak.learn.audio.GplSfx
+import com.gopakpak.learn.data.local.GplRepository
+import com.gopakpak.learn.ui.components.CoinActionTransactionGuard
 import com.gopakpak.learn.ui.components.GplAdaptiveBannerSlot
 import com.gopakpak.learn.ui.components.GplAnimatedProgressBar
 import com.gopakpak.learn.ui.components.GplAnimatedScoreComboPill
@@ -276,7 +279,8 @@ fun TekaTekiScreen(
                         else -> "Falsafah & Bahasa"
                     }
                     val unlocked = level <= unlockedLevel
-                    val completed = level < unlockedLevel
+                    val completedKey = GplRepository.bonusGameLevelKey("teka_teki", level)
+                    val completed = (completedKey in uiState.completedContentKeys) || (level < unlockedLevel)
                     GplCenteredContainer {
                         Card(
                             shape = RoundedCornerShape(18.dp),
@@ -379,6 +383,8 @@ fun TekaTekiScreen(
             var hiddenOptions by rememberSaveable(level, replaySeed, roundIdx, stateSaver = stringSetSaver()) {
                 mutableStateOf(setOf<String>())
             }
+            val hintGuard = remember(level, replaySeed, roundIdx) { CoinActionTransactionGuard() }
+            val hintInFlight by hintGuard.isInFlight.collectAsState()
 
             LaunchedEffect(finished, level, replaySeed) {
                 if (finished && riddles.isNotEmpty() && !resultRecorded) {
@@ -582,15 +588,36 @@ fun TekaTekiScreen(
                                                 }
                                                  if (clueTier < 3) {
                                                     OutlinedButton(
+                                                        enabled = chosenOption == null && !hintInFlight,
                                                         onClick = {
-                                                            scope.launch {
-                                                                val freeTier3 = level == 1
-                                                                val ok = freeTier3 || onSpendCoins(10, "Petunjuk 3 Teka-Teki")
-                                                                if (ok) {
+                                                            if (hintInFlight || chosenOption != null || clueTier >= 3) return@OutlinedButton
+                                                            val snapLevel = level
+                                                            val snapSeed = replaySeed
+                                                            val snapRoundIdx = roundIdx
+                                                            val cost = if (level == 1) 0 else 10
+                                                            hintGuard.launchExclusive(
+                                                                scope = scope,
+                                                                onFailure = {
+                                                                    notice = "Transaksi koin gagal diproses."
+                                                                }
+                                                            ) {
+                                                                val ok = cost == 0 || onSpendCoins(cost, "Petunjuk 3 Teka-Teki")
+                                                                if (!ok) {
+                                                                    notice = "Koin tidak cukup (butuh 10 koin)."
+                                                                    return@launchExclusive
+                                                                }
+                                                                val stillValid = activeLevel == snapLevel &&
+                                                                    replaySeed == snapSeed &&
+                                                                    roundIdx == snapRoundIdx &&
+                                                                    !finished &&
+                                                                    chosenOption == null &&
+                                                                    clueTier < 3
+                                                                if (stillValid) {
                                                                     clueTier = 3
                                                                     onPlaySfx(GplSfx.TAP)
-                                                                } else {
-                                                                    notice = "Koin tidak cukup (butuh 10 koin)."
+                                                                } else if (cost > 0) {
+                                                                    onEarnCoins(cost, "Pengembalian Petunjuk Teka-Teki")
+                                                                    notice = "Soal berubah saat memproses petunjuk. Koin dikembalikan."
                                                                 }
                                                             }
                                                         },
@@ -665,8 +692,9 @@ fun TekaTekiScreen(
                                             val elimUsed = hiddenOptions.isNotEmpty()
                                             Spacer(Modifier.height(8.dp))
                                             OutlinedButton(
-                                                enabled = !elimUsed,
+                                                enabled = !elimUsed && chosenOption == null && !hintInFlight,
                                                 onClick = {
+                                                    if (hintInFlight || chosenOption != null) return@OutlinedButton
                                                     if (hiddenOptions.isNotEmpty()) {
                                                         notice = "Bantuan eliminasi sudah digunakan pada teka-teki ini."
                                                         return@OutlinedButton
@@ -676,10 +704,29 @@ fun TekaTekiScreen(
                                                         notice = "Tidak ada opsi salah tersisa."
                                                         return@OutlinedButton
                                                     }
-                                                    scope.launch {
+                                                    val snapLevel = level
+                                                    val snapSeed = replaySeed
+                                                    val snapRoundIdx = roundIdx
+                                                    hintGuard.launchExclusive(
+                                                        scope = scope,
+                                                        onFailure = {
+                                                            notice = "Transaksi koin gagal diproses."
+                                                        }
+                                                    ) {
                                                         if (onSpendCoins(15, "50:50 Teka-Teki")) {
-                                                            hiddenOptions = hiddenOptions + wrongs.take(2)
-                                                            onPlaySfx(GplSfx.TAP)
+                                                            val stillValid = activeLevel == snapLevel &&
+                                                                replaySeed == snapSeed &&
+                                                                roundIdx == snapRoundIdx &&
+                                                                !finished &&
+                                                                chosenOption == null &&
+                                                                hiddenOptions.isEmpty()
+                                                            if (stillValid) {
+                                                                hiddenOptions = hiddenOptions + wrongs.take(2)
+                                                                onPlaySfx(GplSfx.TAP)
+                                                            } else {
+                                                                onEarnCoins(15, "Pengembalian 50:50 Teka-Teki")
+                                                                notice = "Soal berubah saat memproses eliminasi. Koin dikembalikan."
+                                                            }
                                                         } else {
                                                             notice = "Koin tidak cukup (butuh 15 koin)."
                                                         }

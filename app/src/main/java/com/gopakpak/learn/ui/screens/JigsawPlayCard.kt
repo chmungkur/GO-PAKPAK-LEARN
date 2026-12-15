@@ -28,9 +28,11 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -42,9 +44,9 @@ import com.gopakpak.learn.audio.GplSfx
 import com.gopakpak.learn.puzzle.JigsawHintResult
 import com.gopakpak.learn.puzzle.JigsawPuzzleAssets
 import com.gopakpak.learn.puzzle.JigsawPuzzleEngine
+import com.gopakpak.learn.ui.components.CoinActionTransactionGuard
 import com.gopakpak.learn.ui.components.GplRewardedCoinsButton
 import com.gopakpak.learn.ui.theme.LocalGplColors
-import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -65,13 +67,19 @@ fun JigsawPlayCard(
     onNotice: (String) -> Unit,
     solved: Boolean,
     rewardSourceLabel: String,
+    sessionKey: Any = Unit,
     modifier: Modifier = Modifier
 ) {
     val gplColors = LocalGplColors.current
-    var selectedPieceId by rememberSaveable(cols, rows, tray.size) { mutableStateOf<Int?>(null) }
+    var selectedPieceId by rememberSaveable(sessionKey, cols, rows, tray.size) { mutableStateOf<Int?>(null) }
     var showGhostGuide by rememberSaveable { mutableStateOf(true) }
-    var activeHint by remember(slots) { mutableStateOf<JigsawHintResult?>(null) }
-    var hintBusy by remember { mutableStateOf(false) }
+    var activeHint by remember(sessionKey, slots) { mutableStateOf<JigsawHintResult?>(null) }
+    val hintGuard = remember(sessionKey) { CoinActionTransactionGuard() }
+    val hintBusy by hintGuard.isInFlight.collectAsState()
+
+    val latestSolved by rememberUpdatedState(solved)
+    val latestSlots by rememberUpdatedState(slots)
+    val latestTray by rememberUpdatedState(tray)
 
     // Keep selectedPieceId valid if tray shrinks
     val safeSelectedPieceId = selectedPieceId?.takeIf { it in tray }
@@ -94,10 +102,12 @@ fun JigsawPlayCard(
                 showNumbers = showNumbers,
                 showGhostGuide = showGhostGuide,
                 onSelectPiece = { pieceId ->
+                    if (hintBusy || solved) return@JigsawPuzzleBoard
                     onPlaySfx(GplSfx.TAP)
                     selectedPieceId = if (safeSelectedPieceId == pieceId) null else pieceId
                 },
                 onPlaceInSlot = { slotIdx ->
+                    if (hintBusy || solved) return@JigsawPuzzleBoard
                     val piece = safeSelectedPieceId ?: return@JigsawPuzzleBoard
                     val ok = JigsawPuzzleEngine.canPlacePiece(slots, piece, slotIdx, cols, rows)
                     if (ok) {
@@ -168,6 +178,7 @@ fun JigsawPlayCard(
                     Text("Intip Asli")
                 }
                 OutlinedButton(
+                    enabled = !hintBusy,
                     onClick = {
                         selectedPieceId = null
                         activeHint = null
@@ -194,18 +205,26 @@ fun JigsawPlayCard(
                         onNotice("Semua kepingan sudah terpasang!")
                         return@OutlinedButton
                     }
-                    hintBusy = true
-                    scope.launch {
-                        try {
-                            if (onSpendCoins(15, "Petunjuk Jigsaw")) {
+                    hintGuard.launchExclusive(
+                        scope = scope,
+                        onFailure = {
+                            onNotice("Transaksi koin gagal diproses.")
+                        }
+                    ) {
+                        if (onSpendCoins(15, "Petunjuk Jigsaw")) {
+                            val stillValid = !latestSolved &&
+                                found.pieceId in latestTray &&
+                                latestSlots.getOrNull(found.targetSlot) == null
+                            if (stillValid) {
                                 activeHint = found
                                 selectedPieceId = found.pieceId
                                 onPlaySfx(GplSfx.TAP)
                             } else {
-                                onNotice("Koin tidak cukup (butuh 15 koin).")
+                                onEarnCoins(15, "Pengembalian Hint Jigsaw")
+                                onNotice("Papan berubah saat memproses petunjuk. Koin dikembalikan.")
                             }
-                        } finally {
-                            hintBusy = false
+                        } else {
+                            onNotice("Koin tidak cukup (butuh 15 koin).")
                         }
                     }
                 },

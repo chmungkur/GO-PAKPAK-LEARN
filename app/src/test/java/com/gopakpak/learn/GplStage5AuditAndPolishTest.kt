@@ -79,20 +79,16 @@ class GplStage5AuditAndPolishTest {
     }
 
     @Test
-    fun gameHubAllowsOfflineCoinUnlockWhenAffordableAndBlocksWhenInsufficient() {
-        var unlockedId: String? = null
-        var unlockedViaAd: Boolean? = null
-        var spentAmount = 0
-
-        val richState = GplUiState(
-            profile = LearnerProfileEntity(displayName = "Offline", coins = 120),
+    fun gameHubAllowsDirectPlayForAllSixGamesEvenWithLowCoinsAndEmptyUnlockSet() {
+        val lowCoinState = GplUiState(
+            profile = LearnerProfileEntity(displayName = "Baru", coins = 25),
             unlockedBonusGames = emptySet()
         )
 
         composeRule.setContent {
             GplAppTheme(darkTheme = false) {
                 GplAppShell(
-                    uiState = richState,
+                    uiState = lowCoinState,
                     onPlaySfx = {},
                     onToggleSound = {},
                     onSetDarkMode = {},
@@ -107,17 +103,11 @@ class GplStage5AuditAndPolishTest {
                     onToggleFavorite = { _, _, _, _ -> },
                     onLogActivity = { _, _, _, _, _ -> },
                     onEarnCoins = { _, _ -> },
-                    onSpendCoins = { amount, _ ->
-                        spentAmount = amount
-                        true
-                    },
+                    onSpendCoins = { _, _ -> false },
                     onRecordWordQuestResult = { _, _, _, _, _, _, _ -> },
                     onRecordCocokkanKataResult = { _, _, _, _, _, _ -> },
                     onRecordSusunKalimatResult = { _, _, _, _, _, _ -> },
-                    onUnlockBonusGame = { id, viaAd ->
-                        unlockedId = id
-                        unlockedViaAd = viaAd
-                    },
+                    onUnlockBonusGame = { _, _ -> },
                     onRecordBonusGameResult = { _, _, _, _, _, _, _, _, _, _, _ -> },
                     onRecordQuizSession = { _, _, _, _ -> },
                     onClearHistory = {},
@@ -128,48 +118,17 @@ class GplStage5AuditAndPolishTest {
         }
 
         composeRule.onNodeWithTag("nav_tab_games").performClick()
-        composeRule.onNodeWithTag("game_hub_list").performScrollToIndex(3)
-        composeRule.onNodeWithTag("game_locked_tebakgambar").performScrollTo().performClick()
+        composeRule.onNodeWithTag("game_hub_list").performScrollToIndex(2)
+        composeRule.onNodeWithTag("game_play_tebakgambar").performScrollTo().assertIsDisplayed().assertIsEnabled()
+        composeRule.onNodeWithTag("game_play_puzzlegambar").performScrollTo().assertIsDisplayed().assertIsEnabled()
+        composeRule.onNodeWithTag("game_play_tekateki").performScrollTo().assertIsDisplayed().assertIsEnabled()
+        composeRule.onNodeWithTag("game_locked_tebakgambar").assertDoesNotExist()
+        composeRule.onNodeWithTag("game_locked_puzzlegambar").assertDoesNotExist()
+        composeRule.onNodeWithTag("game_locked_tekateki").assertDoesNotExist()
 
-        composeRule.onNodeWithTag("unlock_coin_button_tebak_gambar")
-            .assertIsDisplayed()
-            .assertIsEnabled()
-            .performClick()
+        composeRule.onNodeWithTag("game_play_tebakgambar").performClick()
         composeRule.waitForIdle()
-
-        assertEquals(60, spentAmount)
-        assertEquals("tebak_gambar", unlockedId)
-        assertFalse(unlockedViaAd ?: true)
         composeRule.onNodeWithText("Level 1 • Ikon Budaya Pakpak").assertIsDisplayed()
-    }
-
-    @Test
-    fun gameHubDisablesCoinUnlockWhenBalanceBelow60() {
-        val lowCoinState = GplUiState(
-            profile = LearnerProfileEntity(displayName = "Baru", coins = 25),
-            unlockedBonusGames = emptySet()
-        )
-        composeRule.setContent {
-            GplAppTheme(darkTheme = false) {
-                GameHubScreen(
-                    uiState = lowCoinState,
-                    onOpenWordQuest = {},
-                    onOpenCocokkanKata = {},
-                    onOpenSusunKalimat = {},
-                    onOpenTebakGambar = {},
-                    onOpenPuzzleGambar = {},
-                    onOpenTekaTeki = {},
-                    onUnlockBonusGame = { _, _ -> },
-                    onSpendCoins = { _, _ -> false }
-                )
-            }
-        }
-
-        composeRule.onNodeWithTag("game_hub_list").performScrollToIndex(3)
-        composeRule.onNodeWithTag("game_locked_tebakgambar").performScrollTo().performClick()
-        composeRule.onNodeWithTag("unlock_coin_button_tebak_gambar")
-            .assertIsDisplayed()
-            .assertIsNotEnabled()
     }
 
     @Test

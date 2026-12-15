@@ -38,9 +38,26 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.gopakpak.learn.BuildConfig
 import com.gopakpak.learn.audio.GplSfx
 import com.gopakpak.learn.data.content.PakpakContentRepository
+import com.gopakpak.learn.encyclopedia.model.EncyclopediaManifest
+import com.gopakpak.learn.encyclopedia.model.EncyclopediaSearchTarget
+import com.gopakpak.learn.encyclopedia.ui.EncyclopediaArchivesReferencesScreen
+import com.gopakpak.learn.encyclopedia.ui.EncyclopediaArticleReaderScreen
+import com.gopakpak.learn.encyclopedia.ui.EncyclopediaCategoryScreen
+import com.gopakpak.learn.encyclopedia.ui.EncyclopediaFaqScreen
+import com.gopakpak.learn.encyclopedia.ui.EncyclopediaGlossaryScreen
+import com.gopakpak.learn.encyclopedia.ui.EncyclopediaHomeScreen
+import com.gopakpak.learn.encyclopedia.ui.EncyclopediaLibraryScreen
+import com.gopakpak.learn.encyclopedia.ui.EncyclopediaMargaScreen
+import com.gopakpak.learn.encyclopedia.ui.EncyclopediaOralTraditionsScreen
+import com.gopakpak.learn.encyclopedia.ui.EncyclopediaSearchScreen
+import com.gopakpak.learn.encyclopedia.ui.EncyclopediaSuakScreen
+import com.gopakpak.learn.encyclopedia.ui.EncyclopediaTimelineScreen
+import com.gopakpak.learn.encyclopedia.ui.EncyclopediaViewModel
 import com.gopakpak.learn.ui.components.GplTopAppBar
 import com.gopakpak.learn.ui.navigation.GplRoute
 import com.gopakpak.learn.ui.screens.AboutScreen
@@ -85,7 +102,10 @@ private fun NavDestination?.isTopLevel(): Boolean {
         hasRoute<GplRoute.Profile>()
 }
 
-private fun resolveTopBarTitles(entry: androidx.navigation.NavBackStackEntry?): Pair<String, String?> {
+private fun resolveTopBarTitles(
+    entry: androidx.navigation.NavBackStackEntry?,
+    encyclopediaManifest: EncyclopediaManifest? = null
+): Pair<String, String?> {
     val dest = entry?.destination ?: return "GO PAKPAK LEARN" to "Bahasa & Budaya Pakpak"
     return when {
         dest.hasRoute<GplRoute.Home>() -> "GO PAKPAK LEARN" to "Njuah-njuah • Belajar Pakpak"
@@ -137,6 +157,26 @@ private fun resolveTopBarTitles(entry: androidx.navigation.NavBackStackEntry?): 
         dest.hasRoute<GplRoute.CoinHistory>() -> "Riwayat Koin" to "Catatan Transaksi"
         dest.hasRoute<GplRoute.Settings>() -> "Pengaturan" to "Tema, Audio & Notifikasi"
         dest.hasRoute<GplRoute.About>() -> "Tentang Aplikasi" to "GO PAKPAK LEARN ${BuildConfig.VERSION_NAME}"
+        dest.hasRoute<GplRoute.EncyclopediaHome>() -> "Ensiklopedia Pakpak" to "Pusat Pengetahuan & Warisan Budaya"
+        dest.hasRoute<GplRoute.EncyclopediaCategory>() -> {
+            val catId = runCatching { entry.toRoute<GplRoute.EncyclopediaCategory>().categoryId }.getOrNull()
+            val cat = encyclopediaManifest?.categories?.find { it.id == catId }
+            (cat?.name ?: "Kategori Ensiklopedia") to "Ensiklopedia Pakpak"
+        }
+        dest.hasRoute<GplRoute.EncyclopediaArticle>() -> {
+            val artId = runCatching { entry.toRoute<GplRoute.EncyclopediaArticle>().articleId }.getOrNull()
+            val art = encyclopediaManifest?.articles?.find { it.id == artId }
+            (art?.title ?: "Artikel Ensiklopedia") to (art?.categoryName ?: "Ensiklopedia Pakpak")
+        }
+        dest.hasRoute<GplRoute.EncyclopediaSearch>() -> "Cari Ensiklopedia" to "Pencarian Lintas Konten Offline"
+        dest.hasRoute<GplRoute.EncyclopediaLibrary>() -> "Koleksi & Jejak Baca" to "Bookmark, Favorit & Riwayat"
+        dest.hasRoute<GplRoute.EncyclopediaSuak>() -> "Lima Suak Pakpak" to "Simsim, Keppas, Pegagan, Boang, Kelasen"
+        dest.hasRoute<GplRoute.EncyclopediaMarga>() -> "Dokumentasi Marga" to "Catatan Kekerabatan & Persebaran"
+        dest.hasRoute<GplRoute.EncyclopediaTimeline>() -> "Timeline Sejarah Pakpak" to "Kronologi & Sumber Sejarah"
+        dest.hasRoute<GplRoute.EncyclopediaFaq>() -> "FAQ Budaya Pakpak" to "Pertanyaan yang Sering Diajukan"
+        dest.hasRoute<GplRoute.EncyclopediaGlossary>() -> "Glosarium Pakpak" to "Istilah Adat, Budaya & Bahasa"
+        dest.hasRoute<GplRoute.EncyclopediaOralTraditions>() -> "Cerita & Tradisi Lisan" to "Legenda, Folklor & Petuah"
+        dest.hasRoute<GplRoute.EncyclopediaArchivesReferences>() -> "Arsip & Pusat Referensi" to "Dokumen Sejarah & Pustaka Resmi"
         else -> "GO PAKPAK LEARN" to null
     }
 }
@@ -202,13 +242,16 @@ fun GplAppShell(
         mistakes: Int
     ) -> Pair<Boolean, Boolean> = { _, _, _, _, _, _, _, _, _ -> false to false },
     onDeleteCustomPuzzlePhoto: (String) -> Unit = {},
-    navController: NavHostController = rememberNavController()
+    navController: NavHostController = rememberNavController(),
+    encyclopediaViewModel: EncyclopediaViewModel? = null
 ) {
     val gplColors = LocalGplColors.current
+    val resolvedEncVm = encyclopediaViewModel ?: viewModel()
+    val encyclopediaState by resolvedEncVm.uiState.collectAsStateWithLifecycle()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDest = navBackStackEntry?.destination
     val isTopLevel = currentDest.isTopLevel()
-    val (barTitle, barSubtitle) = resolveTopBarTitles(navBackStackEntry)
+    val (barTitle, barSubtitle) = resolveTopBarTitles(navBackStackEntry, encyclopediaState.manifest)
     val backDispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
 
     val topDestinations = listOf(
@@ -388,7 +431,11 @@ fun GplAppShell(
                                 onPlaySfx(GplSfx.TAP)
                                 navController.navigate(GplRoute.UmpamaScreen(dailyOnly = true))
                             },
-                            onOpenProfile = { navigateTopLevel(GplRoute.Profile) }
+                            onOpenProfile = { navigateTopLevel(GplRoute.Profile) },
+                            onOpenEncyclopedia = {
+                                onPlaySfx(GplSfx.TAP)
+                                navController.navigate(GplRoute.EncyclopediaHome) { launchSingleTop = true }
+                            }
                         )
                     }
 
@@ -714,6 +761,234 @@ fun GplAppShell(
 
                     composable<GplRoute.About> {
                         AboutScreen()
+                    }
+
+                    composable<GplRoute.EncyclopediaHome> {
+                        EncyclopediaHomeScreen(
+                            uiState = encyclopediaState,
+                            onRetryLoad = resolvedEncVm::reloadContent,
+                            onOpenSearch = {
+                                onPlaySfx(GplSfx.TAP)
+                                navController.navigate(GplRoute.EncyclopediaSearch) { launchSingleTop = true }
+                            },
+                            onOpenCategory = { catId ->
+                                onPlaySfx(GplSfx.TAP)
+                                navController.navigate(GplRoute.EncyclopediaCategory(catId))
+                            },
+                            onOpenArticle = { articleId, resumeSaved ->
+                                onPlaySfx(GplSfx.TAP)
+                                navController.navigate(
+                                    GplRoute.EncyclopediaArticle(
+                                        articleId = articleId,
+                                        resumeFromSaved = resumeSaved
+                                    )
+                                )
+                            },
+                            onOpenLibraryTab = { tabIndex ->
+                                onPlaySfx(GplSfx.TAP)
+                                navController.navigate(GplRoute.EncyclopediaLibrary(tabIndex))
+                            },
+                            onOpenSuak = {
+                                onPlaySfx(GplSfx.TAP)
+                                navController.navigate(GplRoute.EncyclopediaSuak())
+                            },
+                            onOpenMarga = {
+                                onPlaySfx(GplSfx.TAP)
+                                navController.navigate(GplRoute.EncyclopediaMarga())
+                            },
+                            onOpenTimeline = {
+                                onPlaySfx(GplSfx.TAP)
+                                navController.navigate(GplRoute.EncyclopediaTimeline())
+                            },
+                            onOpenFaq = {
+                                onPlaySfx(GplSfx.TAP)
+                                navController.navigate(GplRoute.EncyclopediaFaq())
+                            },
+                            onOpenGlossary = {
+                                onPlaySfx(GplSfx.TAP)
+                                navController.navigate(GplRoute.EncyclopediaGlossary())
+                            },
+                            onOpenOralTraditions = {
+                                onPlaySfx(GplSfx.TAP)
+                                navController.navigate(GplRoute.EncyclopediaOralTraditions())
+                            },
+                            onOpenArchivesReferences = {
+                                onPlaySfx(GplSfx.TAP)
+                                navController.navigate(GplRoute.EncyclopediaArchivesReferences())
+                            }
+                        )
+                    }
+
+                    composable<GplRoute.EncyclopediaCategory> { entry ->
+                        val args = entry.toRoute<GplRoute.EncyclopediaCategory>()
+                        EncyclopediaCategoryScreen(
+                            categoryId = args.categoryId,
+                            uiState = encyclopediaState,
+                            onRetryLoad = resolvedEncVm::reloadContent,
+                            onOpenArticle = { articleId, resumeSaved ->
+                                onPlaySfx(GplSfx.TAP)
+                                navController.navigate(
+                                    GplRoute.EncyclopediaArticle(
+                                        articleId = articleId,
+                                        resumeFromSaved = resumeSaved
+                                    )
+                                )
+                            }
+                        )
+                    }
+
+                    composable<GplRoute.EncyclopediaArticle> { entry ->
+                        val args = entry.toRoute<GplRoute.EncyclopediaArticle>()
+                        EncyclopediaArticleReaderScreen(
+                            articleId = args.articleId,
+                            focusSectionId = args.focusSectionId,
+                            resumeFromSaved = args.resumeFromSaved,
+                            uiState = encyclopediaState,
+                            fontScalePreset = uiState.settings.fontScalePreset,
+                            onSetFontScalePreset = onSetFontScalePreset,
+                            onRetryLoad = resolvedEncVm::reloadContent,
+                            onToggleBookmark = { art ->
+                                onPlaySfx(GplSfx.TAP)
+                                resolvedEncVm.toggleBookmark(art)
+                            },
+                            onToggleFavorite = { art ->
+                                onPlaySfx(GplSfx.TAP)
+                                resolvedEncVm.toggleFavorite(art)
+                            },
+                            onArticleOpened = resolvedEncVm::recordArticleOpened,
+                            onSaveReadingProgress = resolvedEncVm::saveReadingProgress
+                        )
+                    }
+
+                    composable<GplRoute.EncyclopediaSearch> {
+                        EncyclopediaSearchScreen(
+                            uiState = encyclopediaState,
+                            onRetryLoad = resolvedEncVm::reloadContent,
+                            onQueryChange = resolvedEncVm::setSearchQuery,
+                            onScopeChange = resolvedEncVm::setSearchScope,
+                            onSelectResult = { target ->
+                                onPlaySfx(GplSfx.TAP)
+                                when (target) {
+                                    is EncyclopediaSearchTarget.Article ->
+                                        navController.navigate(GplRoute.EncyclopediaArticle(target.articleId))
+                                    is EncyclopediaSearchTarget.Faq ->
+                                        navController.navigate(GplRoute.EncyclopediaFaq(focusFaqId = target.faqId))
+                                    is EncyclopediaSearchTarget.Glossary ->
+                                        navController.navigate(GplRoute.EncyclopediaGlossary(focusTermId = target.termId))
+                                    is EncyclopediaSearchTarget.OralTradition ->
+                                        navController.navigate(GplRoute.EncyclopediaOralTraditions(focusItemId = target.itemId))
+                                    is EncyclopediaSearchTarget.Timeline ->
+                                        navController.navigate(GplRoute.EncyclopediaTimeline(focusEventId = target.eventId))
+                                    is EncyclopediaSearchTarget.Marga ->
+                                        navController.navigate(GplRoute.EncyclopediaMarga(focusMargaId = target.margaId))
+                                    is EncyclopediaSearchTarget.Suak ->
+                                        navController.navigate(GplRoute.EncyclopediaSuak(focusSuakId = target.suakId))
+                                    is EncyclopediaSearchTarget.Archive ->
+                                        navController.navigate(
+                                            GplRoute.EncyclopediaArchivesReferences(
+                                                initialTab = 0,
+                                                focusId = target.archiveId
+                                            )
+                                        )
+                                    is EncyclopediaSearchTarget.Reference ->
+                                        navController.navigate(
+                                            GplRoute.EncyclopediaArchivesReferences(
+                                                initialTab = 1,
+                                                focusId = target.refId
+                                            )
+                                        )
+                                }
+                            }
+                        )
+                    }
+
+                    composable<GplRoute.EncyclopediaLibrary> { entry ->
+                        val args = entry.toRoute<GplRoute.EncyclopediaLibrary>()
+                        EncyclopediaLibraryScreen(
+                            initialTab = args.initialTab,
+                            uiState = encyclopediaState,
+                            onOpenArticle = { articleId, resumeSaved ->
+                                onPlaySfx(GplSfx.TAP)
+                                navController.navigate(
+                                    GplRoute.EncyclopediaArticle(
+                                        articleId = articleId,
+                                        resumeFromSaved = resumeSaved
+                                    )
+                                )
+                            },
+                            onRemoveBookmark = resolvedEncVm::removeBookmarkById,
+                            onRemoveFavorite = resolvedEncVm::removeFavoriteById,
+                            onDeleteHistoryItem = resolvedEncVm::deleteHistoryItem,
+                            onClearHistory = resolvedEncVm::clearHistory
+                        )
+                    }
+
+                    composable<GplRoute.EncyclopediaSuak> { entry ->
+                        val args = entry.toRoute<GplRoute.EncyclopediaSuak>()
+                        EncyclopediaSuakScreen(
+                            focusSuakId = args.focusSuakId,
+                            uiState = encyclopediaState,
+                            onRetryLoad = resolvedEncVm::reloadContent
+                        )
+                    }
+
+                    composable<GplRoute.EncyclopediaMarga> { entry ->
+                        val args = entry.toRoute<GplRoute.EncyclopediaMarga>()
+                        EncyclopediaMargaScreen(
+                            focusMargaId = args.focusMargaId,
+                            uiState = encyclopediaState,
+                            onRetryLoad = resolvedEncVm::reloadContent
+                        )
+                    }
+
+                    composable<GplRoute.EncyclopediaTimeline> { entry ->
+                        val args = entry.toRoute<GplRoute.EncyclopediaTimeline>()
+                        EncyclopediaTimelineScreen(
+                            focusEventId = args.focusEventId,
+                            uiState = encyclopediaState,
+                            onRetryLoad = resolvedEncVm::reloadContent
+                        )
+                    }
+
+                    composable<GplRoute.EncyclopediaFaq> { entry ->
+                        val args = entry.toRoute<GplRoute.EncyclopediaFaq>()
+                        EncyclopediaFaqScreen(
+                            focusFaqId = args.focusFaqId,
+                            uiState = encyclopediaState,
+                            onRetryLoad = resolvedEncVm::reloadContent,
+                            onOpenArticle = { artId ->
+                                onPlaySfx(GplSfx.TAP)
+                                navController.navigate(GplRoute.EncyclopediaArticle(artId))
+                            }
+                        )
+                    }
+
+                    composable<GplRoute.EncyclopediaGlossary> { entry ->
+                        val args = entry.toRoute<GplRoute.EncyclopediaGlossary>()
+                        EncyclopediaGlossaryScreen(
+                            focusTermId = args.focusTermId,
+                            uiState = encyclopediaState,
+                            onRetryLoad = resolvedEncVm::reloadContent
+                        )
+                    }
+
+                    composable<GplRoute.EncyclopediaOralTraditions> { entry ->
+                        val args = entry.toRoute<GplRoute.EncyclopediaOralTraditions>()
+                        EncyclopediaOralTraditionsScreen(
+                            focusItemId = args.focusItemId,
+                            uiState = encyclopediaState,
+                            onRetryLoad = resolvedEncVm::reloadContent
+                        )
+                    }
+
+                    composable<GplRoute.EncyclopediaArchivesReferences> { entry ->
+                        val args = entry.toRoute<GplRoute.EncyclopediaArchivesReferences>()
+                        EncyclopediaArchivesReferencesScreen(
+                            initialTab = args.initialTab,
+                            focusId = args.focusId,
+                            uiState = encyclopediaState,
+                            onRetryLoad = resolvedEncVm::reloadContent
+                        )
                     }
                 }
             }

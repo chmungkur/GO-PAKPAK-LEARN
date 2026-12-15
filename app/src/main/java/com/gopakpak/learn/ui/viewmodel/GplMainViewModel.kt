@@ -43,7 +43,7 @@ data class GplUiState(
     val achievements: List<AchievementEntity> = emptyList(),
     val learnedCount: Int = 0,
     val learnedWords: Set<String> = emptySet(),
-    val unlockedBonusGames: Set<String> = emptySet(),
+    val unlockedBonusGames: Set<String> = GplRepository.ALL_BONUS_GAME_IDS,
     val completedContentKeys: Set<String> = emptySet(),
     val onboardingDismissed: Boolean = false,
     val customPuzzlePhotos: List<CustomPuzzlePhotoEntity> = emptyList(),
@@ -116,7 +116,7 @@ class GplMainViewModel(application: Application) : AndroidViewModel(application)
         state.copy(
             learnedCount = extraList[0] as Int,
             learnedWords = extraList[1] as Set<String>,
-            unlockedBonusGames = extraList[2] as Set<String>,
+            unlockedBonusGames = (extraList[2] as Set<String>) + GplRepository.ALL_BONUS_GAME_IDS,
             completedContentKeys = extraList[3] as Set<String>,
             onboardingDismissed = extraList[4] as Boolean
         )

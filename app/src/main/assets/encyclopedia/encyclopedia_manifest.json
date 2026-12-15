@@ -1,0 +1,933 @@
+{
+  "title": "ENSIKLOPEDIA PAKPAK",
+  "subtitle": "Pusat Pengetahuan dan Warisan Budaya Pakpak",
+  "version": "1.0.0",
+  "lastUpdated": "12 Desember 2026",
+  "categories": [
+    {
+      "id": "cat_01",
+      "order": 1,
+      "name": "Sejarah, Asal-usul dan Persebaran Pakpak",
+      "shortDescription": "Tiga perspektif asal-usul masyarakat Pakpak serta dinamika wilayah Tanoh Pakpak dari era kolonial hingga pemekaran daerah."
+    },
+    {
+      "id": "cat_02",
+      "order": 2,
+      "name": "Wilayah dan Kehidupan Masyarakat",
+      "shortDescription": "Struktur permukiman Kuta, peran Pertaki, musyawarah Runggu, gotong royong Abin-abin, dan kehidupan agraris-kemenyan."
+    },
+    {
+      "id": "cat_03",
+      "order": 3,
+      "name": "Marga dan Sistem Kekerabatan",
+      "shortDescription": "Prinsip keturunan patrilineal, jaringan relasi perkawinan adat, dan kosakata sapaan keluarga inti Pakpak."
+    },
+    {
+      "id": "cat_04",
+      "order": 4,
+      "name": "Sulang Silima dan Struktur Sosial",
+      "shortDescription": "Falsafah, lima unsur kekerabatan Sulang Silima, variasi istilah sumber, hingga regulasi kelembagaan modern."
+    },
+    {
+      "id": "cat_05",
+      "order": 5,
+      "name": "Adat Istiadat dan Upacara Adat",
+      "shortDescription": "Klasifikasi Kerja Baik dan Kerja Njahat, daur hidup, perkawinan Merbayo, serta ritual pertanian Menanda Tahun."
+    },
+    {
+      "id": "cat_06",
+      "order": 6,
+      "name": "Bahasa, Dialek dan Sastra Pakpak",
+      "shortDescription": "Ciri linguistik, variasi dialek lima Suak, aksara Surat Pustaha, serta sastra vokal Merodong-odong dan Mernangen."
+    },
+    {
+      "id": "cat_07",
+      "order": 7,
+      "name": "Umpama dan Filosofi Kehidupan",
+      "shortDescription": "Khazanah peribahasa Pakpak yang mengajarkan ketuntasan kerja, tanggung jawab, keadilan sosial, dan etika."
+    },
+    {
+      "id": "cat_08",
+      "order": 8,
+      "name": "Kesenian, Musik dan Tarian",
+      "shortDescription": "Seni tari tradisional Tatak serta ensambel musik Oning-oningen termasuk Lobat, Kalondang, Genderang Sisibah, dan Gung."
+    },
+    {
+      "id": "cat_09",
+      "order": 9,
+      "name": "Pakaian dan Perlengkapan Adat",
+      "shortDescription": "Baju Merapi-api, kain tenun Oles, penutup kepala Bulang-bulang dan Saong, serta perhiasan Borgot."
+    },
+    {
+      "id": "cat_10",
+      "order": 10,
+      "name": "Rumah Adat dan Arsitektur",
+      "shortDescription": "Struktur tahan gempa rumah adat Pakpak, perbandingan Sopo Mbelin vs Sapo Jojong, ornamen Gerga, dan batu Mejan."
+    },
+    {
+      "id": "cat_11",
+      "order": 11,
+      "name": "Makanan dan Kuliner Tradisional",
+      "shortDescription": "Sajian sakral Pelleng (WBTb 2018) dengan varian lembek dan keras antar-Suak, serta ragam kuliner tradisional."
+    },
+    {
+      "id": "cat_12",
+      "order": 12,
+      "name": "Tokoh dan Sejarah Perjuangan Pakpak",
+      "shortDescription": "Keterlibatan para Pertaki Tanoh Pakpak dalam perlawanan akhir abad ke-19 dan kiprah penulis budaya modern."
+    },
+    {
+      "id": "cat_13",
+      "order": 13,
+      "name": "Warisan Budaya dan Pengetahuan Lokal",
+      "shortDescription": "Pengelolaan hutan kemenyan lestari, pemanfaatan tanaman obat lokal, dan pengetahuan Pustaha Laklak."
+    }
+  ],
+  "articles": [
+    {
+      "id": "ART-01-01",
+      "categoryId": "cat_01",
+      "categoryName": "Sejarah, Asal-usul dan Persebaran Pakpak",
+      "subcategory": "Historiografi & Asal-Usul",
+      "title": "Asal-Usul Masyarakat Pakpak dalam Tiga Perspektif Sumber",
+      "summary": "Ulasan objektif mengenai tiga perspektif asal-usul masyarakat Pakpak — tradisi lisan tentang Kada dan Lona, sudut pandang silsilah rumpun Batak, serta kajian akademik mengenai identitas etnik mandiri.",
+      "introduction": "Pertanyaan mengenai asal-usul masyarakat Pakpak (Kalak Pakpak) tidak memiliki satu narasi tunggal yang disepakati seluruh sumber. Kajian kebudayaan, sejarah sosial-politik, serta cerita tutur masyarakat mencatat sedikitnya tiga pendekatan yang berbeda fungsi dan kedudukan pembuktiannya.",
+      "sections": [
+        {
+          "id": "sec_1",
+          "title": "1. Perspektif Tradisi Lisan (Kisah Kada, Lona, dan Hyang)",
+          "paragraphs": [
+            "Dalam cerita rakyat dan catatan tutur yang kerap dikaitkan dengan tradisi pustaha laklak, nenek moyang awal Pakpak diceritakan berasal dari wilayah India Selatan (Indika Tondal).",
+            "Pasangan Kada dan Lona dikisahkan berlayar menggunakan rakit atau kapal besar hingga terdampar di pesisir barat Sumatera (sekitar Barus/Muara Tapus), lalu bergerak masuk ke pedalaman Dairi dan sekitarnya. Dari keturunan mereka lahir Hyang yang menikah dengan putri penguasa lokal dan melahirkan cikal bakal tokoh leluhur seperti Mpu Bada.",
+            "Kisah ini berstatus tradisi lisan dan legenda, bukan bukti arkeologis atau catatan kronologis bertanggal."
+          ]
+        },
+        {
+          "id": "sec_2",
+          "title": "2. Perspektif Silsilah Rumpun Batak (Tarombo)",
+          "paragraphs": [
+            "Dalam pendekatan tarombo Batak konvensional, masyarakat Pakpak kerap ditempatkan sebagai salah satu sub-etnis rumpun Batak yang dikaitkan dengan keturunan Si Raja Batak dari kawasan Pusuk Buhit.",
+            "Pendekatan ini memandang kemiripan struktur marga patrilineal sebagai bukti kedekatan genealogis dalam rumpun besar Batak."
+          ]
+        },
+        {
+          "id": "sec_3",
+          "title": "3. Perspektif Kajian Identitas Etnik & Komunitas Awal",
+          "paragraphs": [
+            "Kajian sejarah sosial-politik dan etnografi (antara lain di Universitas Negeri Medan dan jurnal BRIN) mencatat adanya perdebatan akademik mengenai posisi Pakpak: apakah murni cabang dari satu leluhur Batak atau entitas kultural tersendiri yang mengalami difusi budaya akibat kedekatan geografis dan dinamika sejarah.",
+            "Sebagian literatur lokal juga menyinggung keberadaan penghuni awal seperti kelompok Purbaji dan Simbelo, namun bukti primer atas rincian kelompok awal ini masih PERLU VERIFIKASI."
+          ]
+        }
+      ],
+      "keyTerms": ["Kalak Pakpak", "Indika Tondal", "Tarombo", "Tanoh Pakpak"],
+      "sourceVariationsNote": "Ketiga versi di atas tidak boleh digabungkan menjadi satu garis waktu tunggal karena berasal dari kategori sumber yang berbeda (mitologi/tutur lisan, silsilah kultural lintas etnis, dan analisis ilmu sosial modern).",
+      "limitationsNote": "Isi halaman penuh monografi Siahaan dan sumber primer kelompok awal Purbaji/Simbelo masih perlu pemeriksaan langsung.",
+      "references": [
+        "Budi Agustono. 2011. \"Rekonstruksi Identitas Etnik: Sejarah Sosial Politik Orang Pakpak di Sumatera Utara 1958 - 2003\". Jurnal Masyarakat Indonesia, Volume 37, Nomor 1, hlm. 165-184. Penerbit BRIN.",
+        "E.K. Siahaan, dkk. 1977/1978 (juga dikutip ed. 2014). Survei Monograpi Kebudayaan Pakpak Dairi di Kabupaten Dairi. Medan: Proyek Rehabilitasi dan Perluasan Museum Sumatera Utara, Departemen Pendidikan dan Kebudayaan. (Catatan: teks penuh belum dibaca langsung; nomor halaman belum tersedia)."
+      ],
+      "verificationStatus": "DALAM VERIFIKASI",
+      "verificationDetail": "Status multi-versi TERVERIFIKASI pada tingkat perbedaan narasi; isi halaman penuh monografi Siahaan dan sumber primer kelompok awal Purbaji/Simbelo masih perlu pemeriksaan langsung.",
+      "updatedAt": "12 Desember 2026",
+      "revisionInfo": "v1.0 — Penyusunan awal berbasis Dokumen A.",
+      "estimatedMinutes": 4,
+      "images": []
+    },
+    {
+      "id": "ART-01-02",
+      "categoryId": "cat_01",
+      "categoryName": "Sejarah, Asal-usul dan Persebaran Pakpak",
+      "subcategory": "Sejarah Wilayah & Administrasi",
+      "title": "Dinamika Wilayah Administratif Tanoh Pakpak: Era Kolonial hingga Pemekaran Daerah",
+      "summary": "Perjalanan historis wilayah Tanoh Pakpak dari pemecahan administratif kolonial awal abad ke-20, penetapan Kabupaten Dairi, hingga lahirnya Kabupaten Pakpak Bharat pada tahun 2003.",
+      "introduction": "Secara kultural, masyarakat Pakpak mengenal wilayah adatnya sebagai Tanoh Pakpak yang terbagi ke dalam lima Suak. Namun dalam sejarah modern, wilayah adat ini mengalami perubahan batas administratif yang memengaruhi posisi sosial-politik masyarakat Pakpak.",
+      "sections": [
+        {
+          "id": "sec_1",
+          "title": "1. Aneksasi dan Pemecahan Wilayah Kolonial (1907-1910)",
+          "paragraphs": [
+            "Pada awal abad ke-20, ekspansi pemerintah kolonial Hindia Belanda memecah kesatuan wilayah Pakpak ke dalam unit keresidenan yang berbeda (sebagian ke wilayah Sumatera Timur/Tapanuli dan sebagian lain ke wilayah Aceh).",
+            "Kondisi aneksasi wilayah ini didokumentasikan oleh L. van Vuuren (1910) dan dikaji dampaknya dalam riset Budi Agustono (2011)."
+          ]
+        },
+        {
+          "id": "sec_2",
+          "title": "2. Pembentukan Kabupaten Dairi (1947 & 1964)",
+          "paragraphs": [
+            "Pada masa revolusi kemerdekaan, Residen Tapanuli selaku Gubernur Militer Sumatera Timur dan Tapanuli mengeluarkan Surat Nomor 1256 tanggal 12 September 1947 yang berlaku efektif 1 Oktober 1947, menetapkan berdirinya Kabupaten Dairi dengan ibu kota Sidikalang (kini diperingati sebagai Hari Jadi Kabupaten Dairi).",
+            "Secara yuridis formal di tingkat nasional, status daerah otonom Kabupaten Dairi ditetapkan melalui Perppu Nomor 4 Tahun 1964 dan disahkan menjadi Undang-Undang Nomor 15 Tahun 1964 (berlaku surut sejak 1 Januari 1964), memisahkan Dairi dari Daerah Tingkat II Tapanuli Utara."
+          ]
+        },
+        {
+          "id": "sec_3",
+          "title": "3. Rekonstruksi Identitas dan Lahirnya Kabupaten Pakpak Bharat (2003)",
+          "paragraphs": [
+            "Sepanjang periode 1958-2003, masyarakat Pakpak menghadapi dinamika keterwakilan politik dan marginalisasi budaya di tengah keragaman penduduk Dairi.",
+            "Aspirasi masyarakat mendorong pemekaran wilayah melalui Undang-Undang Nomor 9 Tahun 2003 (ditetapkan 25 Februari 2003) yang membentuk Kabupaten Pakpak Bharat sebagai hasil pemekaran dari Kabupaten Dairi, dengan ibu kota di Salak."
+          ]
+        }
+      ],
+      "keyTerms": ["Tanoh Pakpak", "Pakpak Silima Suak", "Daïrilanden", "Dairi", "Pakpak Bharat"],
+      "sourceVariationsNote": "Beberapa artikel non-akademik di ruang publik kerap keliru menuliskan nomor undang-undang pemekaran Kabupaten Pakpak Bharat (misalnya mencampuradukkan dengan UU No. 36 Tahun 2003). Pemeriksaan terhadap dokumen JDIH BPK memastikan dasar hukum resminya adalah UU Nomor 9 Tahun 2003.",
+      "limitationsNote": "Bacaan halaman detail buku L. van Vuuren (1910) masih dalam catatan keterbatasan akses dokumen penuh.",
+      "references": [
+        "Budi Agustono. 2011. \"Rekonstruksi Identitas Etnik: Sejarah Sosial Politik Orang Pakpak di Sumatera Utara 1958 - 2003\". Jurnal Masyarakat Indonesia, Volume 37, Nomor 1, hlm. 165-184. Penerbit BRIN.",
+        "Louis van Vuuren. 1910. Eerste maatregelen in pas geannexeerd gebied: met beschrijving der Pak Pak landen (Daïrilanden) en schetskaart 1:250.000. Penerbit: H.J. van de Garde. (Catatan: buku fisik belum diperiksa halaman per halaman).",
+        "Republik Indonesia. 1964. Undang-Undang Nomor 15 Tahun 1964 tentang Penetapan Peraturan Pemerintah Pengganti Undang-Undang Nomor 4 Tahun 1964 tentang Pembentukan Daerah Tingkat II Dairi. Lembaran Negara RI Tahun 1964 Nomor 9.",
+        "Republik Indonesia. 2003. Undang-Undang Nomor 9 Tahun 2003 tentang Pembentukan Kabupaten Nias Selatan, Kabupaten Pakpak Bharat, dan Kabupaten Humbang Hasundutan di Provinsi Sumatera Utara. Ditetapkan 25 Februari 2003."
+      ],
+      "verificationStatus": "TERVERIFIKASI",
+      "verificationDetail": "Kronologi hukum dan garis besar sejarah kolonial-modern terverifikasi melalui BPK dan jurnal BRIN; bacaan halaman detail buku van Vuuren 1910 masih dalam catatan keterbatasan.",
+      "updatedAt": "12 Desember 2026",
+      "revisionInfo": "v1.0 — Penyusunan awal dengan verifikasi nomor UU dari JDIH BPK.",
+      "estimatedMinutes": 4,
+      "images": []
+    },
+    {
+      "id": "ART-02-01",
+      "categoryId": "cat_02",
+      "categoryName": "Wilayah dan Kehidupan Masyarakat",
+      "subcategory": "Permukiman & Mata Pencaharian",
+      "title": "Kuta, Tanoh Pakpak, dan Kehidupan Agraris-Hutan Masyarakat Pakpak",
+      "summary": "Gambaran organisasi permukiman tradisional (Kuta), peran Pertaki, musyawarah Runggu, tradisi gotong royong Abin-abin, serta kehidupan agraris dan penyadapan kemenyan.",
+      "introduction": "Masyarakat Pakpak memiliki keterikatan erat antara struktur ruang permukiman, tata kelola adat, dan sumber daya alam hutan dataran tinggi di gugusan Bukit Barisan.",
+      "sections": [
+        {
+          "id": "sec_1",
+          "title": "1. Kuta sebagai Unit Permukiman Adat",
+          "paragraphs": [
+            "Satuan kampung atau komunitas permukiman tradisional disebut Kuta. Dalam dokumen arkeologi dan antropologi, sebuah kuta dipimpin oleh pemimpin adat lokal bernama Pertaki (atau Partaki), sementara koordinasi wilayah yang lebih luas (Suak atau gabungan beberapa suku) berada di bawah Raja Ekuten atau Takal Aur."
+          ]
+        },
+        {
+          "id": "sec_2",
+          "title": "2. Musyawarah (Runggu) dan Gotong Royong (Abin-abin)",
+          "paragraphs": [
+            "Pengambilan keputusan bersama dalam komunitas adat dilakukan melalui mekanisme runggu, yang lazimnya berlangsung di balai pertemuan atau rumah adat (Sopo Mbelin).",
+            "Dalam pekerjaan sehari-hari seperti menganyam tikar (membayu) atau membuka ladang, masyarakat mengenal semangat gotong royong yang disebut abin-abin."
+          ]
+        },
+        {
+          "id": "sec_3",
+          "title": "3. Kehidupan Agraris dan Hutan Kemenyan",
+          "paragraphs": [
+            "Sebagian besar masyarakat Pakpak dahulu dan kini bermata pencaharian sebagai peladang/petani padi serta pengelola hutan kemenyan (Styrax benzoin).",
+            "Sejak era kolonial, getah kemenyan dari wilayah Pakpak memiliki nilai ekonomi tinggi dan pengelolaan hutannya terikat aturan serta pantangan adat. (Lihat juga Kategori 13 mengenai pengetahuan lokal kemenyan)."
+          ]
+        }
+      ],
+      "keyTerms": ["Tanoh Pakpak", "Kuta", "Pertaki", "Runggu", "Abin-abin", "Membayu"],
+      "sourceVariationsNote": "Sebaran Tanoh Pakpak melintasi batas administratif modern Sumatera Utara dan Aceh (lima Suak).",
+      "limitationsNote": "Rincian nama kuta historis beserta batas mikro wilayah adat antardesa masih PERLU VERIFIKASI peta lapangan dan dokumen lokal.",
+      "references": [
+        "Ery Soedewo, Ketut Wiradnyana, Defri Simatupang, dan Stanov Purnawibowo. 2009. Situs dan Objek Arkeologi di Kabupaten Pakpak Bharat dan Kabupaten Dairi. Medan: Balai Arkeologi Medan, Departemen Kebudayaan dan Pariwisata. (Nomor halaman detail belum tersedia).",
+        "Badan Pusat Statistik Kabupaten Pakpak Bharat. 2014. Sitellu Tali Urang Julu Dalam Angka 2014. Kabupaten Pakpak Bharat: BPS.",
+        "Tim Penulis; Editor: Robert Sibarani. 2021. Ensiklopedia Kebudayaan Kawasan Danau Toba. Banda Aceh: Balai Pelestarian Nilai Budaya Aceh. (Nomor halaman detail belum tersedia)."
+      ],
+      "verificationStatus": "TERVERIFIKASI / DALAM VERIFIKASI",
+      "verificationDetail": "TERVERIFIKASI untuk konsep Kuta, Pertaki, Runggu, dan pola agraris-kemenyan; DALAM VERIFIKASI untuk pemetaan batas mikro historis.",
+      "updatedAt": "12 Desember 2026",
+      "revisionInfo": "v1.0 — Penyusunan awal.",
+      "estimatedMinutes": 3,
+      "images": [
+        {
+          "drawableName": "img_budaya_runggu",
+          "title": "Ilustrasi Budaya Runggu (Musyawarah Adat)",
+          "caption": "Representasi visual tradisi musyawarah adat Runggu dalam komunitas kuta masyarakat Pakpak.",
+          "sourceNote": "Aset kurasi internal GO PAKPAK LEARN (res/drawable/img_budaya_runggu.jpg)."
+        }
+      ]
+    },
+    {
+      "id": "ART-03-01",
+      "categoryId": "cat_03",
+      "categoryName": "Marga dan Sistem Kekerabatan",
+      "subcategory": "Prinsip Kekerabatan",
+      "title": "Sistem Kekerabatan Patrilineal dan Tata Sapaan Keluarga Pakpak",
+      "summary": "Penjelasan sistem kekerabatan patrilineal (marga), jaringan istilah panggilan keluarga Pakpak, serta keterbatasannya dalam pendataan marga lintas lima Suak.",
+      "introduction": "Dalam masyarakat Pakpak, identitas seseorang terikat pada marga yang diwariskan menurut garis keturunan ayah (patrilineal) dan menempatkan setiap individu ke dalam jejaring relasi sosial yang teratur.",
+      "sections": [
+        {
+          "id": "sec_1",
+          "title": "1. Garis Keturunan Patrilineal dan Relasi Perkawinan",
+          "paragraphs": [
+            "Kekerabatan tidak hanya menentukan garis marga, tetapi juga membentuk tiga posisi relasi utama: keluarga semarga (sinina / dengan sebeltek), pihak pemberi istri/ibu (puang atau puhun / kula-kula), serta pihak penerima anak perempuan (berru / anak berru)."
+          ]
+        },
+        {
+          "id": "sec_2",
+          "title": "2. Kosakata Kekerabatan Inti Pakpak",
+          "paragraphs": [
+            "Beberapa istilah sapaan kekerabatan yang terdokumentasi meliputi jaringan keluarga inti, paman/bibi menurut urutan kelahiran, serta hubungan perkawinan."
+          ],
+          "bulletPoints": [
+            "Bapa (ayah), Inang (ibu), Mpung Daholi/Poli (kakek), Mpung Daberru (nenek).",
+            "Kaka/Abang (kakak), Dedahen/Anggi (adik), Turang (saudara berbeda jenis kelamin dalam konteks sapaan saudara kandung/perempuan).",
+            "Patua/Nantua (paman/bibi tertua pihak ayah), Tonga/Nantonga (bagian tengah), Papun/Nangampun (paling muda pihak ayah).",
+            "Puhun/Nampuhun (saudara laki-laki ibu beserta istrinya), Namberru/Mamberru (saudara perempuan ayah beserta suaminya).",
+            "Kella/Kela (menantu laki-laki), Kalak permaen (menantu perempuan), Bebere (anak saudara perempuan), dan Impal (hubungan kekerabatan lintas keluarga)."
+          ]
+        },
+        {
+          "id": "sec_3",
+          "title": "3. Prinsip Kehati-hatian Tentang Marga",
+          "paragraphs": [
+            "Marga-marga Pakpak tersebar di lima Suak, namun sumber-sumber penelitian belum menyepakati satu daftar final yang lengkap beserta silsilah tunggal untuk seluruh marga.",
+            "Oleh karena itu, dokumentasi marga pada bagian Dokumentasi Marga mencatat secara eksplisit marga-marga yang memiliki dukungan pustaka sambil menandai status verifikasinya."
+          ]
+        }
+      ],
+      "keyTerms": ["Marga", "Sinina", "Puang/Puhun", "Berru", "Impal", "Bebere", "Kella"],
+      "sourceVariationsNote": "Beberapa istilah sapaan memiliki variasi ejaan atau pengucapan antarkomunitas, misalnya Kella / Kela, Dedahen / Anggi, serta Turang yang dalam cakupan penjelasan populer kadang berbeda nuansa konteksnya.",
+      "limitationsNote": "Pemetaan historis lengkap seluruh marga lintas Suak masih dalam proses verifikasi sumber primer.",
+      "references": [
+        "Lister Berutu dan Nurbani Padang. 2006. Mengenal Upacara Adat Pada Masyarakat Pakpak di Sumatera Utara. Medan: PT. Grasindo Monoratama. ISBN 979-612-114-X. (Halaman detail belum diperiksa langsung).",
+        "Korpus Kosakata Kekerabatan Aplikasi GO PAKPAK LEARN (PakpakContentRepository)."
+      ],
+      "verificationStatus": "TERVERIFIKASI / DALAM VERIFIKASI",
+      "verificationDetail": "TERVERIFIKASI untuk sistem patrilineal dan istilah kekerabatan dasar; DALAM VERIFIKASI untuk pemetaan historis lengkap seluruh marga lintas Suak.",
+      "updatedAt": "12 Desember 2026",
+      "revisionInfo": "v1.0 — Penyusunan awal.",
+      "estimatedMinutes": 3,
+      "images": []
+    },
+    {
+      "id": "ART-04-01",
+      "categoryId": "cat_04",
+      "categoryName": "Sulang Silima dan Struktur Sosial",
+      "subcategory": "Kelembagaan Adat",
+      "title": "Sulang Silima: Falsafah, Dewan Adat, dan Struktur Lima Unsur",
+      "summary": "Uraian menyeluruh mengenai lembaga adat Sulang Silima, lima unsur penyusunnya beserta variasi penamaannya dalam sumber arkeologi dan adat, serta peran hukum adat hingga Perbup No. 8 Tahun 2026.",
+      "introduction": "Sulang Silima adalah fondasi struktur sosial, falsafah hidup, sekaligus lembaga adat tertinggi masyarakat Pakpak yang mengikat kehidupan individu sejak lahir hingga wafat.",
+      "sections": [
+        {
+          "id": "sec_1",
+          "title": "1. Makna Konseptual dan Fungsi Sosial",
+          "paragraphs": [
+            "Secara harfiah silima berarti \"yang lima\". Dalam laporan Balai Arkeologi Medan (2009), Sulang Silima juga dikaitkan dengan pembagian lima bagian daging hewan kurban (seperti kepala/dagu, paha kanan, ekor, dan sebagainya) dalam upacara adat sebagai simbol kedudukan masing-masing unsur kekerabatan.",
+            "Di tingkat praktis, setiap marga memiliki perangkat Sulang Silima untuk bermusyawarah, menyelesaikan sengketa internal, menegakkan norma, serta menjatuhkan sanksi adat."
+          ]
+        },
+        {
+          "id": "sec_2",
+          "title": "2. Lima Unsur Penyusun",
+          "paragraphs": [
+            "Secara fungsional, Sulang Silima terdiri atas tiga unsur saudara semarga (sinina) menurut urutan keturunan dan dua unsur kerabat karena ikatan perkawinan:"
+          ],
+          "bulletPoints": [
+            "1. Sinina Tertua / Perisang-isang — kelompok garis keturunan tertua (dalam sumber arkeologi 2009 dikaitkan dengan bagian kepala/dagu kerbau; di materi GPL juga dicatat varian istilah Sinina situan / permangmang).",
+            "2. Sinina Penengah / Partulan Tengah (atau Pertulan Tengah) — kelompok garis keturunan menengah yang berperan sebagai penengah/penyambung musyawarah (dikaitkan dengan bagian paha kanan; varian lain: Sinina penengah / persinabul).",
+            "3. Sinina Termuda / Parekur-ekur (atau Perukur-ukur) — kelompok garis keturunan termuda/bungsu (dikaitkan dengan bagian ekor; varian lain: Sinina sikedeken / sikuraja).",
+            "4. Puang / Perpunca Ndiadep / Kula-kula — kelompok kerabat pihak pemberi perempuan (pihak istri/ibu) yang sangat dihormati secara adat.",
+            "5. Anak Berru / Peggu Berru — kelompok kerabat pihak penerima perempuan yang berperan sebagai pelaksana dan penanggung jawab teknis kegiatan adat."
+          ]
+        },
+        {
+          "id": "sec_3",
+          "title": "3. Penguatan Regulasi Modern",
+          "paragraphs": [
+            "Khusus di wilayah Suak Simsim (Kabupaten Pakpak Bharat), tata kelola kelembagaan ini diperkuat secara legal-formal melalui Peraturan Bupati Pakpak Bharat Nomor 8 Tahun 2026 tentang Struktur Organisasi, Kepengurusan, dan Teknis Pelaksanaan Lembaga Adat Sulang Silima Marga-Marga Pakpak Suak Simsim, yang mengatur kepengurusan, kongres, keuangan, hingga lambang dan hymne lembaga adat."
+          ]
+        }
+      ],
+      "keyTerms": ["Sulang Silima", "Perisang-isang", "Partulan Tengah", "Parekur-ekur", "Perpunca Ndiadep", "Peggu Berru", "Puang", "Raja Ekuten", "Pertaki"],
+      "sourceVariationsNote": "Perbedaan istilah antar-sumber (misalnya Perisang-isang vs Sinina situan/permangmang, atau Perpunca Ndiadep vs Puang/Kula-kula) mencerminkan perbedaan dialek atau konteks penyajian (pembagian daging adat vs peran musyawarah), bukan pertentangan struktur lima unsur.",
+      "limitationsNote": "Variasi istilah per sub-sumber masih dicatat sebagai variasi dialektal dan kontekstual.",
+      "references": [
+        "Ery Soedewo, Ketut Wiradnyana, Defri Simatupang, dan Stanov Purnawibowo. 2009. Situs dan Objek Arkeologi di Kabupaten Pakpak Bharat dan Kabupaten Dairi. Medan: Balai Arkeologi Medan. (Halaman detail belum diperiksa langsung).",
+        "Lister Berutu dan Nurbani Padang. 2006. Mengenal Upacara Adat Pada Masyarakat Pakpak di Sumatera Utara. Medan: PT. Grasindo Monoratama. ISBN 979-612-114-X.",
+        "Pemerintah Kabupaten Pakpak Bharat. 2026. Peraturan Bupati Pakpak Bharat Nomor 8 Tahun 2026 tentang Struktur Organisasi, Kepengurusan, dan Teknis Pelaksanaan Lembaga Adat Sulang Silima Marga-Marga Pakpak Suak Simsim."
+      ],
+      "verificationStatus": "TERVERIFIKASI / TERDAPAT PERBEDAAN VERSI",
+      "verificationDetail": "TERVERIFIKASI untuk struktur lima unsur, fungsi sosial, dan eksistensi Perbup No. 8/2026; TERDAPAT PERBEDAAN VERSI pada variasi istilah per sub-sumber.",
+      "updatedAt": "12 Desember 2026",
+      "revisionInfo": "v1.0 — Penyusunan awal.",
+      "estimatedMinutes": 4,
+      "images": [
+        {
+          "drawableName": "img_budaya_runggu",
+          "title": "Musyawarah Lembaga Adat (Runggu)",
+          "caption": "Musyawarah adat menjadi wadah utama bertemunya lima unsur Sulang Silima dalam mengambil keputusan bersama.",
+          "sourceNote": "Aset kurasi internal GO PAKPAK LEARN (res/drawable/img_budaya_runggu.jpg)."
+        }
+      ]
+    },
+    {
+      "id": "ART-05-01",
+      "categoryId": "cat_05",
+      "categoryName": "Adat Istiadat dan Upacara Adat",
+      "subcategory": "Klasifikasi & Daur Hidup",
+      "title": "Kerja Baik dan Kerja Njahat: Daur Hidup serta Upacara Adat Pakpak",
+      "summary": "Pembagian upacara adat Pakpak menjadi Kerja Baik (sukacita) dan Kerja Njahat (dukacita), disertai tahapan adat kelahiran, pernikahan Merbayo, kematian, dan ritual pertanian Menanda Tahun.",
+      "introduction": "Dalam tradisi masyarakat Pakpak, seluruh rangkaian upacara adat (kerja) diklasifikasikan berdasarkan suasana peristiwa sosialnya menjadi dua kelompok besar: Kerja Baik dan Kerja Njahat.",
+      "sections": [
+        {
+          "id": "sec_1",
+          "title": "1. Kerja Baik (Upacara Sukacita)",
+          "paragraphs": [
+            "Mencakup upacara daur hidup yang membahagiakan, syukuran, perkawinan, hingga penghormatan kepada orang tua yang masih hidup."
+          ],
+          "bulletPoints": [
+            "Kehamilan & Kelahiran: Memere Nakan Pagit (penghormatan/penyuguhan makanan berasa agak pahit bagi ibu hamil), Memere Nakan Balbal, Mesur-mesuri, Mengebatken, serta Mengkelembesi (doa perlindungan bagi bayi yang melibatkan pihak kula-kula).",
+            "Menuju Dewasa: Mertakil (sunat bagi laki-laki), Merlentik / Meniktik (tradisi meratakan/mengikir ujung gigi pada masa lampau).",
+            "Perkawinan (Merbayo / Sinima-nima): Sumber 2017 dan 2021 mencatat tahapan seperti Mengririt (pendekatan/peminangan), Mersiberen Tanda Burju (tukar cincin), Mengkata Utang (pembicaraan mas kawin), Merdohom (makan bersama setelah keluarga berkumpul), serta Balik Ulbas.",
+            "Penghormatan & Permohonan Berkah: Mengrumbang (upacara saat orang tua masih hidup untuk menyelesaikan utang adat kepada puang benna), Merkottas (doa/upacara sebelum membuka ladang, merantau, atau membangun rumah), serta Meneppuh Babah (ungkapan syukur seusai pekerjaan)."
+          ]
+        },
+        {
+          "id": "sec_2",
+          "title": "2. Kerja Njahat (Upacara Dukacita)",
+          "paragraphs": [
+            "Mencakup upacara kematian dan penghormatan pasca-kematian, antara lain Mate Ncayur Ntua (upacara kematian bagi orang tua lanjut usia yang telah menuntaskan tanggung jawab keluarga dan berketurunan), Males Bulung, serta tradisi lanjutan tulang belulang pada masa lampau (Mengokal Tulan / Menutung Tulan)."
+          ]
+        },
+        {
+          "id": "sec_3",
+          "title": "3. Upacara Agraris (Menanda Tahun)",
+          "paragraphs": [
+            "Dilaksanakan setahun sekali menjelang musim pembukaan ladang/tanam (sering dirangkai dengan tradisi Menoto dan Menanggak-nanggakken).",
+            "Dalam Menanda Tahun, tokoh masyarakat dan unsur Sulang Silima menyepakati aturan dan pantangan ekologis (patin-patin atau rebbu), seperti larangan menebang pohon atau membuka hutan di luar ketentuan adat pada masa tertentu."
+          ]
+        }
+      ],
+      "keyTerms": ["Kerja Baik", "Kerja Njahat", "Merbayo", "Menanda Tahun", "Mate Ncayur Ntua", "Mengrumbang", "Rebbu"],
+      "sourceVariationsNote": "Pelaksanaan setiap tahapan upacara di atas sangat dipengaruhi oleh variasi Suak, marga, kondisi ekonomi keluarga, agama yang dianut masyarakat saat ini (Kristen/Islam), dan perkembangan zaman.",
+      "limitationsNote": "Rincian tata cara teknis yang berlaku seragam di semua lima Suak masih PERLU VERIFIKASI lebih lanjut.",
+      "references": [
+        "Zulkifli Lubis, Lister Berutu, Agustrisno, Sri Alem br Sembiring, Noor Aida, dan Bendri Ritonga; Editor: Robert Sibarani. 2017. Analisis Konteks Pengetahuan Tradisional dan Ekspresi Budaya Tradisional Berbasis Muatan Lokal di Sumatera Utara. Jakarta: Direktorat Kepercayaan terhadap Tuhan YME dan Tradisi, Kemendikbud.",
+        "Tim Penulis; Editor: Robert Sibarani. 2021. Ensiklopedia Kebudayaan Kawasan Danau Toba. Banda Aceh: Balai Pelestarian Nilai Budaya Aceh.",
+        "Lister Berutu dan Nurbani Padang. 2006. Mengenal Upacara Adat Pada Masyarakat Pakpak di Sumatera Utara. Medan: PT. Grasindo Monoratama. ISBN 979-612-114-X."
+      ],
+      "verificationStatus": "TERVERIFIKASI / DALAM VERIFIKASI",
+      "verificationDetail": "TERVERIFIKASI untuk klasifikasi dan nama-nama tahapan adat dari sumber 2017/2021; DALAM VERIFIKASI untuk detail variasi praktik antar-Suak.",
+      "updatedAt": "12 Desember 2026",
+      "revisionInfo": "v1.0 — Penyusunan awal.",
+      "estimatedMinutes": 5,
+      "images": []
+    },
+    {
+      "id": "ART-06-01",
+      "categoryId": "cat_06",
+      "categoryName": "Bahasa, Dialek dan Sastra Pakpak",
+      "subcategory": "Linguistik & Aksara",
+      "title": "Bahasa Pakpak, Variasi Dialek Lima Suak, dan Aksara Tradisional",
+      "summary": "Gambaran struktur bahasa Pakpak-Dairi berdasarkan kamus dan penelitian tata bahasa resmi, pengakuan variasi dialek antarsuak, aksara Pakpak (Indung Surat & Anak Surat), serta naskah Pustaha.",
+      "introduction": "Bahasa Pakpak merupakan bahasa daerah yang dituturkan masyarakat Pakpak di Sumatera Utara dan sebagian Aceh. Bahasa ini telah didokumentasikan secara ilmiah melalui kamus nasional sejak tahun 1977 dan kajian morfologi-sintaksis pada tahun 1993.",
+      "sections": [
+        {
+          "id": "sec_1",
+          "title": "1. Dokumentasi Bahasa dan Ciri Linguistik",
+          "paragraphs": [
+            "Karya leksikografis Kamus Bahasa Dairi Pakpak - Indonesia oleh Tindi Radja Manik (1977) — yang berakar dari perintisan bersama Dr. P. Voorhoeve — serta penelitian Morfologi dan Sintaksis Bahasa Pakpak Dairi (Sembiring dkk., 1993) mendokumentasikan kekayaan fonologi dan pembentukan kata bahasa Pakpak.",
+            "Dalam bahasa Pakpak, pemanjangan/penggandaan konsonan berperan membedakan makna (contoh: meddem \"tidur\", ennem \"enam\"), serta produktif menggunakan afiks seperti mer-, men-, ter-, dan pe-."
+          ]
+        },
+        {
+          "id": "sec_2",
+          "title": "2. Variasi Dialek Antar-Suak",
+          "paragraphs": [
+            "Lima Suak (Simsim, Keppas, Pegagan, Boang, Kelasen) memiliki ciri khas variasi dialek dan pilihan leksikon tertentu akibat faktor geografis serta sejarah migrasi dan perkawinan (misalnya variasi kata penolakan seperti oda atau mada, maupun variasi istilah adat).",
+            "Perbandingan leksikal kuantitatif antarsuak masih PERLU VERIFIKASI dari naskah linguistik komparatif."
+          ]
+        },
+        {
+          "id": "sec_3",
+          "title": "3. Aksara Pakpak (Surat Pustaha)",
+          "paragraphs": [
+            "Termasuk dalam rumpun aksara abugida Surat Batak, terdiri atas Indung Surat dan Anak Surat."
+          ],
+          "bulletPoints": [
+            "Indung Surat (Huruf Induk): Konsonan dasar yang secara bawaan mengandung bunyi vokal /a/ (lazimnya dihitung 19 huruf dasar dalam standar umum Surat Batak, meski beberapa literatur lokal mencatat hingga 20-25 bentuk varian).",
+            "Anak Surat: Tanda diakritik untuk mengubah bunyi vokal atau menutup suku kata (dalam literatur aksara Pakpak dicatat istilah tanda seperti cikora, ketalingen, kebencaren, pengellat, sikorjan — rincian bentuk grafis & fungsi masing-masing diakritik masih PERLU VERIFIKASI pada modul standar Balai Bahasa).",
+            "Media penulisan kuno meliputi kulit kayu alim/gaharu (pustaha laklak / lapihen), bilah bambu, dan batu prasasti kubur batu (perabuen)."
+          ]
+        }
+      ],
+      "keyTerms": ["Indung Surat", "Anak Surat", "Surat Pustaha", "Pustaha Laklak", "Lapihen", "Perabuen"],
+      "sourceVariationsNote": "Terdapat variasi dialek antarsuak dan catatan jumlah varian bentuk huruf Surat Pustaha dalam literatur yang berbeda.",
+      "limitationsNote": "Tabel grafem standar Pakpak dan peta perbandingan leksikal 5 Suak masih dalam tahap verifikasi.",
+      "references": [
+        "Tindi Radja Manik. 1977. Kamus Bahasa Dairi Pakpak - Indonesia. Jakarta: Pusat Pembinaan dan Pengembangan Bahasa, Departemen Pendidikan dan Kebudayaan.",
+        "Matius C.A. Sembiring, P. Perangin-angin, T. Aiyub, dan R. Amillah. 1993. Morfologi dan Sintaksis Bahasa Pakpak Dairi. Jakarta: Pusat Pembinaan dan Pengembangan Bahasa, Departemen Pendidikan dan Kebudayaan. ISBN 979-459-293-5."
+      ],
+      "verificationStatus": "TERVERIFIKASI / DALAM VERIFIKASI",
+      "verificationDetail": "TERVERIFIKASI untuk eksistensi dokumentasi bahasa 1977/1993 & komponen dasar Indung/Anak Surat; DALAM VERIFIKASI untuk tabel grafem standar Pakpak dan peta perbandingan leksikal 5 Suak.",
+      "updatedAt": "12 Desember 2026",
+      "revisionInfo": "v1.0 — Penyusunan awal.",
+      "estimatedMinutes": 4,
+      "images": []
+    },
+    {
+      "id": "ART-06-02",
+      "categoryId": "cat_06",
+      "categoryName": "Bahasa, Dialek dan Sastra Pakpak",
+      "subcategory": "Sastra Lisan",
+      "title": "Sastra Lisan Pakpak: Merodong-odong dan Mernangen",
+      "summary": "Pengenalan dua tradisi sastra vokal Pakpak yang penting — Merodong-odong di tengah hutan kemenyan dan seni ratapan Mernangen.",
+      "introduction": "Selain tuturan prosa dan peribahasa, khazanah sastra lisan Pakpak juga hidup melalui tradisi vokal yang berkaitan erat dengan pekerjaan masyarakat di hutan maupun aktivitas kolektif di kampung.",
+      "sections": [
+        {
+          "id": "sec_1",
+          "title": "1. Merodong-odong (Odong-odong / Ende-ende Merkemenjen)",
+          "paragraphs": [
+            "Tradisi bercerita sambil bernyanyi secara turun-temurun yang khas dilantunkan oleh penyadap kemenyan (merkemenjen) saat bermalam dan bekerja berhari-hari di hutan belantara.",
+            "Syairnya berisi doa, nasihat kehidupan, kerinduan terhadap keluarga di kampung (kuta), dan penghibur rasa sepi."
+          ]
+        },
+        {
+          "id": "sec_2",
+          "title": "2. Mernangen",
+          "paragraphs": [
+            "Seni vokal tradisional bernuansa ratapan emosional yang lazim dibawakan kaum perempuan sambil bekerja (seperti menganyam tikar beramai-ramai / abin-abin) untuk menyalurkan kesedihan, pengalaman hidup, maupun doa spiritual.",
+            "Mernangen juga muncul dalam alur cerita rakyat Pakpak."
+          ]
+        }
+      ],
+      "keyTerms": ["Merodong-odong", "Odong-odong", "Merkemenjen", "Mernangen", "Abin-abin"],
+      "sourceVariationsNote": "",
+      "limitationsNote": "Transkrip utuh lirik asli merodong-odong dalam bahasa Pakpak belum tersedia pada dokumen yang diperiksa saat ini (BELUM DITEMUKAN pada berkas riset Tahap 2).",
+      "references": [
+        "Tim Penulis; Editor: Robert Sibarani. 2021. Ensiklopedia Kebudayaan Kawasan Danau Toba. Banda Aceh: Balai Pelestarian Nilai Budaya Aceh."
+      ],
+      "verificationStatus": "TERVERIFIKASI / DRAFT",
+      "verificationDetail": "TERVERIFIKASI untuk definisi dan konteks sosial dari sumber 2021; DRAFT untuk koleksi transkrip syair asli.",
+      "updatedAt": "12 Desember 2026",
+      "revisionInfo": "v1.0 — Penyusunan awal.",
+      "estimatedMinutes": 2,
+      "images": []
+    },
+    {
+      "id": "ART-07-01",
+      "categoryId": "cat_07",
+      "categoryName": "Umpama dan Filosofi Kehidupan",
+      "subcategory": "Sastra Petuah",
+      "title": "Umpama Pakpak: Khazanah Peribahasa dan Etika Kehidupan",
+      "summary": "Makna budaya Umpama sebagai penyampai nilai kerja keras, tanggung jawab, kerendahan hati, keadilan sosial, dan etika musyawarah masyarakat Pakpak.",
+      "introduction": "Masyarakat Pakpak menyampaikan ajaran moral, budi pekerti, dan tata pergaulan secara halus melalui ungkapan tradisional bernama Umpama.",
+      "sections": [
+        {
+          "id": "sec_1",
+          "title": "1. Kedudukan Umpama",
+          "paragraphs": [
+            "Umpama adalah ungkapan atau peribahasa tradisional berbahasa Pakpak yang digunakan dalam nasihat keluarga, petuah orang tua, dan forum adat.",
+            "Kajian folklor Balai Bahasa Provinsi Sumatera Utara (dalam jurnal Medan Makna) menegaskan bahwa umpama menjadi penuntun nilai moral dan kesopanan masyarakat."
+          ]
+        },
+        {
+          "id": "sec_2",
+          "title": "2. Contoh Nilai Filosofis Terdokumentasi (dari Korpus Terkurasi GPL)",
+          "paragraphs": [
+            "Berikut contoh ungkapan umpama yang terdokumentasi dalam korpus terkurasi GO PAKPAK LEARN beserta maknanya:"
+          ],
+          "bulletPoints": [
+            "Etos Ketuntasan Kerja: \"Mula Enggo Meridi Taptap Mo\" — jika sudah memulai suatu pekerjaan, selesaikanlah sampai tuntas.",
+            "Tanggung Jawab Diri: \"Dua Kali Mangan Mak Dua Kali Merborih\" — setiap pekerjaan yang dimulai harus dipertanggungjawabkan dan diselesaikan sendiri.",
+            "Mengukur Kemampuan: \"Antan Sulangat Merio\" — kenali kemampuan diri sebelum mengambil keputusan besar.",
+            "Keadilan Sosial: \"Bagi Menaka Buluh Sikedekna I Tingkah\" — orang yang lebih kuat atau berkedudukan tinggi harus berlaku adil kepada pihak yang lebih lemah.",
+            "Keteladanan: \"Bagi Ketuk Tandang\" — nasihat agar tidak hanya pandai menasihati orang lain tanpa menjalankan nasihat sendiri.",
+            "Kemandirian & Kerja Sama: \"Ulang Bage Berrek Kelegon\" (jangan selalu bergantung pada bantuan orang lain) dan \"Ulang Bage Urupen Sitangis\" (jangan hanya menyuruh orang bekerja sementara diri sendiri tidak membantu)."
+          ]
+        }
+      ],
+      "keyTerms": ["Umpama", "Medan Makna", "Etika Adat"],
+      "sourceVariationsNote": "",
+      "limitationsNote": "Pembagian tematik penuh seluruh koleksi ratusan umpama beserta konteks penuturannya di tiap Suak masih dapat diperkaya lebih lanjut pada tahap pengembangan berikutnya.",
+      "references": [
+        "Jurnal Medan Makna, Balai Bahasa Provinsi Sumatera Utara (kajian folklor makna kultural umpama Pakpak; detail edisi/halaman belum tersedia).",
+        "Korpus Umpama Pakpak Terkurasi Aplikasi GO PAKPAK LEARN (umpama.json)."
+      ],
+      "verificationStatus": "TERVERIFIKASI / DALAM VERIFIKASI",
+      "verificationDetail": "TERVERIFIKASI untuk contoh teks & arti dari korpus GPL serta pengakuan kajian Balai Bahasa; DALAM VERIFIKASI untuk rincian volume/halaman jurnal Medan Makna.",
+      "updatedAt": "12 Desember 2026",
+      "revisionInfo": "v1.0 — Penyusunan awal.",
+      "estimatedMinutes": 3,
+      "images": []
+    },
+    {
+      "id": "ART-08-01",
+      "categoryId": "cat_08",
+      "categoryName": "Kesenian, Musik dan Tarian",
+      "subcategory": "Tari & Musik Tradisional",
+      "title": "Seni Tari Tradisional (Tatak) dan Ensambel Musik Oning-oningen",
+      "summary": "Ulasan tarian tradisional Pakpak (Tatak Moccak, Tatak Mamuro, Tatak Garo-garo) beserta alat musik Oning-oningen (Lobat, Kalondang, Genderang, dan Gung).",
+      "introduction": "Ekspresi seni pertunjukan masyarakat Pakpak memadukan gerakan tari tradisional (Tatak) dengan ensambel musik tiup dan perkusi (Oning-oningen).",
+      "sections": [
+        {
+          "id": "sec_1",
+          "title": "1. Seni Tari (Tatak)",
+          "paragraphs": [
+            "Berbagai tarian Pakpak berakar dari ketangkasan bela diri, aktivitas bertani, dan pengamatan alam sekitar."
+          ],
+          "bulletPoints": [
+            "Tatak Moccak: Tarian pencak silat tradisional Pakpak yang menurut kajian Muhammad Liyansyah (2020) dan jurnal Gesture (2026) memadukan gerak bela diri dengan estetika tari, terinspirasi dari ketangkasan harimau (biahat) untuk pertahanan diri masyarakat hutan pada masa lalu serta ditampilkan untuk menyambut tamu kehormatan. Ragam geraknya antara lain persentabien, bunga-bunga, mundur mi podi, toyong, dan santah, kadang memakai properti tongkat atau parang.",
+            "Tatak Mamuro: Tarian agraris yang menggambarkan aktivitas petani mengusir burung agar padi di ladang tidak dimakan (Kembaren, 2016). Ragam geraknya antara lain kinarik tinali (menarik tali), ipencer page baru itali (mendirikan dan mengikat padi), serta merburu.",
+            "Tatak Garo-garo: Tarian bernuansa ceria yang terinspirasi gerakan burung garo-garo terbang bebas, mencari makan, dan bersendau gurau. (Detail gerak akademis tarian ini masih PERLU VERIFIKASI dari naskah tari)."
+          ]
+        },
+        {
+          "id": "sec_2",
+          "title": "2. Alat Musik Tradisional & Ensambel (Oning-oningen)",
+          "paragraphs": [
+            "Dalam musikologi Pakpak, pengiring tarian dan upacara adat memadukan instrumen tiup dan pukul:"
+          ],
+          "bulletPoints": [
+            "Lobat: Alat musik tiup tradisional (aerofon) menyerupai seruling bambu yang membawakan melodi lembut dan kontemplatif, baik secara solo maupun dalam ensambel. (Catatan penting: di Ensiklopedia, Lobat dipastikan sebagai alat musik tiup, bukan kuliner).",
+            "Kalondang: Alat musik pukul berbilah kayu (sejenis xylophone) bernada pentatonik yang berfungsi sebagai pembawa melodi dan pengatur tempo.",
+            "Genderang: Perangkat gendang pukul tradisional, seperti Genderang Sitelu-telu maupun ensambel sembilan gendang Genderang Sisibah yang telah ditetapkan sebagai Warisan Budaya Takbenda Indonesia tahun 2017.",
+            "Gung: Gong pukul tradisional pengiring ritme tarian dan upacara adat."
+          ]
+        }
+      ],
+      "keyTerms": ["Tatak", "Tatak Moccak", "Tatak Mamuro", "Oning-oningen", "Lobat", "Kalondang", "Genderang Sisibah", "Gung"],
+      "sourceVariationsNote": "Penjelasan Ensiklopedia memisahkan secara tegas Lobat sebagai alat musik tiup tradisional dan Pelleng sebagai hidangan sakral.",
+      "limitationsNote": "Rincian struktur gerak akademis Tatak Garo-garo masih perlu verifikasi lanjutan dari naskah tari.",
+      "references": [
+        "Muhammad Liyansyah. 2020. Tarian Pencak Silat dari Pakpak: Tatak Moccak. Seri Informasi Budaya No. 79. Banda Aceh: Balai Pelestarian Nilai Budaya Aceh.",
+        "Morris Kembaren. 2016. Struktur Tatak Mamuro pada Masyarakat Pakpak di Kabupaten Pakpak Bharat. Skripsi, Universitas Negeri Medan.",
+        "Ester Natalia Simanjuntak, Martozet, dan Sitti Rahmah. 2026. \"Nilai Estetika Tatak Moccak pada Masyarakat Pakpak Dairi\". Gesture: Jurnal Seni Tari, Universitas Negeri Medan.",
+        "Kementerian Pendidikan dan Kebudayaan RI. 2017. Penetapan Warisan Budaya Takbenda Indonesia: Genderang Sisibah (Domain Seni Pertunjukan)."
+      ],
+      "verificationStatus": "TERVERIFIKASI / DALAM VERIFIKASI",
+      "verificationDetail": "TERVERIFIKASI untuk Tatak Moccak, Tatak Mamuro, Lobat, Kalondang, Gung, dan penetapan WBTb Genderang Sisibah 2017; DALAM VERIFIKASI untuk rincian struktur Tatak Garo-garo.",
+      "updatedAt": "12 Desember 2026",
+      "revisionInfo": "v1.0 — Penyusunan awal.",
+      "estimatedMinutes": 4,
+      "images": [
+        {
+          "drawableName": "img_budaya_kalondang",
+          "title": "Alat Musik Kalondang",
+          "caption": "Kalondang — alat musik pukul berbilah kayu bernada pentatonik dalam ensambel Oning-oningen Pakpak.",
+          "sourceNote": "Aset kurasi internal GO PAKPAK LEARN (res/drawable/img_budaya_kalondang.jpg)."
+        },
+        {
+          "drawableName": "img_budaya_gung",
+          "title": "Instrumen Gung Tradisional",
+          "caption": "Gung berfungsi sebagai pengatur ritme dan penegas irama ensambel pengiring upacara serta tarian adat.",
+          "sourceNote": "Aset kurasi internal GO PAKPAK LEARN (res/drawable/img_budaya_gung.jpg)."
+        }
+      ]
+    },
+    {
+      "id": "ART-09-01",
+      "categoryId": "cat_09",
+      "categoryName": "Pakaian dan Perlengkapan Adat",
+      "subcategory": "Busana & Semiotika",
+      "title": "Busana Adat Pakpak: Merapi-api, Kain Oles, dan Atribut Kehormatan",
+      "summary": "Unsur utama busana tradisional Pakpak (Merapi-api, Oles, Bulang-bulang, Saong, Borgot) beserta makna simbolik warna dan perlengkapannya.",
+      "introduction": "Pakaian adat Pakpak tidak sekadar berfungsi sebagai penutup tubuh, melainkan sarat simbol status sosial, identitas budaya, serta nilai moral dalam upacara adat seperti Merbayo.",
+      "sections": [
+        {
+          "id": "sec_1",
+          "title": "1. Baju Merapi-api",
+          "paragraphs": [
+            "Baju adat utama pria maupun wanita Pakpak, umumnya berwarna dasar hitam dengan sulaman manik-manik serta dominasi triwarna khas Pakpak (hitam, merah, dan putih).",
+            "Potongan baju wanita lazim memiliki kerah berbentuk segitiga/V, sedangkan pria berleher bulat."
+          ]
+        },
+        {
+          "id": "sec_2",
+          "title": "2. Kain Tenun Oles",
+          "paragraphs": [
+            "Kain tradisional khas Pakpak yang digunakan sebagai sarung, selendang, atau penanda ikatan adat dalam upacara seperti perkawinan (merbayo).",
+            "Jenis kain yang tercatat antara lain Oles Perdabaitak dan Oles Sidos-dos. (Makna spesifik tiap variasi motif Oles di kelima Suak masih PERLU VERIFIKASI)."
+          ]
+        },
+        {
+          "id": "sec_3",
+          "title": "3. Penutup Kepala & Aksesori Kehormatan",
+          "paragraphs": [
+            "Kelengkapan busana adat pria dan wanita memiliki penanda simbolis masing-masing:"
+          ],
+          "bulletPoints": [
+            "Bulang-bulang: Penutup kepala adat kaum pria, melambangkan kewibawaan dan tanggung jawab kepemimpinan adat.",
+            "Saong: Penutup kepala tradisional bagi kaum perempuan.",
+            "Perhiasan & Perlengkapan: Kalung/logam mulia Borgot (simbol kemakmuran dan martabat), Rante Abak, Leppa-leppa, Rempu Riar, Ucang (tas/kantong sirih atau perlengkapan), Sabe-sabe, serta Tongket (tongkat)."
+          ]
+        }
+      ],
+      "keyTerms": ["Merapi-api", "Oles", "Bulang-bulang", "Saong", "Borgot", "Rante Abak", "Ucang", "Tongket"],
+      "sourceVariationsNote": "",
+      "limitationsNote": "Rincian teknis motif Oles per jenis dan variasi antar-Suak masih PERLU VERIFIKASI lanjutan.",
+      "references": [
+        "Daniela Maretty Situmorang, dkk. 2026. \"Busana Tradisional Pakpak sebagai Identitas Budaya: Kajian Semiotik\". Jurnal Bastra, Universitas Halu Oleo.",
+        "Jonni Ardy Manik. 2018. Pakaian Adat Batak Pakpak dalam Upacara Merbayo: Kajian Semiotik. Skripsi/Tesis, Universitas Sumatera Utara. (Halaman detail belum diperiksa langsung)."
+      ],
+      "verificationStatus": "TERVERIFIKASI / DALAM VERIFIKASI",
+      "verificationDetail": "TERVERIFIKASI untuk nama komponen busana dan makna umum; DALAM VERIFIKASI untuk rincian teknis motif Oles per jenis dan variasi antar-Suak.",
+      "updatedAt": "12 Desember 2026",
+      "revisionInfo": "v1.0 — Penyusunan awal.",
+      "estimatedMinutes": 3,
+      "images": [
+        {
+          "drawableName": "img_budaya_busana_pakpak",
+          "title": "Busana Adat Pakpak",
+          "caption": "Visualisasi busana tradisional Pakpak dengan dominasi warna hitam dan aksen triwarna adat.",
+          "sourceNote": "Aset kurasi internal GO PAKPAK LEARN (res/drawable/img_budaya_busana_pakpak.jpg)."
+        },
+        {
+          "drawableName": "img_budaya_oles",
+          "title": "Kain Tenun Oles Pakpak",
+          "caption": "Kain tenun Oles sebagai kelengkapan adat dalam prosesi upacara dan simbol ikatan kekerabatan.",
+          "sourceNote": "Aset kurasi internal GO PAKPAK LEARN (res/drawable/img_budaya_oles.jpg)."
+        },
+        {
+          "drawableName": "img_budaya_borgot",
+          "title": "Perhiasan Adat Borgot",
+          "caption": "Borgot sebagai perhiasan kehormatan dalam busana adat Pakpak.",
+          "sourceNote": "Aset kurasi internal GO PAKPAK LEARN (res/drawable/img_budaya_borgot.jpg)."
+        }
+      ]
+    },
+    {
+      "id": "ART-10-01",
+      "categoryId": "cat_10",
+      "categoryName": "Rumah Adat dan Arsitektur",
+      "subcategory": "Bangunan, Ornamen & Artefak",
+      "title": "Arsitektur Tradisional Pakpak: Sopo Mbelin, Sapo Jojong, Ornamen Gerga, dan Mejan",
+      "summary": "Penjelasan struktur rumah panggung tradisional Pakpak, perbedaan penekanan istilah Sopo Mbelin dan Sapo Jojong, ragam ukiran Gerga, serta patung batu Mejan.",
+      "introduction": "Arsitektur tradisional Pakpak memadukan rekayasa struktur kayu yang adaptif terhadap gempa di kawasan pegunungan dengan kosmologi ornamen Gerga dan warisan batu megalitik Mejan.",
+      "sections": [
+        {
+          "id": "sec_1",
+          "title": "1. Struktur Fisik & Tahan Gempa",
+          "paragraphs": [
+            "Rumah tradisional Pakpak dibangun sebagai rumah panggung dari kayu pilihan di atas batu landasan (umpak) tanpa menanam tiang ke dalam tanah sehingga lentur menghadapi gempa.",
+            "Di bagian depan terdapat dua tiang penyangga utama bernama Binangun, kolong rumah (tongkaran), serta beranda (ture). Atap ijuk melengkung tajam di ujungnya mencerminkan ungkapan keberanian memikul tanggung jawab adat (Petarik-tarik Mparas ingenken ndengel) serta dihiasi tanduk kerbau."
+          ]
+        },
+        {
+          "id": "sec_2",
+          "title": "2. Perbandingan Istilah Sopo Mbelin vs Sapo Jojong",
+          "paragraphs": [
+            "Literatur arsitektur dan kebudayaan mencatat dua istilah yang memiliki penekanan berbeda:"
+          ],
+          "bulletPoints": [
+            "Sopo Mbelin (\"rumah besar\", didokumentasikan antara lain oleh Wahidah Rahmadhani, 2018): Menekankan fungsi publik-komunal sebagai balai musyawarah warga (runggu), tempat upacara adat, dan penyimpanan alat musik tradisional.",
+            "Sapo Jojong (rumah bermenara jojong, banyak dikaji dalam arsitektur konservasi desa adat seperti Ulumerah): Menekankan status kediaman raja/pertaki dengan menara di puncak bubungan serta ruang loteng atas (bonggar) yang dahulu disakralkan untuk menyemayamkan jenazah tokoh/leluhur."
+          ]
+        },
+        {
+          "id": "sec_3",
+          "title": "3. Ornamen Dinding (Gerga)",
+          "paragraphs": [
+            "Ukiran atau lukisan tradisional sarat nilai kosmologis pada bangunan adat, meliputi:"
+          ],
+          "bulletPoints": [
+            "Gerga Beraspati — motif cicak perlambang perlindungan tendi/roh dan kesuburan.",
+            "Gerga Perbunga Koning — melambangkan keindahan kaum wanita.",
+            "Gerga Pehmbun Kumeke — melambangkan keluarga yang seia sekata.",
+            "Gerga Parsalimbat / Parsulimbat — melambangkan persatuan.",
+            "Gerga Nengger — melambangkan kedudukan raja sebagai marga petanah.",
+            "Gerga Kettang Tumali Sumirpang — ragam hias tradisional dinding rumah adat."
+          ]
+        },
+        {
+          "id": "sec_4",
+          "title": "4. Artefak Batu Mejan",
+          "paragraphs": [
+            "Pahatan batu megalitik kuno khas Pakpak — umumnya menampilkan sosok manusia menunggangi gajah atau kuda — yang ditemukan di kawasan Pakpak Bharat (seperti Ulu Merah dan Tinada) dan Dairi sebagai simbol status, kepahlawanan, dan pelindung kampung."
+          ]
+        }
+      ],
+      "keyTerms": ["Sopo Mbelin", "Sapo Jojong", "Binangun", "Bonggar", "Gerga", "Gerga Beraspati", "Mejan"],
+      "sourceVariationsNote": "Perlu verifikasi lapangan lebih lanjut apakah di komunitas lokal istilah Sopo Mbelin dan Sapo Jojong merujuk dua bangunan terpisah atau perbedaan penekanan fungsi dari tipe arsitektur induk yang sama.",
+      "limitationsNote": "Pemetaan variasi penamaan bangunan antar-Suak memerlukan pemeriksaan lapangan lanjutan.",
+      "references": [
+        "Wahidah Rahmadhani. 2018. Berkelana Bersama Banua. Jakarta: Badan Pengembangan dan Pembinaan Bahasa, Kementerian Pendidikan dan Kebudayaan.",
+        "Ery Soedewo, Ketut Wiradnyana, Defri Simatupang, dan Stanov Purnawibowo. 2009. Situs dan Objek Arkeologi di Kabupaten Pakpak Bharat dan Kabupaten Dairi. Medan: Balai Arkeologi Medan.",
+        "Badan Pusat Statistik Kabupaten Pakpak Bharat. 2014. Sitellu Tali Urang Julu Dalam Angka 2014. BPS."
+      ],
+      "verificationStatus": "TERVERIFIKASI / TERDAPAT PERBEDAAN VERSI",
+      "verificationDetail": "TERVERIFIKASI untuk komponen fisik, gerga, dan mejan; TERDAPAT PERBEDAAN VERSI pada perbedaan cakupan istilah Sopo Mbelin vs Sapo Jojong.",
+      "updatedAt": "12 Desember 2026",
+      "revisionInfo": "v1.0 — Penyusunan awal.",
+      "estimatedMinutes": 5,
+      "images": [
+        {
+          "drawableName": "img_budaya_sopo_mbelin",
+          "title": "Rumah Adat Sopo Mbelin",
+          "caption": "Arsitektur Sopo Mbelin dengan atap ijuk melengkung dan fungsi komunal musyawarah masyarakat Pakpak.",
+          "sourceNote": "Aset kurasi internal GO PAKPAK LEARN (res/drawable/img_budaya_sopo_mbelin.jpg)."
+        },
+        {
+          "drawableName": "img_hero_pakpak",
+          "title": "Ilustrasi Sapo Jojong",
+          "caption": "Gambaran atap menara Sapo Jojong yang menjadi salah satu ikon arsitektur tradisional Pakpak.",
+          "sourceNote": "Aset kurasi internal GO PAKPAK LEARN (res/drawable/img_hero_pakpak.jpg)."
+        },
+        {
+          "drawableName": "img_budaya_gerga_beraspati",
+          "title": "Ornamen Gerga Beraspati",
+          "caption": "Motif Gerga Beraspati (cicak) sebagai simbol perlindungan roh (tendi) dan kesuburan pada rumah adat.",
+          "sourceNote": "Aset kurasi internal GO PAKPAK LEARN (res/drawable/img_budaya_gerga_beraspati.jpg)."
+        },
+        {
+          "drawableName": "img_budaya_mejan",
+          "title": "Patung Batu Megalitik Mejan",
+          "caption": "Artefak batu Mejan khas Pakpak sebagai penanda status, kepahlawanan, dan pelindung kampung.",
+          "sourceNote": "Aset kurasi internal GO PAKPAK LEARN (res/drawable/img_budaya_mejan.jpg)."
+        }
+      ]
+    },
+    {
+      "id": "ART-11-01",
+      "categoryId": "cat_11",
+      "categoryName": "Makanan dan Kuliner Tradisional",
+      "subcategory": "Kuliner Adat & Harian",
+      "title": "Pelleng dan Ragam Kuliner Tradisional Pakpak",
+      "summary": "Mengenal Pelleng sebagai Warisan Budaya Takbenda Indonesia beserta perbedaan varian teksturnya antar-Suak, dilengkapi daftar kuliner tradisional lain yang terdokumentasi.",
+      "introduction": "Kuliner tradisional Pakpak merefleksikan pemanfaatan rempah pegunungan, hasil pertanian padi ladang, serta nilai simbolik doa dan penghormatan sosial dalam setiap sajian adat.",
+      "sections": [
+        {
+          "id": "sec_1",
+          "title": "1. Pelleng (Pelleng Si Cina Mbarra)",
+          "paragraphs": [
+            "Hidangan sakral berbahan beras yang dimasak lunak/padat lalu dicampur bumbu rempah khas seperti kunyit, lengkuas, serai, bawang, cabai, santan, dan asam cikala, biasanya disajikan berbentuk setengah bulat bersama lauk ayam kampung.",
+            "Dalam masyarakat Pakpak, jamuan makan pelleng bukan sekadar santapan, melainkan doa, pengharapan kekuatan mental, dan restu sebelum seseorang merantau, menghadapi ujian, membuka ladang, atau menjalani upacara penting.",
+            "Pelleng telah ditetapkan sebagai Warisan Budaya Takbenda (WBTb) Indonesia tahun 2018."
+          ]
+        },
+        {
+          "id": "sec_2",
+          "title": "2. Variasi Tekstur Pelleng Antar-Suak (Sumber Kemdikbud 2017)",
+          "paragraphs": [
+            "Sumber analisis muatan lokal Kemdikbud (2017) membedakan dua teknik penyajian tekstur Pelleng antar-Suak:"
+          ],
+          "bulletPoints": [
+            "Pelleng Lembek: Umum dijumpai pada masyarakat Suak Simsim, Boang, dan Kelasen; nasinya dimasak lembek lalu ditumbuk dan dicampur bumbu serta santan.",
+            "Pelleng Keras: Umum pada masyarakat Suak Keppas dan Pegagan; menggunakan nasi bertekstur lebih keras yang kemudian dicampur bumbu."
+          ]
+        },
+        {
+          "id": "sec_3",
+          "title": "3. Hidangan Tradisional Lainnya",
+          "paragraphs": [
+            "Selain Pelleng, literatur kebudayaan mendokumentasikan berbagai hidangan khas Pakpak:"
+          ],
+          "bulletPoints": [
+            "Ikan Binennem — ikan jurung berbumbu dibungkus daun sengkut dan dimasak di bawah bara api.",
+            "Nditak Ndiraburen — tepung beras tumbuk dicampur gula merah dan kelapa.",
+            "Ginaru Pote — bubur beras campur petai.",
+            "Ginustung (padi muda gongseng tumbuk) dan Pinahpah / Pinapah (padi tua gongseng tumbuk).",
+            "Ikan Binauh / Gule Binauh — masakan tradisional yang dimasak dalam bambu.",
+            "Nakan Pagit — sajian adat bernuansa rasa pahit untuk tradisi kehamilan.",
+            "Ragam sambal tradisional — seperti Cina Tuyung, Cina Pote, dan Cina Cenur."
+          ]
+        }
+      ],
+      "keyTerms": ["Pelleng", "Pelleng Lembek", "Pelleng Keras", "Asam Cikala", "Ikan Binennem", "Nditak Ndiraburen", "Nakan Pagit"],
+      "sourceVariationsNote": "Perbedaan antara Pelleng Lembek (Simsim, Boang, Kelasen) dan Pelleng Keras (Keppas, Pegagan) terdokumentasi resmi dalam kajian Kemdikbud 2017.",
+      "limitationsNote": "",
+      "references": [
+        "Zulkifli Lubis, Lister Berutu, dkk.; Editor: Robert Sibarani. 2017. Analisis Konteks Pengetahuan Tradisional dan Ekspresi Budaya Tradisional Berbasis Muatan Lokal di Sumatera Utara. Jakarta: Direktorat Kepercayaan terhadap Tuhan YME dan Tradisi, Kemendikbud.",
+        "Kementerian Pendidikan dan Kebudayaan RI. 2018. Penetapan Warisan Budaya Takbenda Indonesia: Pelleng (Domain Kemahiran dan Kerajinan Tradisional)."
+      ],
+      "verificationStatus": "TERVERIFIKASI",
+      "verificationDetail": "TERVERIFIKASI untuk deskripsi, variasi Suak Simsim/Boang/Kelasen vs Keppas/Pegagan, dan penetapan WBTb 2018.",
+      "updatedAt": "12 Desember 2026",
+      "revisionInfo": "v1.0 — Penyusunan awal.",
+      "estimatedMinutes": 4,
+      "images": [
+        {
+          "drawableName": "img_budaya_pelleng",
+          "title": "Sajian Tradisional Pelleng Pakpak",
+          "caption": "Pelleng (Warisan Budaya Takbenda Indonesia 2018), sajian nasi rempah kuning sebagai simbol doa dan penguatan semangat.",
+          "sourceNote": "Aset kurasi internal GO PAKPAK LEARN (res/drawable/img_budaya_pelleng.jpg)."
+        }
+      ]
+    },
+    {
+      "id": "ART-12-01",
+      "categoryId": "cat_12",
+      "categoryName": "Tokoh dan Sejarah Perjuangan Pakpak",
+      "subcategory": "Perjuangan & Pelestarian",
+      "title": "Pertaki Tanoh Pakpak dalam Perlawanan Anti-Kolonial dan Kiprah Penulisan Budaya",
+      "summary": "Catatan historiografis mengenai keterlibatan para Pertaki di Tanoh Pakpak bersama Sisingamangaraja XII pada akhir abad ke-19 serta peran penulis/budayawan modern dalam mendokumentasikan adat Pakpak.",
+      "introduction": "Jejak sejarah kepemimpinan masyarakat Pakpak terekam dalam perlawanan terhadap ekspansi kolonial Belanda di pedalaman Tanoh Pakpak serta upaya pelestarian literasi adat di era modern.",
+      "sections": [
+        {
+          "id": "sec_1",
+          "title": "1. Tanoh Pakpak sebagai Basis Perlawanan (± 1894)",
+          "paragraphs": [
+            "Berdasarkan catatan sejarah lokal (antara lain karya Adniel Lumbantobing, 1967, serta kajian sejarah regional), ketika pasukan kolonial Belanda mendesak wilayah Tapanuli sekitar tahun 1894, Sisingamangaraja XII bergerilya dan membangun basis pertahanan di kawasan Tanoh Pakpak (meliputi wilayah Keppas, Simsim, dan Kelasen).",
+            "Sejumlah pemimpin lokal (Pertaki) dan panglima Pakpak tercatat bersekutu memberi perlindungan serta dukungan pasukan, antara lain Pertaki Nakan Matah Ujung (Kalang Jehe), Pertaki Kuta Gugung Salak Pabubu Banurea, Pa Boncit Padang (Jambu Mbellang), dan Ronggur Bancin (yang dikaitkan dalam catatan lokal dengan lokasi persembunyian di Bungus).",
+            "Rincian kronologi harian, jumlah pasti panglima, serta arsip kolonial Belanda masih PERLU VERIFIKASI ke sumber primer."
+          ]
+        },
+        {
+          "id": "sec_2",
+          "title": "2. Dokumentasi Budaya dan Pemikiran Adat Modern",
+          "paragraphs": [
+            "Pada paruh akhir abad ke-20 hingga awal abad ke-21, sejumlah penulis dan peneliti budaya Pakpak — seperti Lister Berutu dan Nurbani Padang (Tradisi dan Perubahan, Mengenal Upacara Adat Pada Masyarakat Pakpak di Sumatera Utara, 2006) serta penyusun kamus bahasa daerah Tindi Radja Manik (1977) — berperan penting membukukan tata adat dan bahasa Pakpak ke dalam khazanah literatur nasional."
+          ]
+        },
+        {
+          "id": "sec_3",
+          "title": "3. Istilah Kepemimpinan Sejarah",
+          "paragraphs": [
+            "Literatur juga menyebut figur pemimpin adat regional dalam istilah seperti Raja Ekuten, Raja Pandua, dan Raja Parultop (PERLU VERIFIKASI biografi tokoh spesifik yang menyandang gelar Raja Parultop sebelum dijadikan profil individual)."
+          ]
+        }
+      ],
+      "keyTerms": ["Pertaki", "Raja Ekuten", "Sisingamangaraja XII", "Lister Berutu", "Nurbani Padang", "Tindi Radja Manik"],
+      "sourceVariationsNote": "Perlu pemisahan jelas antara memori tutur masyarakat dan dokumen arsip kolonial tertulis mengenai periode perlawanan ± 1894.",
+      "limitationsNote": "Biografi lengkap (tanggal lahir/wafat dan silsilah) masing-masing tokoh perjuangan abad ke-19 belum tersedia pada sumber yang diperiksa dan ditandai BELUM DITEMUKAN / PERLU VERIFIKASI.",
+      "references": [
+        "Adniel Lumbantobing. 1967. Si Singamangaraja I - XII. (Kota/penerbit & halaman detail belum diperiksa langsung).",
+        "Lister Berutu dan Nurbani Padang. 2006. Mengenal Upacara Adat Pada Masyarakat Pakpak di Sumatera Utara. Medan: PT. Grasindo Monoratama. ISBN 979-612-114-X.",
+        "Tindi Radja Manik. 1977. Kamus Bahasa Dairi Pakpak - Indonesia. Jakarta: Pusat Pembinaan dan Pengembangan Bahasa."
+      ],
+      "verificationStatus": "DALAM VERIFIKASI",
+      "verificationDetail": "Rujukan sekunder mengenai relasi Sisingamangaraja XII dan karya budaya modern ada, namun verifikasi arsip primer & biografi tokoh masih diperlukan.",
+      "updatedAt": "12 Desember 2026",
+      "revisionInfo": "v1.0 — Penyusunan awal.",
+      "estimatedMinutes": 4,
+      "images": []
+    },
+    {
+      "id": "ART-13-01",
+      "categoryId": "cat_13",
+      "categoryName": "Warisan Budaya dan Pengetahuan Lokal",
+      "subcategory": "Ekologi & Pengetahuan Tradisional",
+      "title": "Hutan Kemenyan, Etno-Botani, dan Sistem Pengetahuan Ekologis Pakpak",
+      "summary": "Peran historis-ekologis pohon kemenyan (Styrax benzoin), etika pengelolaan hutan adat (patin-patin/rebbu), pemanfaatan tanaman obat seperti gambir, serta pengetahuan dalam Pustaha Laklak.",
+      "introduction": "Pengetahuan lokal masyarakat Pakpak berakar kuat pada pemahaman ekologi hutan hujan dataran tinggi, pengobatan tradisional berbasis tumbuhan, serta tradisi literasi naskah kulit kayu.",
+      "sections": [
+        {
+          "id": "sec_1",
+          "title": "1. Kemenyan (Styrax benzoin) dan Kearifan Agroforestri",
+          "paragraphs": [
+            "Kemenyan bukan sekadar komoditas ekonomi bernilai tinggi sejak masa kolonial di Pakpak Bharat (seperti di Siempat Rube dan Kecupak), melainkan bagian dari identitas budaya yang diatur melalui pantangan adat, pemilihan jenis pohon, teknik penyadapan lestari tanpa mematikan pohon, serta perlindungan indikasi geografis."
+          ]
+        },
+        {
+          "id": "sec_2",
+          "title": "2. Pemanfaatan Tanaman Lokal & Obat Tradisional",
+          "paragraphs": [
+            "Pengetahuan lokal masyarakat juga memanfaatkan getah kemenyan untuk membantu perawatan luka luar (baik ditempelkan maupun melalui pengasapan) serta tanaman lokal seperti gambir sebagai bahan ramuan tradisional."
+          ]
+        },
+        {
+          "id": "sec_3",
+          "title": "3. Pengetahuan Datu dalam Pustaha Laklak",
+          "paragraphs": [
+            "Catatan tradisional berbahasa dan beraksara lokal merekam ilmu pengobatan (haubatan), penanggalan hari baik dan buruk (parhalaan), serta pedoman menjaga keseimbangan alam dan komunitas."
+          ]
+        }
+      ],
+      "keyTerms": ["Kemenyan (Styrax benzoin)", "Patin-patin / Rebbu", "Gambir", "Haubatan", "Parhalaan", "Pustaha Laklak"],
+      "sourceVariationsNote": "",
+      "limitationsNote": "Rincian teknis pengobatan haubatan di naskah Pustaha khusus Pakpak masih dalam tahap verifikasi dokumen naskah.",
+      "references": [
+        "Zulkifli Lubis, Lister Berutu, dkk.; Editor: Robert Sibarani. 2017. Analisis Konteks Pengetahuan Tradisional dan Ekspresi Budaya Tradisional Berbasis Muatan Lokal di Sumatera Utara. Jakarta: Direktorat Kepercayaan terhadap Tuhan YME dan Tradisi, Kemendikbud.",
+        "Kajian Pengelolaan Hutan Adat Kemenyan dan Indikasi Geografis di Kabupaten Pakpak Bharat (Repositori Universitas Sumatera Utara & Universitas Negeri Medan; rincian halaman belum diperiksa langsung)."
+      ],
+      "verificationStatus": "TERVERIFIKASI / DALAM VERIFIKASI",
+      "verificationDetail": "TERVERIFIKASI untuk konteks kemenyan, gambir, dan aturan ekologis adat; DALAM VERIFIKASI untuk rincian teknis pengobatan haubatan di naskah Pustaha khusus Pakpak.",
+      "updatedAt": "12 Desember 2026",
+      "revisionInfo": "v1.0 — Penyusunan awal.",
+      "estimatedMinutes": 3,
+      "images": []
+    }
+  ]
+}

@@ -208,6 +208,25 @@ class GplStage4AuditAndPolishTest {
         }
 
         composeRule.onNodeWithContentDescription("Perolehan 2 dari 3 bintang").assertIsDisplayed()
-        composeRule.onNodeWithTag("rewarded_ad_coins_button").assertIsDisplayed()
+        composeRule.onNodeWithTag("rewarded_ad_coins_button").assertDoesNotExist()
+    }
+
+    @Test
+    fun rewardedCoinsButtonAppearsWhenAdsOverrideEnabled() {
+        GPLAdsManager.testAdsEnabledOverride = true
+        try {
+            composeRule.setContent {
+                GplAppTheme(darkTheme = true) {
+                    GplRewardedCoinsButton(
+                        rewardSourceLabel = "Tes Aktif",
+                        onCoinsEarned = { _, _ -> },
+                        onStatusMessage = {}
+                    )
+                }
+            }
+            composeRule.onNodeWithTag("rewarded_ad_coins_button").assertIsDisplayed()
+        } finally {
+            GPLAdsManager.testAdsEnabledOverride = null
+        }
     }
 }

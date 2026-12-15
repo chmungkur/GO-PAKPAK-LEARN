@@ -24,6 +24,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.AutoStories
 import androidx.compose.material.icons.rounded.ChatBubbleOutline
 import androidx.compose.material.icons.rounded.EditNote
@@ -93,18 +94,21 @@ fun HomeScreen(
     onOpenReadingWriting: () -> Unit,
     onOpenUmpama: () -> Unit,
     onOpenUmpamaDaily: () -> Unit,
-    onOpenProfile: () -> Unit
+    onOpenProfile: () -> Unit,
+    onOpenEncyclopedia: () -> Unit = {}
 ) {
     val gplColors = LocalGplColors.current
     val context = LocalContext.current
     val todayUmpama = remember(context) { PakpakContentRepository.getTodayUmpama(context) }
 
     val profile = uiState.profile
-    val level = GplRepository.levelFromXp(profile.xp)
-    val levelTitle = GplRepository.titleForLevel(level)
-    val xpInto = GplRepository.xpIntoCurrentLevel(profile.xp)
-    val xpProgress = xpInto.toFloat() / GplRepository.XP_PER_LEVEL.toFloat()
-    val completedLessons = uiState.lessonProgress.values.count { it.completed }
+    val level = remember(profile.xp) { GplRepository.levelFromXp(profile.xp) }
+    val levelTitle = remember(level) { GplRepository.titleForLevel(level) }
+    val xpInto = remember(profile.xp) { GplRepository.xpIntoCurrentLevel(profile.xp) }
+    val xpProgress = remember(xpInto) { xpInto.toFloat() / GplRepository.XP_PER_LEVEL.toFloat() }
+    val completedLessons = remember(uiState.lessonProgress) {
+        uiState.lessonProgress.values.count { it.completed }
+    }
     val totalTopics = PakpakContentRepository.lessonTopics.size
 
     val isDark = gplColors.isDark
@@ -178,7 +182,9 @@ fun HomeScreen(
     LazyColumn(
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
-        modifier = Modifier.fillMaxSize()
+        modifier = Modifier
+            .fillMaxSize()
+            .testTag("home_lazy_list")
     ) {
         item {
             GplCenteredContainer {
@@ -477,6 +483,82 @@ fun HomeScreen(
 
         item {
             GplCenteredContainer {
+                Card(
+                    shape = RoundedCornerShape(22.dp),
+                    colors = CardDefaults.cardColors(containerColor = gplColors.navy),
+                    border = BorderStroke(1.2.dp, gplColors.gold.copy(alpha = 0.55f)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .minimumInteractiveComponentSize()
+                        .clip(RoundedCornerShape(22.dp))
+                        .clickable(onClick = onOpenEncyclopedia)
+                        .testTag("home_encyclopedia_portal_card")
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(
+                                Brush.horizontalGradient(
+                                    listOf(gplColors.navyElevated, gplColors.navy)
+                                )
+                            )
+                            .padding(18.dp)
+                    ) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .size(48.dp)
+                                .background(gplColors.gold.copy(alpha = 0.2f), CircleShape)
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.MenuBook,
+                                contentDescription = "Ensiklopedia Pakpak",
+                                tint = gplColors.gold,
+                                modifier = Modifier.size(26.dp)
+                            )
+                        }
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(3.dp)
+                        ) {
+                            Surface(
+                                shape = RoundedCornerShape(50),
+                                color = gplColors.gold.copy(alpha = 0.2f)
+                            ) {
+                                Text(
+                                    text = "FITUR PENGETAHUAN • OFFLINE",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = gplColors.gold,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                                )
+                            }
+                            Text(
+                                text = "ENSIKLOPEDIA PAKPAK",
+                                fontFamily = LoraFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                style = MaterialTheme.typography.titleMedium,
+                                color = Color.White
+                            )
+                            Text(
+                                text = "Pusat Pengetahuan dan Warisan Budaya Pakpak",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Color.White.copy(alpha = 0.84f)
+                            )
+                        }
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                            contentDescription = "Buka Ensiklopedia Pakpak",
+                            tint = gplColors.gold
+                        )
+                    }
+                }
+            }
+        }
+
+        item {
+            GplCenteredContainer {
                 GplSectionTitle(
                     title = "Menu Utama Pembelajaran",
                     actionLabel = "Semua",
@@ -565,7 +647,7 @@ private fun QuickActionCard(
                 text = action.title,
                 style = MaterialTheme.typography.titleSmall,
                 color = gplColors.textPrimary,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
             Spacer(Modifier.height(2.dp))

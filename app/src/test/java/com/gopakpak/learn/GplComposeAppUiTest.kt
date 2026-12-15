@@ -97,22 +97,25 @@ class GplComposeAppUiTest {
         composeRule.onNodeWithTag("vocab_flashcard_card").assertIsDisplayed()
         composeRule.onNodeWithTag("top_back_button").performClick()
 
-        // Navigate to Game Hub -> verify 3 playable and 3 ad-locked bonus games
+        // Navigate to Game Hub -> verify all 6 games are directly playable without lock/ad dialog
         composeRule.onNodeWithTag("nav_tab_games").performClick()
         composeRule.onNodeWithTag("game_play_wordquest").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("game_play_cocokkan").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("game_play_susunkalimat").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithTag("game_hub_list").performScrollToIndex(3)
-        composeRule.onNodeWithTag("game_locked_tebakgambar").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithTag("game_locked_puzzlegambar").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithTag("game_locked_tekateki").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("game_hub_list").performScrollToIndex(2)
+        composeRule.onNodeWithTag("game_play_tebakgambar").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("game_play_puzzlegambar").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("game_play_tekateki").performScrollTo().assertIsDisplayed()
+        assertEquals(
+            0,
+            composeRule.onAllNodesWithText("TERKUNCI", substring = true)
+                .fetchSemanticsNodes().size
+        )
 
-        // Tap locked bonus game -> verify Rewarded Ad unlock prompt appears
-        composeRule.onNodeWithTag("game_locked_tebakgambar").performClick()
-        composeRule.onNodeWithTag("unlock_ad_button_tebak_gambar").assertIsDisplayed()
-        composeRule.onNodeWithText("Tonton Iklan Reward").assertIsDisplayed()
-        composeRule.onNodeWithText("Ketuk tombol", substring = true).assertIsDisplayed()
-        composeRule.onNodeWithText("Nanti Saja").performClick()
+        // Tap bonus game -> opens directly without unlock prompt
+        composeRule.onNodeWithTag("game_play_tebakgambar").performClick()
+        composeRule.onNodeWithText("Level 1 • Ikon Budaya Pakpak").assertIsDisplayed()
+        composeRule.onNodeWithTag("top_back_button").performClick()
 
         // Navigate to Profile tab -> Settings -> verify all 6 game reset options exist
         composeRule.onNodeWithTag("nav_tab_profile").performClick()

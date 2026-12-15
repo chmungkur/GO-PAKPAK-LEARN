@@ -187,8 +187,17 @@ fun SlidingPuzzleBoard(
 
                                 var dragTotalX by remember(pos, tileId) { mutableFloatStateOf(0f) }
                                 var dragTotalY by remember(pos, tileId) { mutableFloatStateOf(0f) }
-                                val expectedDir = remember(pos, emptyIdx, cols, isMovable) {
+                                val expectedDir = remember(pos, emptyIdx, cols, rows, isMovable) {
                                     if (isMovable) SlidingPuzzleEngine.moveDirection(pos, emptyIdx, cols) else null
+                                }
+                                val tileSemantics = buildString {
+                                    append("Kepingan ${tileId + 1}")
+                                    if (isMovable && expectedDir != null) {
+                                        append(", dapat digeser ${expectedDir.labelId.lowercase()}")
+                                    }
+                                    if (isHinted) {
+                                        append(", disorot: ${hintedMove.direction.labelId}")
+                                    }
                                 }
 
                                 Surface(
@@ -211,7 +220,10 @@ fun SlidingPuzzleBoard(
                                             scaleY = tileScale
                                         }
                                         .clip(RoundedCornerShape(cornerRadius))
-                                        .pointerInput(pos, emptyIdx, isMovable) {
+                                        .semantics(mergeDescendants = false) {
+                                            contentDescription = tileSemantics
+                                        }
+                                        .pointerInput(pos, emptyIdx, cols, rows, isMovable) {
                                             if (!isMovable) return@pointerInput
                                             detectDragGestures(
                                                 onDragStart = {
@@ -247,7 +259,7 @@ fun SlidingPuzzleBoard(
                                         if (bmp != null) {
                                             Image(
                                                 bitmap = bmp,
-                                                contentDescription = "Kepingan ${tileId + 1}" + if (isHinted) " (Disorot: ${hintedMove.direction.labelId})" else "",
+                                                contentDescription = null,
                                                 contentScale = ContentScale.Crop,
                                                 modifier = Modifier.fillMaxSize()
                                             )

@@ -10,6 +10,8 @@ import android.graphics.Rect
 import android.media.ExifInterface
 import android.net.Uri
 import androidx.core.content.FileProvider
+import androidx.core.graphics.createBitmap
+import androidx.core.graphics.scale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -153,7 +155,7 @@ object CustomPuzzleStorage {
             panYFraction = panYFraction
         )
         val outSize = outputSizePx.coerceIn(256, 1440)
-        val output = Bitmap.createBitmap(outSize, outSize, Bitmap.Config.ARGB_8888)
+        val output = createBitmap(outSize, outSize)
         val canvas = Canvas(output)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
         canvas.drawBitmap(source, srcRect, Rect(0, 0, outSize, outSize), paint)
@@ -174,7 +176,7 @@ object CustomPuzzleStorage {
             val thumbFile = File(dir, "thumb_$photoId.jpg")
 
             val cropped = cropSquareBitmap(source, zoom, panXFraction, panYFraction, outputSizePx = 1080)
-            val thumb = Bitmap.createScaledBitmap(cropped, 280, 280, true)
+            val thumb = cropped.scale(280, 280)
             try {
                 FileOutputStream(imageFile).use { out ->
                     cropped.compress(Bitmap.CompressFormat.JPEG, 90, out)

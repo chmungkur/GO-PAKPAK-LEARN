@@ -16,16 +16,18 @@ import com.google.android.libraries.ads.mobile.sdk.banner.BannerAd
 import com.google.android.libraries.ads.mobile.sdk.banner.BannerAdRequest
 import com.google.android.libraries.ads.mobile.sdk.common.AdLoadCallback
 import com.google.android.libraries.ads.mobile.sdk.common.LoadAdError
+import java.lang.ref.WeakReference
 import java.util.IdentityHashMap
 
 object GPLBannerAd {
 
     private class BannerState(
-        val activity: Activity,
+        activity: Activity,
         val container: FrameLayout,
         val adUnitId: String,
         val lifecycleOwner: LifecycleOwner
     ) {
+        val activityRef = WeakReference(activity)
         var lastRequestedWidthDp = 0
         var isLoading = false
         var loadedAd: BannerAd? = null
@@ -53,7 +55,7 @@ object GPLBannerAd {
         container.removeAllViews()
 
         if (
-            BuildConfig.ADMOB_SCREENSHOT_MODE ||
+            !GPLAdsManager.isAdsServingEnabled() ||
             adUnitId.isBlank() ||
             !GPLAdsManager.isInitialized() ||
             lifecycleOwner.lifecycle.currentState == Lifecycle.State.DESTROYED
@@ -126,10 +128,12 @@ object GPLBannerAd {
     }
 
     private fun requestForCurrentWidth(state: BannerState) {
-        val activity = state.activity
+        val activity = state.activityRef.get()
         val container = state.container
 
         if (
+            !GPLAdsManager.isAdsServingEnabled() ||
+            activity == null ||
             states[container] !== state ||
             state.lifecycleOwner.lifecycle.currentState == Lifecycle.State.DESTROYED ||
             activity.isFinishing ||

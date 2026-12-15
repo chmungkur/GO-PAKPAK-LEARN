@@ -45,12 +45,15 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -63,6 +66,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.gopakpak.learn.GPLAdsManager
 import com.gopakpak.learn.audio.GplSfx
 import com.gopakpak.learn.data.local.CustomPuzzlePhotoEntity
@@ -77,6 +83,7 @@ import com.gopakpak.learn.puzzle.PuzzleShareHelper
 import com.gopakpak.learn.puzzle.PuzzleShareSummary
 import com.gopakpak.learn.puzzle.SlicedPuzzleAssets
 import com.gopakpak.learn.puzzle.SlidingPuzzleEngine
+import com.gopakpak.learn.ui.components.CoinActionTransactionGuard
 import com.gopakpak.learn.ui.components.GplAnimatedProgressBar
 import com.gopakpak.learn.ui.components.GplCenteredContainer
 import com.gopakpak.learn.ui.components.GplConfettiBurstOverlay
@@ -303,7 +310,8 @@ private fun CustomPuzzlePlayArena(
     var hintedTilePos by rememberSaveable(photo.photoId, replaySeed, cols, rows) { mutableStateOf<Int?>(null) }
     var hintedEmptyPos by rememberSaveable(photo.photoId, replaySeed, cols, rows) { mutableStateOf<Int?>(null) }
     var hintedDirName by rememberSaveable(photo.photoId, replaySeed, cols, rows) { mutableStateOf<String?>(null) }
-    var hintSearching by remember(photo.photoId, replaySeed, cols, rows) { mutableStateOf(false) }
+    val hintGuard = remember(photo.photoId, replaySeed, cols, rows) { CoinActionTransactionGuard() }
+    val hintSearching by hintGuard.isInFlight.collectAsState()
 
     val hintedMove: PuzzleHintResult.Move? = remember(hintedTilePos, hintedEmptyPos, hintedDirName, slidingBoard) {
         val tPos = hintedTilePos
@@ -326,8 +334,26 @@ private fun CustomPuzzlePlayArena(
     var confettiTrigger by remember(photo.photoId, replaySeed, cols, rows, mode) { mutableIntStateOf(0) }
     var shareBusy by remember { mutableStateOf(false) }
 
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var isForeground by remember {
+        mutableStateOf(lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED))
+    }
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_RESUME,
+                Lifecycle.Event.ON_START -> isForeground = true
+                Lifecycle.Event.ON_PAUSE,
+                Lifecycle.Event.ON_STOP -> isForeground = false
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
     val assetsReady = if (mode == PuzzlePlayMode.SLIDING) slidingAssets != null else jigsawAssets != null
-    val isTimerRunning = !solved && assetsReady && !showPreview && !showGridDialog
+    val isTimerRunning = !solved && assetsReady && isForeground && !showPreview && !showGridDialog
     LaunchedEffect(photo.photoId, replaySeed, cols, rows, mode, isTimerRunning) {
         while (isTimerRunning) {
             delay(1000)
@@ -753,37 +779,58 @@ private fun CustomPuzzlePlayArena(
                                 }
 
                                 Spacer(Modifier.height(8.dp))
+                                val latestSolved by rememberUpdatedState(solved)
+                                val latestCols by rememberUpdatedState(cols)
+                                val latestRows by rememberUpdatedState(rows)
+                                val latestSeed by rememberUpdatedState(replaySeed)
+                                val latestPhotoId by rememberUpdatedState(photo.photoId)
                                 OutlinedButton(
                                     enabled = slidingAssets != null && hintedMove == null && !hintSearching && !solved,
                                     onClick = {
                                         if (slidingAssets == null || hintSearching || hintedMove != null) return@OutlinedButton
+                                        val snapPhotoId = photo.photoId
+                                        val snapCols = cols
+                                        val snapRows = rows
+                                        val snapSeed = replaySeed
                                         val snapBoard = slidingBoard
                                         val snapVer = boardVersion
-                                        hintSearching = true
-                                        scope.launch {
-                                            try {
-                                                val result = withContext(Dispatchers.Default) {
-                                                    SlidingPuzzleEngine.solveBestNextMove(snapBoard, cols, rows)
-                                                }
-                                                if (solved || boardVersion != snapVer || slidingBoard != snapBoard) {
-                                                    onNotice("Papan berubah saat mencari langkah. Koin tidak dipotong.")
-                                                    return@launch
-                                                }
-                                                when (result) {
-                                                    is PuzzleHintResult.Move -> {
-                                                        if (onSpendCoins(15, "Petunjuk Puzzle Foto")) {
+                                        hintGuard.launchExclusive(
+                                            scope = scope,
+                                            onFailure = {
+                                                onNotice("Transaksi koin gagal diproses.")
+                                            }
+                                        ) {
+                                            val result = withContext(Dispatchers.Default) {
+                                                SlidingPuzzleEngine.solveBestNextMove(snapBoard, snapCols, snapRows)
+                                            }
+                                            fun boardStillMatches(): Boolean = !latestSolved &&
+                                                latestPhotoId == snapPhotoId &&
+                                                latestSeed == snapSeed &&
+                                                latestCols == snapCols &&
+                                                latestRows == snapRows &&
+                                                boardVersion == snapVer &&
+                                                slidingBoard == snapBoard
+                                            if (!boardStillMatches()) {
+                                                onNotice("Papan berubah saat mencari langkah. Koin tidak dipotong.")
+                                                return@launchExclusive
+                                            }
+                                            when (result) {
+                                                is PuzzleHintResult.Move -> {
+                                                    if (onSpendCoins(15, "Petunjuk Puzzle Foto")) {
+                                                        if (boardStillMatches()) {
                                                             hintedTilePos = result.tilePos
                                                             hintedEmptyPos = result.emptyPos
                                                             hintedDirName = result.direction.name
                                                             onPlaySfx(GplSfx.TAP)
                                                         } else {
-                                                            onNotice("Koin tidak cukup (butuh 15 koin).")
+                                                            onEarnCoins(15, "Pengembalian Hint Puzzle Foto")
+                                                            onNotice("Papan berubah saat memproses petunjuk. Koin dikembalikan.")
                                                         }
+                                                    } else {
+                                                        onNotice("Koin tidak cukup (butuh 15 koin).")
                                                     }
-                                                    else -> onNotice("Petunjuk tidak tersedia saat ini (koin tidak dipotong).")
                                                 }
-                                            } finally {
-                                                hintSearching = false
+                                                else -> onNotice("Petunjuk tidak tersedia saat ini (koin tidak dipotong).")
                                             }
                                         }
                                     },
@@ -855,7 +902,8 @@ private fun CustomPuzzlePlayArena(
                             onPlaySfx = onPlaySfx,
                             onNotice = onNotice,
                             solved = solved,
-                            rewardSourceLabel = "Bonus Iklan Puzzle Foto"
+                            rewardSourceLabel = "Bonus Iklan Puzzle Foto",
+                            sessionKey = photo.photoId to replaySeed
                         )
                     }
                 }
@@ -881,7 +929,10 @@ private fun CustomPuzzlePlayArena(
                     )
                 },
                 confirmButton = {
-                    TextButton(onClick = { showPreview = false }) { Text("Tutup") }
+                    TextButton(
+                        onClick = { showPreview = false },
+                        modifier = Modifier.minimumInteractiveComponentSize()
+                    ) { Text("Tutup") }
                 }
             )
         }
@@ -911,7 +962,10 @@ private fun CustomPuzzlePlayArena(
                     }
                 },
                 confirmButton = {
-                    TextButton(onClick = { showGridDialog = false }) { Text("Batal") }
+                    TextButton(
+                        onClick = { showGridDialog = false },
+                        modifier = Modifier.minimumInteractiveComponentSize()
+                    ) { Text("Batal") }
                 }
             )
         }

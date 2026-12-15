@@ -1,0 +1,798 @@
+{
+  "suakEditorialNote": "Prinsip Penyajian: Pembagian Lima Suak merujuk pada wilayah adat, sub-komunitas kultural, dan variasi dialek dalam literatur (Agustono 2011; BPS Pakpak Bharat 2014; Lubis dkk. 2017). Wilayah budaya berikut tidak identik secara kaku dengan batas administratif kabupaten modern, dan daftar marga di dalamnya belum merupakan daftar final.",
+  "suakProfiles": [
+    {
+      "id": "SUAK-01",
+      "name": "Pakpak Simsim",
+      "regionAndCommunity": "Berpusat terutama di Kabupaten Pakpak Bharat (mencakup wilayah seperti Salak, Kerajaan, Tinada, Siempat Rube, Sitellu Tali Urang Julu) serta sebagian perbatasan Dairi.",
+      "associatedMarga": "Berutu, Banurea, Sinamo, Boang Manalu, Padang, Sitakar, Manik, Lingga, Tinendung, Kabeaken, Limbong, Cibro, Solin (status daftar: parsial, mengacu pada sumber sekunder dan regulasi lembaga adat; daftar definitif terikat pada lampiran Perbup No. 8/2026 yang masih perlu diperiksa penuh).",
+      "languageAndCulture": "Salah satu varian dialek Pakpak utama; memiliki regulasi kelembagaan adat Perbup Pakpak Bharat No. 8 Tahun 2026 tentang Sulang Silima Marga-Marga Pakpak Suak Simsim.",
+      "culinaryAndLocalKnowledge": "Terdokumentasi dalam Kemdikbud (2017) menggunakan tradisi Pelleng Lembek; dikenal sebagai sentra pelestarian hutan kemenyan dan situs megalitik Mejan (mis. Ulu Merah, Tinada) serta rumah adat Sapo Jojong.",
+      "figuresAndHistory": "Tercatat dalam historiografi lokal antara lain Pertaki Kuta Gugung Salak Pabubu Banurea dan Pa Boncit Padang pada masa perlawanan sekitar 1894.",
+      "limitations": "Daftar lengkap seluruh marga mengacu pada lampiran Perbup No. 8/2026 masih perlu diperiksa penuh.",
+      "verificationStatus": "TERVERIFIKASI / DALAM VERIFIKASI"
+    },
+    {
+      "id": "SUAK-02",
+      "name": "Pakpak Keppas",
+      "regionAndCommunity": "Tersebar di Kabupaten Dairi (antara lain sekitar Sidikalang, Siempat Rube/perbatasan, Silima Pungga-pungga, Tanah Pinem, Parbuluan — batas tepat adat vs administratif masih PERLU VERIFIKASI).",
+      "associatedMarga": "Ujung, Angkat, Bintang, Capah, Bako, Kudadiri, Maha, Gajah Manik, Gajah, Berampu, Pasi (berdasarkan sumber sekunder).",
+      "languageAndCulture": "Memiliki variasi dialek Keppas.",
+      "culinaryAndLocalKnowledge": "Dalam kajian Kemdikbud (2017) masyarakat Keppas dan Pegagan lazim menyajikan Pelleng Keras.",
+      "figuresAndHistory": "Wilayah Keppas disebut dalam catatan sejarah pergerakan perlawanan Sisingamangaraja XII (± 1894), dengan tokoh lokal seperti Pertaki Nakan Matah Ujung di Kalang Jehe.",
+      "limitations": "Batas mikro wilayah dan daftar marga lengkap masih dalam verifikasi.",
+      "verificationStatus": "TERVERIFIKASI / DALAM VERIFIKASI"
+    },
+    {
+      "id": "SUAK-03",
+      "name": "Pakpak Pegagan",
+      "regionAndCommunity": "Bermukim di wilayah Kabupaten Dairi bagian timur (sekitar Sumbul, Pegagan Hilir, dan Tiga Lingga).",
+      "associatedMarga": "Lingga, Maibang, Matanari, Manik (Manik Siketang), Siketang, Kaloko, Munte (catatan: beberapa marga juga memiliki cabang/kaitan di luar Pegagan, sehingga klasifikasi tidak bersifat eksklusif satu sumber).",
+      "languageAndCulture": "Variasi dialek Pegagan (rincian leksikal masih terbatas pada sumber sekunder).",
+      "culinaryAndLocalKnowledge": "Bersama Keppas terdokumentasi dengan tradisi Pelleng Keras (Kemdikbud, 2017).",
+      "figuresAndHistory": "Dokumentasi tokoh sejarah spesifik Suak Pegagan masih terbatas dalam korpus yang diperiksa.",
+      "limitations": "Dokumentasi sejarah lokal, variasi dialek rinci, serta tokoh sejarah spesifik Suak Pegagan masih terbatas dalam korpus yang diperiksa (PERLU VERIFIKASI lanjutan).",
+      "verificationStatus": "DALAM VERIFIKASI"
+    },
+    {
+      "id": "SUAK-04",
+      "name": "Pakpak Boang",
+      "regionAndCommunity": "Bermukim di wilayah Provinsi Aceh, khususnya Kabupaten Aceh Singkil dan Kota Subulussalam.",
+      "associatedMarga": "Sambo, Penarik, Saraan, Turuten (berdasarkan literatur sekunder; belum daftar lengkap).",
+      "languageAndCulture": "Secara sejarah administratif, pemisahan wilayah ini sejak era kolonial ke Keresidenan Aceh memengaruhi dinamika interaksi budaya Aceh-Pakpak (Agustono, 2011).",
+      "culinaryAndLocalKnowledge": "Dalam sumber Kemdikbud (2017), masyarakat Suak Boang dikelompokkan bersama Simsim dan Kelasen dalam penyajian Pelleng Lembek.",
+      "figuresAndHistory": "Dokumentasi tokoh sejarah spesifik Suak Boang masih perlu penelusuran lanjutan.",
+      "limitations": "Kajian linguistik dialek Boang dan perbandingan praktik adatnya secara spesifik di Aceh Singkil-Subulussalam masih PERLU VERIFIKASI.",
+      "verificationStatus": "DALAM VERIFIKASI"
+    },
+    {
+      "id": "SUAK-05",
+      "name": "Pakpak Kelasen (Klasen)",
+      "regionAndCommunity": "Menempati wilayah administrasi Kabupaten Humbang Hasundutan (Kecamatan Parlilitan, Tarabintang, Pakkat) dan sebagian Kabupaten Tapanuli Tengah (Kecamatan Manduamas dan Barus). Ditulis Kelasen maupun Klasen dalam berbagai publikasi ilmiah.",
+      "associatedMarga": "Tumangger (variasi ejaan: Tumanggor), Tinambunan, Anak Ampun, Kesogihen, Maharaja, Meka, Berasa, Siketang, Turuten, Pinayungen, Mungkur (berdasarkan sumber sekunder).",
+      "languageAndCulture": "Memiliki variasi dialek Kelasen (perbandingan dialek Simsim-Kelasen disebut dalam kajian linguistik).",
+      "culinaryAndLocalKnowledge": "Dikelompokkan bersama Simsim dan Boang untuk Pelleng Lembek (Kemdikbud 2017).",
+      "figuresAndHistory": "Menjadi bagian dari jalur perlawanan perbatasan Dairi-Tarabintang pada akhir abad ke-19.",
+      "limitations": "Daftar marga lengkap & catatan dialek detail masih perlu verifikasi lanjut.",
+      "verificationStatus": "DALAM VERIFIKASI"
+    }
+  ],
+  "margaEditorialWarning": "Peringatan Editorial: Dokumentasi berikut bukan daftar lengkap seluruh marga Pakpak. Sebagian besar entri baru terverifikasi pada tingkat pengaitan oleh sumber sekunder dan beberapa marga (seperti Manik, Lingga, Siketang, Turuten) tercatat lintas Suak. Tidak disimpulkan bahwa seluruh marga berasal dari satu garis silsilah tunggal.",
+  "margaRecords": [
+    {
+      "id": "MRG-01",
+      "nameAndVariants": "Berutu",
+      "originAccordingToSource": "BELUM DITEMUKAN sumber primer silsilah lengkap",
+      "associatedSuak": "Simsim",
+      "kinshipAndDocumentation": "Marga anggota lembaga Sulang Silima Suak Simsim",
+      "mainRegion": "Kab. Pakpak Bharat & Dairi",
+      "documentedFigures": "Lister Berutu & Jusen Berutu (penulis buku kebudayaan/adat Pakpak)",
+      "referenceAndStatus": "Berutu & Padang (2006); Perbup No. 8/2026 — DALAM VERIFIKASI"
+    },
+    {
+      "id": "MRG-02",
+      "nameAndVariants": "Padang",
+      "originAccordingToSource": "BELUM DITEMUKAN sumber primer silsilah lengkap",
+      "associatedSuak": "Simsim",
+      "kinshipAndDocumentation": "Marga anggota struktur adat Pakpak / Simsim",
+      "mainRegion": "Kab. Pakpak Bharat",
+      "documentedFigures": "Nurbani Padang (penulis buku adat); catatan sejarah menyebut Pa Boncit Padang (Pertaki Jambu Mbellang)",
+      "referenceAndStatus": "Berutu & Padang (2006); Lumbantobing (1967, sekunder) — DALAM VERIFIKASI"
+    },
+    {
+      "id": "MRG-03",
+      "nameAndVariants": "Banurea",
+      "originAccordingToSource": "BELUM DITEMUKAN sumber primer silsilah lengkap",
+      "associatedSuak": "Simsim",
+      "kinshipAndDocumentation": "Marga komunitas adat Simsim",
+      "mainRegion": "Kab. Pakpak Bharat (Salak/Kuta Gugung)",
+      "documentedFigures": "Catatan sejarah lokal menyebut Pertaki Pabubu Banurea",
+      "referenceAndStatus": "Lumbantobing (1967, sekunder); sumber sekunder Suak — DALAM VERIFIKASI"
+    },
+    {
+      "id": "MRG-04",
+      "nameAndVariants": "Bancin",
+      "originAccordingToSource": "BELUM DITEMUKAN sumber primer silsilah lengkap",
+      "associatedSuak": "Simsim",
+      "kinshipAndDocumentation": "Bagian dari struktur marga di wilayah Pakpak Bharat/Dairi",
+      "mainRegion": "Kab. Pakpak Bharat",
+      "documentedFigures": "Catatan lokal menyebut Ronggur Bancin (konteks perlawanan 1894 — perlu verifikasi primer)",
+      "referenceAndStatus": "Sumber sekunder sejarah lokal & Sulang Silima — DALAM VERIFIKASI"
+    },
+    {
+      "id": "MRG-05",
+      "nameAndVariants": "Manik",
+      "originAccordingToSource": "BELUM DITEMUKAN silsilah lengkap (di beberapa sumber ada varian Gajah Manik di Keppas)",
+      "associatedSuak": "Simsim, Pegagan, Keppas (terdapat variasi antarsumber)",
+      "kinshipAndDocumentation": "Marga yang terhubung pada lebih dari satu sub-wilayah Pakpak",
+      "mainRegion": "Pakpak Bharat & Dairi",
+      "documentedFigures": "Tindi Radja Manik (penyusun Kamus 1977), Sangkap Manik (2002), Jonni Ardy Manik (2018)",
+      "referenceAndStatus": "Manik (1977); literatur sekunder marga — TERDAPAT PERBEDAAN VERSI / DALAM VERIFIKASI"
+    },
+    {
+      "id": "MRG-06",
+      "nameAndVariants": "Ujung",
+      "originAccordingToSource": "BELUM DITEMUKAN sumber primer silsilah lengkap",
+      "associatedSuak": "Keppas",
+      "kinshipAndDocumentation": "Marga komunitas adat Suak Keppas",
+      "mainRegion": "Kab. Dairi (Sidikalang/Kalang Jehe & sekitar)",
+      "documentedFigures": "Catatan sejarah menyebut Pertaki Nakan Matah Ujung",
+      "referenceAndStatus": "Lumbantobing (1967, sekunder); sumber sekunder Suak — DALAM VERIFIKASI"
+    },
+    {
+      "id": "MRG-07",
+      "nameAndVariants": "Kudadiri, Capah, Angkat, Bintang, Bako, Maha, Pasi, Berampu, Gajah",
+      "originAccordingToSource": "BELUM DITEMUKAN sumber primer silsilah lengkap",
+      "associatedSuak": "Keppas",
+      "kinshipAndDocumentation": "Kelompok marga utama Suak Keppas menurut literatur sekunder",
+      "mainRegion": "Kab. Dairi",
+      "documentedFigures": "BELUM DITEMUKAN tokoh terdokumentasi di korpus saat ini",
+      "referenceAndStatus": "Sumber sekunder marga & Sulang Silima — DALAM VERIFIKASI"
+    },
+    {
+      "id": "MRG-08",
+      "nameAndVariants": "Lingga",
+      "originAccordingToSource": "BELUM DITEMUKAN sumber primer silsilah lengkap",
+      "associatedSuak": "Pegagan, Simsim (tercatat di kedua suak pada sumber berbeda)",
+      "kinshipAndDocumentation": "Marga yang disebut pada literatur Pegagan dan juga daftar Simsim",
+      "mainRegion": "Kab. Dairi (Sumbul/Pegagan) & Pakpak Bharat",
+      "documentedFigures": "BELUM DITEMUKAN",
+      "referenceAndStatus": "Literatur sekunder marga — TERDAPAT PERBEDAAN VERSI / DALAM VERIFIKASI"
+    },
+    {
+      "id": "MRG-09",
+      "nameAndVariants": "Maibang, Matanari, Siketang, Kaloko, Munte",
+      "originAccordingToSource": "BELUM DITEMUKAN sumber primer silsilah lengkap",
+      "associatedSuak": "Pegagan (Siketang juga disebut di Kelasen)",
+      "kinshipAndDocumentation": "Kelompok marga wilayah Pegagan",
+      "mainRegion": "Kab. Dairi (bagian timur)",
+      "documentedFigures": "BELUM DITEMUKAN",
+      "referenceAndStatus": "Kemendikdasmen / literatur sekunder — DALAM VERIFIKASI"
+    },
+    {
+      "id": "MRG-10",
+      "nameAndVariants": "Tumangger (varian ejaan: Tumanggor)",
+      "originAccordingToSource": "BELUM DITEMUKAN sumber primer silsilah lengkap",
+      "associatedSuak": "Kelasen / Klasen",
+      "kinshipAndDocumentation": "Marga dominan Suak Kelasen dengan variasi penulisan Tumangger/Tumanggor",
+      "mainRegion": "Humbang Hasundutan & Tapanuli Tengah",
+      "documentedFigures": "BELUM DITEMUKAN",
+      "referenceAndStatus": "Literatur sekunder marga — DALAM VERIFIKASI"
+    },
+    {
+      "id": "MRG-11",
+      "nameAndVariants": "Tinambunan, Anak Ampun, Kesogihen, Maharaja, Meka, Berasa, Pinayungen, Mungkur",
+      "originAccordingToSource": "BELUM DITEMUKAN sumber primer silsilah lengkap",
+      "associatedSuak": "Kelasen / Klasen",
+      "kinshipAndDocumentation": "Marga yang dikaitkan dengan wilayah Parlilitan, Tarabintang, Pakkat, Manduamas",
+      "mainRegion": "Humbang Hasundutan & Tapanuli Tengah",
+      "documentedFigures": "BELUM DITEMUKAN",
+      "referenceAndStatus": "Literatur sekunder marga — DALAM VERIFIKASI"
+    },
+    {
+      "id": "MRG-12",
+      "nameAndVariants": "Sambo, Saraan, Penarik, Turuten",
+      "originAccordingToSource": "BELUM DITEMUKAN sumber primer silsilah lengkap",
+      "associatedSuak": "Boang (Turuten juga disebut di Kelasen)",
+      "kinshipAndDocumentation": "Marga yang dikaitkan dengan Suak Boang",
+      "mainRegion": "Aceh Singkil & Subulussalam",
+      "documentedFigures": "BELUM DITEMUKAN",
+      "referenceAndStatus": "Literatur sekunder marga — DALAM VERIFIKASI"
+    },
+    {
+      "id": "MRG-13",
+      "nameAndVariants": "Sinamo, Boang Manalu, Sitakar, Tinendung, Kabeaken, Limbong, Cibro, Solin",
+      "originAccordingToSource": "BELUM DITEMUKAN sumber primer silsilah lengkap",
+      "associatedSuak": "Simsim",
+      "kinshipAndDocumentation": "Kelompok marga di Kabupaten Pakpak Bharat",
+      "mainRegion": "Kab. Pakpak Bharat",
+      "documentedFigures": "BELUM DITEMUKAN",
+      "referenceAndStatus": "Literatur sekunder marga — DALAM VERIFIKASI"
+    }
+  ],
+  "timelineEvents": [
+    {
+      "id": "TL-01",
+      "period": "Masa Lampau (Tidak bertanggal pasti)",
+      "certaintyType": "Tradisi Lisan / Legenda",
+      "title": "Kisah Migrasi Kada, Lona, & Hyang",
+      "description": "Cerita tutur mengenai pelayaran nenek moyang dari India Selatan ke pesisir barat Sumatera lalu masuk pedalaman Tanoh Pakpak.",
+      "relatedFigures": "Kada, Lona, Hyang, Mpu Bada (tokoh legenda/tutur)",
+      "sourceAndStatus": "Literatur sekunder folklor — TERDAPAT PERBEDAAN VERSI (bukan fakta kronologis sejarah)"
+    },
+    {
+      "id": "TL-02",
+      "period": "Pra-Kolonial (Abad belum tertanggal pasti)",
+      "certaintyType": "Artefak Material (Tanpa Penanggalan Absolut)",
+      "title": "Peradaban Batu Mejan dan Tradisi Pustaha Laklak",
+      "description": "Pembuatan pahatan batu megalitik Mejan di kawasan Pakpak Bharat/Dairi, tatanan Kuta-Sulang Silima, serta penulisan kitab kulit kayu Lapihen.",
+      "relatedFigures": "Masyarakat & datu / pertaki setempat",
+      "sourceAndStatus": "Soedewo dkk. (2009), Balai Arkeologi Medan (tahun absolut BELUM DITEMUKAN) — TERVERIFIKASI (eksistensi artefak)"
+    },
+    {
+      "id": "TL-03",
+      "period": "Sekitar 1894",
+      "certaintyType": "Perkiraan Periode Sejarah (Catatan Sekunder)",
+      "title": "Basis Pertahanan Perlawanan di Tanoh Pakpak",
+      "description": "Wilayah Keppas, Simsim, dan Kelasen menjadi basis pertahanan perlawanan terhadap Belanda bersama para Pertaki setempat.",
+      "relatedFigures": "Sisingamangaraja XII, Pertaki Nakan Matah Ujung, Pabubu Banurea, Pa Boncit Padang, Ronggur Bancin",
+      "sourceAndStatus": "Adniel Lumbantobing (1967, via sitasi sekunder; halaman belum diperiksa) — DALAM VERIFIKASI"
+    },
+    {
+      "id": "TL-04",
+      "period": "1907 - 1910",
+      "certaintyType": "Periode Historis Terdokumentasi",
+      "title": "Aneksasi & Pemecahan Administratif Kolonial",
+      "description": "Pemerintah kolonial Belanda menganeksasi serta memecah wilayah Tanoh Pakpak ke keresidenan berbeda (Aceh & Tapanuli/Sumut).",
+      "relatedFigures": "Administrasi Kolonial Belanda; L. van Vuuren (pencatat 1910)",
+      "sourceAndStatus": "L. van Vuuren (1910); Budi Agustono (2011, hlm. 165-184) — TERVERIFIKASI"
+    },
+    {
+      "id": "TL-05",
+      "period": "12 Sept / 1 Okt 1947",
+      "certaintyType": "Tanggal Pasti (Surat Resmi)",
+      "title": "Penetapan Awal Kabupaten Dairi",
+      "description": "Surat Residen Tapanuli No. 1256 (12 Sept 1947, efektif 1 Okt 1947) menetapkan Kab. Dairi beribu kota Sidikalang (kini Hari Jadi Kab. Dairi).",
+      "relatedFigures": "Dr. Ferdinand Lumbantobing (Residen), Paulus Manurung (Bupati pertama)",
+      "sourceAndStatus": "Arsip Pemkab Dairi / sejarah daerah — TERVERIFIKASI"
+    },
+    {
+      "id": "TL-06",
+      "period": "1958 - 2003",
+      "certaintyType": "Periode Historis Terkaji",
+      "title": "Rekonstruksi Identitas Etnik & Perjuangan Pemekaran",
+      "description": "Dinamika sosial-politik dan konsolidasi identitas orang Pakpak di Sumatera Utara menuju kemandirian wilayah.",
+      "relatedFigures": "Komunitas & tokoh masyarakat Pakpak",
+      "sourceAndStatus": "Budi Agustono (2011), Jurnal Masyarakat Indonesia Vol. 37 No. 1 hlm. 165-184 — TERVERIFIKASI"
+    },
+    {
+      "id": "TL-07",
+      "period": "1 Januari 1964",
+      "certaintyType": "Tanggal Pasti (Undang-Undang)",
+      "title": "Pengesahan Yuridis Daerah Tingkat II Dairi",
+      "description": "Perppu No. 4/1964 & UU Nomor 15 Tahun 1964 menetapkan Kab. Dairi sebagai daerah otonom terpisah dari Tapanuli Utara.",
+      "relatedFigures": "Pemerintah Republik Indonesia",
+      "sourceAndStatus": "JDIH BPK (UU No. 15 Tahun 1964) — TERVERIFIKASI"
+    },
+    {
+      "id": "TL-08",
+      "period": "1977 & 1993",
+      "certaintyType": "Tahun Terbit Pasti",
+      "title": "Kodifikasi Nasional Kamus & Tata Bahasa Pakpak",
+      "description": "Terbit Kamus Bahasa Dairi Pakpak-Indonesia (1977) dan Morfologi dan Sintaksis Bahasa Pakpak Dairi (1993).",
+      "relatedFigures": "Tindi Radja Manik; Matius C.A. Sembiring dkk.",
+      "sourceAndStatus": "Pusat Bahasa Depdikbud (1977 & 1993) — TERVERIFIKASI"
+    },
+    {
+      "id": "TL-09",
+      "period": "25 Februari 2003",
+      "certaintyType": "Tanggal Pasti (Undang-Undang)",
+      "title": "Pembentukan Kabupaten Pakpak Bharat",
+      "description": "UU Nomor 9 Tahun 2003 mengesahkan pemekaran Kabupaten Pakpak Bharat dari Kabupaten Dairi dengan ibu kota Salak.",
+      "relatedFigures": "Pemerintah Republik Indonesia",
+      "sourceAndStatus": "JDIH BPK (UU No. 9 Tahun 2003) — TERVERIFIKASI"
+    },
+    {
+      "id": "TL-10",
+      "period": "2017 - 2018",
+      "certaintyType": "Tahun Pasti (Penetapan WBTb)",
+      "title": "Pengakuan WBTb Genderang Sisibah & Pelleng",
+      "description": "Kemendikbud menetapkan Genderang Sisibah (2017) dan Pelleng (2018) sebagai Warisan Budaya Takbenda Indonesia.",
+      "relatedFigures": "Kemendikbud RI",
+      "sourceAndStatus": "Direktorat Warisan Budaya Kemendikbud — TERVERIFIKASI"
+    },
+    {
+      "id": "TL-11",
+      "period": "2026",
+      "certaintyType": "Tahun Pasti (Peraturan Daerah)",
+      "title": "Regulasi Kelembagaan Sulang Silima Suak Simsim",
+      "description": "Terbitnya Perbup Pakpak Bharat No. 8 Tahun 2026 tentang struktur dan tata kelola Lembaga Adat Sulang Silima Marga-Marga Pakpak Suak Simsim.",
+      "relatedFigures": "Pemerintah Kabupaten Pakpak Bharat",
+      "sourceAndStatus": "JDIH BPK (Perbup No. 8 Tahun 2026) — TERVERIFIKASI"
+    }
+  ],
+  "faqs": [
+    {
+      "id": "FAQ-01",
+      "question": "Apa arti ungkapan salam khas Pakpak \"Njuah-njuah\"?",
+      "answer": "Njuah-njuah adalah salam khas masyarakat Pakpak yang bermakna harapan agar selalu sehat, selamat, dan sejahtera. Dalam percakapan sehari-hari juga digunakan pada sapaan kabar (\"Njuah-njuah, kune kabarmu gendari?\").",
+      "relatedArticleIds": ["ART-06-01", "ART-07-01"],
+      "relatedNote": "Artikel Terkait: ART-06-01, ART-07-01.",
+      "reference": "Korpus Ungkapan Aplikasi GO PAKPAK LEARN.",
+      "verificationStatus": "TERVERIFIKASI"
+    },
+    {
+      "id": "FAQ-02",
+      "question": "Apa yang dimaksud dengan Pakpak Silima Suak?",
+      "answer": "Pakpak Silima Suak adalah lima sub-wilayah adat dan varian dialek masyarakat Pakpak, yaitu Simsim, Keppas, Pegagan, Boang, dan Kelasen (Klasen). Pembagian ini merupakan kesatuan wilayah budaya dan dialek yang kini melintasi beberapa kabupaten/provinsi (Pakpak Bharat, Dairi, Humbang Hasundutan, Tapanuli Tengah, Aceh Singkil, dan Subulussalam).",
+      "relatedArticleIds": ["ART-01-02"],
+      "relatedNote": "Profil Suak SUAK-01 s.d. SUAK-05.",
+      "reference": "Budi Agustono (2011); BPS Kab. Pakpak Bharat (2014).",
+      "verificationStatus": "TERVERIFIKASI"
+    },
+    {
+      "id": "FAQ-03",
+      "question": "Apakah Pakpak dan Batak Toba itu sama?",
+      "answer": "Terdapat perbedaan pandangan di literatur. Dari sudut tarombo konvensional, Pakpak sering dikelompokkan ke dalam rumpun besar Batak; namun secara kultural, bahasa, aksara, tata upacara (Kerja Baik/Njahat), dan kelembagaan sosial (Sulang Silima), kajian akademik maupun masyarakat Pakpak menegaskan adanya identitas budaya, sejarah, dan bahasa khas tersendiri yang berbeda dari Toba.",
+      "relatedArticleIds": ["ART-01-01", "ART-04-01", "ART-06-01"],
+      "relatedNote": "Artikel Terkait: ART-01-01, ART-04-01, ART-06-01.",
+      "reference": "Budi Agustono (2011).",
+      "verificationStatus": "TERVERIFIKASI (sebagai topik dengan perbedaan perspektif)"
+    },
+    {
+      "id": "FAQ-04",
+      "question": "Apa itu Sulang Silima dan mengapa selalu ada dalam adat Pakpak?",
+      "answer": "Sulang Silima adalah lima unsur kekerabatan utama sekaligus lembaga adat yang bertugas menjaga norma, menyelesaikan sengketa, dan memimpin jalannya musyawarah serta pesta adat, terdiri atas tiga unsur saudara semarga (Perisang-isang, Partulan Tengah, Parekur-ekur), pihak pemberi perempuan (Puang/Perpunca Ndiadep), dan pihak penerima perempuan (Anak Berru/Peggu Berru).",
+      "relatedArticleIds": ["ART-04-01"],
+      "relatedNote": "Artikel Terkait: ART-04-01.",
+      "reference": "Ery Soedewo dkk. (2009); Lister Berutu & Nurbani Padang (2006); Perbup Pakpak Bharat No. 8 Tahun 2026.",
+      "verificationStatus": "TERVERIFIKASI"
+    },
+    {
+      "id": "FAQ-05",
+      "question": "Apa perbedaan utama antara Pelleng Lembek dan Pelleng Keras?",
+      "answer": "Pelleng Lembek dimasak hingga lunak lalu ditumbuk sebelum dicampur rempah dan santan, lazim disajikan di komunitas Simsim, Boang, dan Kelasen. Sementara Pelleng Keras menggunakan nasi bertekstur lebih keras yang dicampur bumbu rempah, lazim pada masyarakat Keppas dan Pegagan.",
+      "relatedArticleIds": ["ART-11-01"],
+      "relatedNote": "Artikel Terkait: ART-11-01.",
+      "reference": "Zulkifli Lubis, Lister Berutu dkk. (2017).",
+      "verificationStatus": "TERVERIFIKASI"
+    },
+    {
+      "id": "FAQ-06",
+      "question": "Apakah Lobat itu makanan atau alat musik?",
+      "answer": "Dalam literatur musikologi dan kesenian Pakpak, Lobat adalah alat musik tiup tradisional dari bambu (sejenis seruling dalam ensambel Oning-oningen). Adapun hidangan nasi kuning rempah sakral Pakpak bernama Pelleng. (Catatan: Jika ditemukan pertanyaan permainan lama yang menyebut istilah Lobat untuk deskripsi Pelleng, hal itu merupakan data aset permainan lama yang sengaja dipertahankan tanpa mengubah konten aplikasi, sedangkan rujukan ensiklopedia mengikuti literatur musikologi).",
+      "relatedArticleIds": ["ART-08-01", "ART-11-01"],
+      "relatedNote": "Artikel Terkait: ART-08-01, ART-11-01.",
+      "reference": "Kajian alat musik tradisional Pakpak Universitas Negeri Medan; Lubis dkk. (2017).",
+      "verificationStatus": "TERVERIFIKASI"
+    },
+    {
+      "id": "FAQ-07",
+      "question": "Apa perbedaan Sopo Mbelin dan Sapo Jojong?",
+      "answer": "Dalam kajian arsitektur dan budaya, Sopo Mbelin (\"rumah besar\") umumnya ditekankan sebagai balai musyawarah masyarakat (runggu) dan pusat aktivitas komunal adat, sedangkan Sapo Jojong (rumah beratap ijuk dengan menara jojong di bubungan tengah) ditekankan sebagai kediaman raja/pertaki dan memiliki loteng sakral (bonggar). Penamaan antar-wilayah masih menjadi catatan verifikasi lapangan.",
+      "relatedArticleIds": ["ART-10-01"],
+      "relatedNote": "Artikel Terkait: ART-10-01.",
+      "reference": "Wahidah Rahmadhani (2018); kajian arsitektur rumah adat Pakpak Universitas Malikussaleh.",
+      "verificationStatus": "TERDAPAT PERBEDAAN VERSI / DALAM VERIFIKASI"
+    },
+    {
+      "id": "FAQ-08",
+      "question": "Apakah daftar marga Pakpak di Ensiklopedia sudah final dan lengkap?",
+      "answer": "Belum. Daftar yang ditampilkan hanya memuat marga-marga yang ditemukan pada sumber rujukan saat ini beserta variasi penulisan yang tercatat, sambil menandai perlunya verifikasi lanjutan terhadap dokumen adat resmi masing-masing dari lima Suak.",
+      "relatedArticleIds": ["ART-03-01"],
+      "relatedNote": "Artikel Terkait: ART-03-01 dan Dokumentasi Marga.",
+      "reference": "Dokumen A Basis Riset Pakpak (2026).",
+      "verificationStatus": "TERVERIFIKASI"
+    }
+  ],
+  "glossaryTerms": [
+    {
+      "id": "GLS-01",
+      "term": "Abin-abin",
+      "meaning": "Gotong royong / kerja bersama",
+      "usageExplanation": "Pola tolong-menolong komunal dalam kegiatan warga, misalnya menganyam tikar atau bertani.",
+      "examplesOrVariants": "Aktivitas membayu bersama.",
+      "reference": "Sibarani ed. (2021)"
+    },
+    {
+      "id": "GLS-02",
+      "term": "Anak Berru / Peggu Berru",
+      "meaning": "Pihak kerabat penerima perempuan",
+      "usageExplanation": "Salah satu unsur Sulang Silima yang bertugas menjadi pelaksana teknis pekerjaan adat.",
+      "examplesOrVariants": "Varian: Berru vs Peggu Berru.",
+      "reference": "Soedewo dkk. (2009); Berutu & Padang (2006)"
+    },
+    {
+      "id": "GLS-03",
+      "term": "Binangun",
+      "meaning": "Dua tiang besar bagian depan Sopo Mbelin",
+      "usageExplanation": "Tiang utama penyangga struktur atap depan rumah adat.",
+      "examplesOrVariants": "Arsitektur tradisional Pakpak.",
+      "reference": "Rahmadhani (2018)"
+    },
+    {
+      "id": "GLS-04",
+      "term": "Borgot",
+      "meaning": "Kalung/perhiasan logam mulia adat",
+      "usageExplanation": "Atribut busana adat berbahan emas/perak yang melambangkan kehormatan dan kemakmuran.",
+      "examplesOrVariants": "Dipakai pada upacara merbayo.",
+      "reference": "Situmorang dkk. (2026); Manik (2018)"
+    },
+    {
+      "id": "GLS-05",
+      "term": "Bulang-bulang",
+      "meaning": "Penutup kepala adat pria",
+      "usageExplanation": "Perlengkapan busana kepala laki-laki sebagai simbol wibawa dan tanggung jawab adat.",
+      "examplesOrVariants": "Pasangan penutup kepala wanita (Saong).",
+      "reference": "Situmorang dkk. (2026)"
+    },
+    {
+      "id": "GLS-06",
+      "term": "Gerga",
+      "meaning": "Ragam hias ukir/lukis rumah adat",
+      "usageExplanation": "Ornamen dinding penuh makna kosmologis dan sosial pada rumah tradisional Pakpak.",
+      "examplesOrVariants": "Gerga Beraspati, Gerga Nengger, Gerga Parsalimbat.",
+      "reference": "Rahmadhani (2018)"
+    },
+    {
+      "id": "GLS-07",
+      "term": "Kalondang",
+      "meaning": "Alat musik pukul bilah kayu",
+      "usageExplanation": "Instrumen melodi dan pengatur tempo bernada pentatonik dalam ensambel oning-oningen.",
+      "examplesOrVariants": "Mengiringi Tatak Mamuro.",
+      "reference": "Kembaren (2016)"
+    },
+    {
+      "id": "GLS-08",
+      "term": "Kerja Baik / Kerja Njahat",
+      "meaning": "Upacara sukacita / dukacita",
+      "usageExplanation": "Penggolongan dua kategori utama upacara adat dalam masyarakat Pakpak.",
+      "examplesOrVariants": "Merbayo (Kerja Baik) vs Mate Ncayur Ntua (Kerja Njahat).",
+      "reference": "Lubis dkk. (2017)"
+    },
+    {
+      "id": "GLS-09",
+      "term": "Kuta",
+      "meaning": "Kampung atau permukiman adat",
+      "usageExplanation": "Kesatuan permukiman tradisional yang dipimpin oleh seorang Pertaki.",
+      "examplesOrVariants": "Tempat musyawarah runggu warga.",
+      "reference": "Soedewo dkk. (2009)"
+    },
+    {
+      "id": "GLS-10",
+      "term": "Lobat",
+      "meaning": "Alat musik tiup bambu (seruling)",
+      "usageExplanation": "Instrumen aerofon pembawa melodi lembut yang dimainkan solo maupun dalam ensambel.",
+      "examplesOrVariants": "Tidak sama dengan kuliner Pelleng.",
+      "reference": "Literatur kesenian Unimed"
+    },
+    {
+      "id": "GLS-11",
+      "term": "Mejan",
+      "meaning": "Patung batu megalitik leluhur",
+      "usageExplanation": "Peninggalan batu bersejarah (sering bermotif penunggang gajah/kuda) sebagai pelindung & simbol kepahlawanan.",
+      "examplesOrVariants": "Ditemukan di Pakpak Bharat dan Dairi.",
+      "reference": "Soedewo dkk. (2009); BPS (2014)"
+    },
+    {
+      "id": "GLS-12",
+      "term": "Menanda Tahun",
+      "meaning": "Ritual menyambut musim tanam",
+      "usageExplanation": "Upacara agraris tahunan disertai penetapan pantangan ekologis (rebbu/patin-patin).",
+      "examplesOrVariants": "Melibatkan sukut ni talun dan perangkat adat.",
+      "reference": "Lubis dkk. (2017)"
+    },
+    {
+      "id": "GLS-13",
+      "term": "Merapi-api",
+      "meaning": "Baju adat utama Pakpak",
+      "usageExplanation": "Busana tradisional berwarna dasar hitam berhias sulaman manik hitam-merah-putih.",
+      "examplesOrVariants": "Digunakan dalam upacara adat merbayo.",
+      "reference": "Situmorang dkk. (2026); Manik (2018)"
+    },
+    {
+      "id": "GLS-14",
+      "term": "Merbayo",
+      "meaning": "Upacara adat perkawinan",
+      "usageExplanation": "Rangkaian peresmian pernikahan adat (mengririt, mengkata utang, merdohom).",
+      "examplesOrVariants": "Varian istilah sumber 2017: Sinima-nima.",
+      "reference": "Sibarani ed. (2021); Lubis dkk. (2017)"
+    },
+    {
+      "id": "GLS-15",
+      "term": "Mernangen",
+      "meaning": "Nyanyian ratapan tradisional",
+      "usageExplanation": "Seni vokal bernuansa duka atau doa yang umumnya dibawakan perempuan saat bekerja.",
+      "examplesOrVariants": "Muncul pula dalam cerita rakyat Pakpak.",
+      "reference": "Sibarani ed. (2021)"
+    },
+    {
+      "id": "GLS-16",
+      "term": "Merodong-odong",
+      "meaning": "Tradisi bercerita sambil bernyanyi",
+      "usageExplanation": "Dilantunkan petani/penyadap kemenyan di hutan berisi doa, nasihat, dan kerinduan.",
+      "examplesOrVariants": "Disebut pula odong-odong.",
+      "reference": "Sibarani ed. (2021)"
+    },
+    {
+      "id": "GLS-17",
+      "term": "Oles",
+      "meaning": "Kain tenun tradisional Pakpak",
+      "usageExplanation": "Kain adat multifungsi (sarung, selendang, pengikat simbolik kekerabatan).",
+      "examplesOrVariants": "Oles Perdabaitak, Oles Sidos-dos.",
+      "reference": "Situmorang dkk. (2026)"
+    },
+    {
+      "id": "GLS-18",
+      "term": "Pelleng",
+      "meaning": "Hidangan nasi rempah sakral",
+      "usageExplanation": "Nasi kunyit/cikala berbentuk setengah bulat dengan ayam kampung untuk doa & restu momen penting.",
+      "examplesOrVariants": "Pelleng Lembek (Simsim, Boang, Kelasen) vs Pelleng Keras (Keppas, Pegagan).",
+      "reference": "Lubis dkk. (2017); WBTb Kemdikbud (2018)"
+    },
+    {
+      "id": "GLS-19",
+      "term": "Pertaki / Partaki",
+      "meaning": "Pemimpin tradisional tingkat kuta",
+      "usageExplanation": "Kepala adat kampung dalam tatanan sosial tradisional Pakpak.",
+      "examplesOrVariants": "Berada di bawah koordinasi Raja Ekuten.",
+      "reference": "Soedewo dkk. (2009)"
+    },
+    {
+      "id": "GLS-20",
+      "term": "Puang / Perpunca Ndiadep",
+      "meaning": "Pihak kerabat pemberi perempuan",
+      "usageExplanation": "Unsur yang sangat dihormati dalam struktur Sulang Silima.",
+      "examplesOrVariants": "Padanan istilah di GPL: Puang (kula-kula).",
+      "reference": "Soedewo dkk. (2009); Berutu & Padang (2006)"
+    },
+    {
+      "id": "GLS-21",
+      "term": "Pustaha Laklak / Lapihen",
+      "meaning": "Kitab/naskah kulit kayu beraksara",
+      "usageExplanation": "Naskah lipat kulit kayu alim/gaharu berisi aturan hukum adat, haubatan, dan parhalaan.",
+      "examplesOrVariants": "Ditulis dengan aksara Surat Pustaha.",
+      "reference": "BPS (2014); literatur manuskrip Kemdikbud"
+    },
+    {
+      "id": "GLS-22",
+      "term": "Raja Ekuten / Takal Aur",
+      "meaning": "Pemimpin tradisional tingkat Suak",
+      "usageExplanation": "Pemimpin adat yang mengepalai satu wilayah suak atau gabungan beberapa suku.",
+      "examplesOrVariants": "Mengoordinasi para Pertaki.",
+      "reference": "Soedewo dkk. (2009)"
+    },
+    {
+      "id": "GLS-23",
+      "term": "Runggu",
+      "meaning": "Musyawarah adat",
+      "usageExplanation": "Forum perundingan bersama untuk mengambil keputusan adat dan hukum kampung.",
+      "examplesOrVariants": "Lazim berlangsung di rumah adat (Sopo Mbelin).",
+      "reference": "Soedewo dkk. (2009); BPS (2014)"
+    },
+    {
+      "id": "GLS-24",
+      "term": "Saong",
+      "meaning": "Penutup kepala adat wanita",
+      "usageExplanation": "Pelengkap busana kepala tradisional perempuan Pakpak.",
+      "examplesOrVariants": "Pasangan Bulang-bulang pria.",
+      "reference": "Situmorang dkk. (2026)"
+    },
+    {
+      "id": "GLS-25",
+      "term": "Suak",
+      "meaning": "Wilayah adat & sub-kelompok Pakpak",
+      "usageExplanation": "Kesatuan teritorial kultural, dialek, dan komunitas marga (Simsim, Keppas, Pegagan, Boang, Kelasen).",
+      "examplesOrVariants": "Pakpak Silima Suak.",
+      "reference": "Soedewo dkk. (2009); Agustono (2011)"
+    },
+    {
+      "id": "GLS-26",
+      "term": "Sulang Silima",
+      "meaning": "Struktur lima unsur kekerabatan & lembaga adat",
+      "usageExplanation": "Lembaga tertinggi tata sosial, norma, dan penyelesaian sengketa dalam masyarakat Pakpak.",
+      "examplesOrVariants": "Perisang-isang, Partulan Tengah, Parekur-ekur, Puang, Berru.",
+      "reference": "Soedewo dkk. (2009); Perbup No. 8/2026"
+    },
+    {
+      "id": "GLS-27",
+      "term": "Tatak",
+      "meaning": "Tarian tradisional Pakpak",
+      "usageExplanation": "Istilah umum untuk seni tari masyarakat Pakpak.",
+      "examplesOrVariants": "Tatak Moccak, Tatak Mamuro, Tatak Garo-garo.",
+      "reference": "Liyansyah (2020); Kembaren (2016)"
+    },
+    {
+      "id": "GLS-28",
+      "term": "Umpama",
+      "meaning": "Peribahasa tradisional Pakpak",
+      "usageExplanation": "Ungkapan singkat bermuatan filosofi kehidupan, kesopanan, dan etika kerja.",
+      "examplesOrVariants": "Contoh: \"Mula enggo meridi taptap mo.\"",
+      "reference": "Jurnal Medan Makna; korpus umpama GPL"
+    }
+  ],
+  "oralTraditions": [
+    {
+      "id": "TLIS-01",
+      "title": "Kisah Asal-Usul Kada, Lona, Hyang, dan Mpu Bada",
+      "kind": "Legenda / Mitos Asal-Usul",
+      "summary": "Narasi tutur tentang sepasang perantau dari Indika Tondal (India Selatan) bernama Kada dan Lona yang terdampar di pesisir barat Sumatera lalu masuk pedalaman Dairi dan menurunkan Hyang serta Mpu Bada. (Tegas dibedakan dari fakta sejarah/arkeologi).",
+      "regionAndSource": "Wilayah umum Tanoh Pakpak; pencatat primer tidak tunggal; dirangkum dalam kajian UINSU dan literatur tradisi lisan.",
+      "verificationStatus": "TERDAPAT PERBEDAAN VERSI / DALAM VERIFIKASI"
+    },
+    {
+      "id": "TLIS-02",
+      "title": "Berru ni Raja Engket Manuk-Manuk Sigurba-Gurba Sipitu Takal",
+      "kind": "Cerita Rakyat",
+      "summary": "Kisah folklor Pakpak yang menampilkan tokoh putri raja (Berru ni Raja) serta burung ajaib berkepala tujuh yang mengangkat nilai moral integritas, kesetiaan, dan relasi manusia dengan alam.",
+      "regionAndSource": "Termuat dalam Cerita Rakyat Pakpak: dalam Bahasa Pakpak, Bahasa Indonesia, dan Bahasa Inggris (Yolferi dkk., 2019, Balai Bahasa Sumatera Utara, 72 hlm.).",
+      "verificationStatus": "DALAM VERIFIKASI (judul dan penerbitan resmi TERVERIFIKASI; naskah cerita penuh belum diekstrak dari buku cetak)"
+    },
+    {
+      "id": "TLIS-03",
+      "title": "Simpersah",
+      "kind": "Cerita Rakyat",
+      "summary": "Salah satu judul cerita rakyat Pakpak yang terdokumentasi dalam antologi tribahasa Balai Bahasa Sumatera Utara bersama Berru ni Raja Engket Manuk-Manuk Sigurba-Gurba Sipitu Takal.",
+      "regionAndSource": "Balai Bahasa Sumatera Utara (Yolferi dkk., 2019); ringkasan alur lengkap BELUM DITEMUKAN pada sumber digital saat ini.",
+      "verificationStatus": "DRAFT / PERLU VERIFIKASI"
+    },
+    {
+      "id": "TLIS-04",
+      "title": "Kisah Burung Renggisa",
+      "kind": "Cerita Rakyat",
+      "summary": "Buku cerita bergambar dwibahasa berbasis cerita rakyat Pakpak yang diterbitkan untuk pelestarian literasi bahasa daerah.",
+      "regionAndSource": "Balai Bahasa Sumatera Utara (2019); ringkasan alur lengkap BELUM DITEMUKAN secara terbuka.",
+      "verificationStatus": "DRAFT / PERLU VERIFIKASI"
+    },
+    {
+      "id": "TLIS-05",
+      "title": "Merodong-odong (Nyanyian Penyadap Kemenyan)",
+      "kind": "Tradisi Lisan",
+      "summary": "Tradisi bertutur dengan melantunkan nyanyian di tengah hutan oleh penyadap kemenyan (merkemenjen) sebagai doa, petuah, pelipur lara, dan pengungkapan rindu keluarga.",
+      "regionAndSource": "Wilayah hutan kemenyan Pakpak-Dairi; didokumentasikan dalam Ensiklopedia Kebudayaan Kawasan Danau Toba (Sibarani ed., 2021).",
+      "verificationStatus": "TERVERIFIKASI (definisi & fungsi); BELUM DITEMUKAN (transkrip teks lagu utuh)"
+    },
+    {
+      "id": "TLIS-06",
+      "title": "Mernangen (Ratapan Tradisional & Konteks Kisah Nantampuk Emmas / Nangkendaren)",
+      "kind": "Tradisi Lisan / Seni Vokal",
+      "summary": "Nyanyian ratapan emosional oleh perempuan saat menganyam tikar atau bekerja bersama, serta disebut muncul sebagai bagian narasi cerita tradisional seperti Nantampuk Emmas.",
+      "regionAndSource": "Kawasan Pakpak-Dairi; Sibarani ed. (2021) untuk definisi Mernangen; cerita Nantampuk Emmas baru ditemukan lewat sumber sekunder.",
+      "verificationStatus": "TERVERIFIKASI (definisi Mernangen); PERLU VERIFIKASI (naskah Nantampuk Emmas)"
+    },
+    {
+      "id": "TLIS-07",
+      "title": "Runggu dan Kesaksian Sejarah Perjuangan Pertaki Tanoh Pakpak (± 1894)",
+      "kind": "Catatan Sejarah & Tradisi Tutur",
+      "summary": "Kisah dukungan para Pertaki lokal Pakpak terhadap perjuangan anti-kolonial Sisingamangaraja XII; memadukan catatan sejarah lokal tertulis dan memori kolektif masyarakat.",
+      "regionAndSource": "Kalang Jehe (Keppas), Kuta Gugung Salak, Jambu Mbellang (Simsim); dicatat dalam Lumbantobing (1967) dan literatur sejarah lokal.",
+      "verificationStatus": "DALAM VERIFIKASI"
+    },
+    {
+      "id": "TLIS-08",
+      "title": "Khazanah Petuah Leluhur (Umpama Pakpak)",
+      "kind": "Tradisi Lisan / Petuah Leluhur",
+      "summary": "Ratusan ungkapan peribahasa yang merekam norma sopan santun, ketekunan bertani, rasa keadilan, dan pengendalian diri dalam kehidupan masa lampau hingga kini.",
+      "regionAndSource": "Tersebar lintas komunitas Pakpak; dikaji Balai Bahasa Sumut (Medan Makna) dan dikompilasi di korpus GPL (umpama.json).",
+      "verificationStatus": "TERVERIFIKASI"
+    }
+  ],
+  "archives": [
+    {
+      "id": "ARS-01",
+      "title": "Monografi Kolonial Awal (L. van Vuuren, 1910)",
+      "description": "Eerste maatregelen in pas geannexeerd gebied: met beschrijving der Pak Pak landen (Daïrilanden) en schetskaart 1:250.000 — mencatat situasi awal pasca-aneksasi dan peta sketsa wilayah Pakpak awal abad ke-20.",
+      "verificationStatus": "DALAM VERIFIKASI (katalog/judul terverifikasi; naskah asli & peta 1:250.000 belum dibaca langsung)"
+    },
+    {
+      "id": "ARS-02",
+      "title": "Arsip Pembentukan Daerah Tingkat II Dairi (1947 & 1964)",
+      "description": "Surat Residen Tapanuli No. 1256 (12 Sept 1947, efektif 1 Okt 1947) serta Perppu No. 4 Tahun 1964 / UU No. 15 Tahun 1964.",
+      "verificationStatus": "TERVERIFIKASI"
+    },
+    {
+      "id": "ARS-03",
+      "title": "Arsip Pemekaran Kabupaten Pakpak Bharat (2003)",
+      "description": "Undang-Undang Nomor 9 Tahun 2003 (ditetapkan 25 Februari 2003).",
+      "verificationStatus": "TERVERIFIKASI"
+    },
+    {
+      "id": "ARS-04",
+      "title": "Dokumen Hukum Adat Lokal (2026)",
+      "description": "Peraturan Bupati Pakpak Bharat Nomor 8 Tahun 2026 tentang Lembaga Adat Sulang Silima Marga-Marga Pakpak Suak Simsim.",
+      "verificationStatus": "TERVERIFIKASI (eksistensi & pokok pengaturan); PERLU VERIFIKASI (lampiran marga)"
+    },
+    {
+      "id": "ARS-05",
+      "title": "Naskah Tradisional (Pustaha Laklak / Lapihen)",
+      "description": "Naskah lipat kulit kayu bertuliskan aksara Pakpak/Batak yang sebagian koleksinya tersimpan di Museum Nasional Indonesia dan Museum Negeri Sumatera Utara.",
+      "verificationStatus": "DALAM VERIFIKASI (katalog inventaris nomor koleksi khusus asal Pakpak)"
+    },
+    {
+      "id": "ARS-06",
+      "title": "Situs Arkeologi Megalitik (Mejan)",
+      "description": "Dokumentasi lapangan Balai Arkeologi Medan tahun 2009 terhadap patung batu Mejan di Kabupaten Pakpak Bharat dan Dairi.",
+      "verificationStatus": "TERVERIFIKASI"
+    },
+    {
+      "id": "ARS-07",
+      "title": "Sertifikat Warisan Budaya Takbenda (WBTb) Indonesia",
+      "description": "Penetapan Genderang Sisibah (2017) dan Pelleng (2018) oleh Kementerian Pendidikan dan Kebudayaan RI.",
+      "verificationStatus": "TERVERIFIKASI"
+    }
+  ],
+  "references": [
+    {
+      "id": "REF-01",
+      "citation": "Agustono, Budi. 2011. \"Rekonstruksi Identitas Etnik: Sejarah Sosial Politik Orang Pakpak di Sumatera Utara 1958 - 2003\". Jurnal Masyarakat Indonesia, Volume 37, Nomor 1, hlm. 165-184. Jakarta: Penerbit BRIN."
+    },
+    {
+      "id": "REF-02",
+      "citation": "Badan Pusat Statistik Kabupaten Pakpak Bharat. 2014. Sitellu Tali Urang Julu Dalam Angka 2014. Salak: BPS Kabupaten Pakpak Bharat."
+    },
+    {
+      "id": "REF-03",
+      "citation": "Berutu, Jusen, dan Sangkap Manik. 2002. Adat dan Tata Cara Perkawinan Pakpak. (Data penerbit dan halaman detail belum tersedia dalam sumber yang diperiksa)."
+    },
+    {
+      "id": "REF-04",
+      "citation": "Berutu, Lister, dan Nurbani Padang. 2006. Mengenal Upacara Adat Pada Masyarakat Pakpak di Sumatera Utara. Medan: PT. Grasindo Monoratama. ISBN 979-612-114-X."
+    },
+    {
+      "id": "REF-05",
+      "citation": "Berutu, Lister, dan Nurbani Padang. Tradisi dan Perubahan (dalam Konteks Masyarakat Pakpak). Medan: Monora / Grasindo Monoratama. (Tercatat beberapa cetakan: 1997, 1998, 2006/2007; rincian halaman belum tersedia)."
+    },
+    {
+      "id": "REF-06",
+      "citation": "Kembaren, Morris. 2016. Struktur Tatak Mamuro pada Masyarakat Pakpak di Kabupaten Pakpak Bharat. Skripsi. Medan: Universitas Negeri Medan."
+    },
+    {
+      "id": "REF-07",
+      "citation": "Liyansyah, Muhammad. 2020. Tarian Pencak Silat dari Pakpak: Tatak Moccak. Seri Informasi Budaya Nomor 79. Banda Aceh: Balai Pelestarian Nilai Budaya Aceh."
+    },
+    {
+      "id": "REF-08",
+      "citation": "Lubis, Zulkifli, Lister Berutu, Agustrisno, Sri Alem br Sembiring, Noor Aida, dan Bendri Ritonga; Editor: Robert Sibarani. 2017. Analisis Konteks Pengetahuan Tradisional dan Ekspresi Budaya Tradisional Berbasis Muatan Lokal di Sumatera Utara. Jakarta: Direktorat Kepercayaan terhadap Tuhan YME dan Tradisi, Direktorat Jenderal Kebudayaan, Kementerian Pendidikan dan Kebudayaan."
+    },
+    {
+      "id": "REF-09",
+      "citation": "Lumbantobing, Adniel. 1967. Si Singamangaraja I - XII. (Kota terbit, penerbit, dan halaman detail belum tersedia dalam sumber yang diperiksa)."
+    },
+    {
+      "id": "REF-10",
+      "citation": "Manik, Jonni Ardy. 2018. Pakaian Adat Batak Pakpak dalam Upacara Merbayo: Kajian Semiotik. Skripsi/Tesis. Medan: Universitas Sumatera Utara."
+    },
+    {
+      "id": "REF-11",
+      "citation": "Manik, Tindi Radja. 1977. Kamus Bahasa Dairi Pakpak - Indonesia. Jakarta: Pusat Pembinaan dan Pengembangan Bahasa, Departemen Pendidikan dan Kebudayaan."
+    },
+    {
+      "id": "REF-12",
+      "citation": "Pemerintah Kabupaten Pakpak Bharat. 2026. Peraturan Bupati Pakpak Bharat Nomor 8 Tahun 2026 tentang Struktur Organisasi, Kepengurusan, dan Teknis Pelaksanaan Lembaga Adat Sulang Silima Marga-Marga Pakpak Suak Simsim."
+    },
+    {
+      "id": "REF-13",
+      "citation": "Rahmadhani, Wahidah. 2018. Berkelana Bersama Banua. Jakarta: Badan Pengembangan dan Pembinaan Bahasa, Kementerian Pendidikan dan Kebudayaan."
+    },
+    {
+      "id": "REF-14",
+      "citation": "Republik Indonesia. 1964. Undang-Undang Nomor 15 Tahun 1964 tentang Penetapan Peraturan Pemerintah Pengganti Undang-Undang Nomor 4 Tahun 1964 tentang Pembentukan Daerah Tingkat II Dairi. Lembaran Negara Republik Indonesia Tahun 1964 Nomor 9."
+    },
+    {
+      "id": "REF-15",
+      "citation": "Republik Indonesia. 2003. Undang-Undang Nomor 9 Tahun 2003 tentang Pembentukan Kabupaten Nias Selatan, Kabupaten Pakpak Bharat, dan Kabupaten Humbang Hasundutan di Provinsi Sumatera Utara. Ditetapkan tanggal 25 Februari 2003."
+    },
+    {
+      "id": "REF-16",
+      "citation": "Sembiring, Matius C.A., P. Perangin-angin, T. Aiyub, dan R. Amillah. 1993. Morfologi dan Sintaksis Bahasa Pakpak Dairi. Jakarta: Pusat Pembinaan dan Pengembangan Bahasa, Departemen Pendidikan dan Kebudayaan. ISBN 979-459-293-5."
+    },
+    {
+      "id": "REF-17",
+      "citation": "Siahaan, E.K., dkk. 1977/1978 (juga dikutip edisi 2014). Survei Monograpi Kebudayaan Pakpak Dairi di Kabupaten Dairi. Medan: Proyek Rehabilitasi dan Perluasan Museum Sumatera Utara, Departemen Pendidikan dan Kebudayaan."
+    },
+    {
+      "id": "REF-18",
+      "citation": "Sibarani, Robert (Editor). 2021. Ensiklopedia Kebudayaan Kawasan Danau Toba. Banda Aceh: Balai Pelestarian Nilai Budaya Aceh."
+    },
+    {
+      "id": "REF-19",
+      "citation": "Simanjuntak, Ester Natalia, Martozet, dan Sitti Rahmah. 2026. \"Nilai Estetika Tatak Moccak pada Masyarakat Pakpak Dairi\". Gesture: Jurnal Seni Tari. Medan: Universitas Negeri Medan."
+    },
+    {
+      "id": "REF-20",
+      "citation": "Situmorang, Daniela Maretty, dkk. 2026. \"Busana Tradisional Pakpak sebagai Identitas Budaya: Kajian Semiotik\". Jurnal Bastra. Kendari: Universitas Halu Oleo."
+    },
+    {
+      "id": "REF-21",
+      "citation": "Soedewo, Ery, Ketut Wiradnyana, Defri Simatupang, dan Stanov Purnawibowo. 2009. Situs dan Objek Arkeologi di Kabupaten Pakpak Bharat dan Kabupaten Dairi. Medan: Balai Arkeologi Medan, Departemen Kebudayaan dan Pariwisata."
+    },
+    {
+      "id": "REF-22",
+      "citation": "Van Vuuren, Louis. 1910. Eerste maatregelen in pas geannexeerd gebied: met beschrijving der Pak Pak landen (Daïrilanden) en schetskaart 1:250.000. H.J. van de Garde."
+    },
+    {
+      "id": "REF-23",
+      "citation": "Yolferi, Nurelide, Agus Bambang Hermanto, Yulia Fitra, dkk. 2019. Cerita Rakyat Pakpak: dalam Bahasa Pakpak, Bahasa Indonesia, dan Bahasa Inggris. Medan: Balai Bahasa Sumatera Utara."
+    }
+  ]
+}

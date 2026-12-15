@@ -29,4 +29,25 @@ sealed interface GplRoute {
     @Serializable data object CoinHistory : GplRoute
     @Serializable data object Settings : GplRoute
     @Serializable data object About : GplRoute
+
+    @Serializable data object EncyclopediaHome : GplRoute
+    @Serializable data class EncyclopediaCategory(val categoryId: String) : GplRoute
+    @Serializable data class EncyclopediaArticle(
+        val articleId: String,
+        val focusSectionId: String? = null,
+        val resumeFromSaved: Boolean = false
+    ) : GplRoute
+    @Serializable data object EncyclopediaSearch : GplRoute
+    @Serializable data class EncyclopediaLibrary(val initialTab: Int = 0) : GplRoute
+    @Serializable data class EncyclopediaSuak(val focusSuakId: String? = null) : GplRoute
+    @Serializable data class EncyclopediaMarga(val focusMargaId: String? = null) : GplRoute
+    @Serializable data class EncyclopediaTimeline(val focusEventId: String? = null) : GplRoute
+    @Serializable data class EncyclopediaFaq(val focusFaqId: String? = null) : GplRoute
+    @Serializable data class EncyclopediaGlossary(val focusTermId: String? = null) : GplRoute
+    @Serializable data class EncyclopediaOralTraditions(val focusItemId: String? = null) : GplRoute
+    @Serializable data class EncyclopediaArchivesReferences(
+        val initialTab: Int = 0,
+        val focusId: String? = null
+    ) : GplRoute
 }
+

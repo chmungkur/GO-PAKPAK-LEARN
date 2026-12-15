@@ -1,6 +1,7 @@
 package com.gopakpak.learn
 
 import android.content.Context
+import androidx.core.content.edit
 
 enum class QuestWorld(
     val id: Int,
@@ -54,18 +55,18 @@ object PakpakWordQuestProgress {
             ?: mutableSetOf()
 
     fun saveUsedMasterQuestionIds(context: Context, ids: Set<String>) {
-        prefs(context).edit()
-            .putStringSet(KEY_MASTER_USED_IDS, ids.toSet())
-            .apply()
+        prefs(context).edit {
+            putStringSet(KEY_MASTER_USED_IDS, ids.toSet())
+        }
     }
 
     fun saveUsedCultureQuestionIds(
         context: Context,
         ids: Set<String>
     ) {
-        prefs(context).edit()
-            .putStringSet(KEY_CULTURE_USED_IDS, ids.toSet())
-            .apply()
+        prefs(context).edit {
+            putStringSet(KEY_CULTURE_USED_IDS, ids.toSet())
+        }
     }
 
 
@@ -179,17 +180,17 @@ object PakpakWordQuestProgress {
         val scoreKey =
             levelKey(world.id, level, KEY_SCORE)
 
-        p.edit()
-            .putBoolean(completedKey, true)
-            .putInt(
+        p.edit {
+            putBoolean(completedKey, true)
+            putInt(
                 starsKey,
                 maxOf(p.getInt(starsKey, 0), stars)
             )
-            .putInt(
+            putInt(
                 scoreKey,
                 maxOf(p.getInt(scoreKey, 0), score)
             )
-            .apply()
+        }
 
         return true
     }

@@ -164,3 +164,43 @@ data class CustomPuzzleSessionEntity(
     val isNewBestMoves: Boolean = false,
     val finishedAt: Long = System.currentTimeMillis()
 )
+
+@Entity(tableName = "encyclopedia_bookmarks")
+data class EncyclopediaBookmarkEntity(
+    @PrimaryKey val articleId: String,
+    val title: String,
+    val categoryName: String,
+    val savedAt: Long = System.currentTimeMillis(),
+    val lastReadAt: Long? = null
+)
+
+@Entity(tableName = "encyclopedia_favorites")
+data class EncyclopediaFavoriteEntity(
+    @PrimaryKey val articleId: String,
+    val title: String,
+    val categoryName: String,
+    val summary: String,
+    val favoritedAt: Long = System.currentTimeMillis()
+)
+
+@Entity(tableName = "encyclopedia_reading_progress")
+data class EncyclopediaReadingProgressEntity(
+    @PrimaryKey val articleId: String,
+    val lastSectionId: String,
+    val lastSectionTitle: String,
+    val scrollItemIndex: Int = 0,
+    val scrollItemOffset: Int = 0,
+    val progressPercent: Int = 0,
+    val updatedAt: Long = System.currentTimeMillis()
+)
+
+@Entity(tableName = "encyclopedia_history")
+data class EncyclopediaHistoryEntity(
+    @PrimaryKey val articleId: String,
+    val title: String,
+    val categoryName: String,
+    val lastSectionTitle: String,
+    val progressPercent: Int = 0,
+    val lastReadAt: Long = System.currentTimeMillis()
+)
+

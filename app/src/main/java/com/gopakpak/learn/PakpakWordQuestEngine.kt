@@ -140,12 +140,12 @@ object PakpakWordQuestEngine {
     }
 
     /** Kandidat Dunia 2: kosakata dasar yang tidak ambigu dua arah. */
-    private val dailyLifeWords: List<QuestWord> by lazy {
+    internal val dailyLifeWords: List<QuestWord> by lazy {
         uniqueBidirectionalWords(availableWords)
     }
 
     /** Kandidat Dunia 3: langsung menggunakan data hewan GPL. */
-    private val animalWords: List<QuestWord> by lazy {
+    internal val animalWords: List<QuestWord> by lazy {
         uniqueBidirectionalWords(
             PakpakAnimalVocabulary.data.map {
                 QuestWord(
@@ -597,6 +597,82 @@ object PakpakWordQuestEngine {
             .take(roundCount)
 
         return selected.map { createRound(it, random) }
+    }
+
+    fun createWorldMasterSession(
+        world: QuestWorld,
+        roundCount: Int = 5,
+        random: Random = Random.Default
+    ): List<QuestRound> {
+        require(roundCount >= 2) {
+            "Master Challenge minimal membutuhkan dua ronde."
+        }
+        if (world == QuestWorld.INTRODUCTION) {
+            return createMasterSession(roundCount = roundCount, random = random)
+        }
+
+        val source = when (world) {
+            QuestWorld.DAILY_LIFE -> dailyLifeWords
+            QuestWorld.NATURE_ANIMALS -> animalWords
+            else -> error("World ${world.name} tidak menggunakan createWorldMasterSession sinkron.")
+        }
+
+        require(source.size >= roundCount) {
+            "Kosakata Master Challenge ${world.title} tidak mencukupi: ${source.size} kata."
+        }
+
+        val preferred = source.filter { it.pakpak.length >= 8 }
+        val selected = if (preferred.size >= roundCount) {
+            preferred.shuffled(random).take(roundCount)
+        } else {
+            val remaining = source
+                .filter { it !in preferred }
+                .sortedByDescending { it.pakpak.length }
+            (preferred.shuffled(random) + remaining.take(roundCount - preferred.size))
+                .shuffled(random)
+        }
+
+        val directions = buildList {
+            repeat(roundCount / 2) {
+                add(QuestDirection.PAKPAK_TO_INDONESIA)
+                add(QuestDirection.INDONESIA_TO_PAKPAK)
+            }
+            if (roundCount % 2 != 0) {
+                add(
+                    if (random.nextBoolean()) {
+                        QuestDirection.PAKPAK_TO_INDONESIA
+                    } else {
+                        QuestDirection.INDONESIA_TO_PAKPAK
+                    }
+                )
+            }
+        }.shuffled(random)
+
+        return selected.mapIndexed { index, word ->
+            when (val direction = directions[index]) {
+                QuestDirection.PAKPAK_TO_INDONESIA ->
+                    createRound(
+                        word = word,
+                        questionLabel = "APA ARTI KATA PAKPAK INI?",
+                        promptText = word.pakpak,
+                        answerText = word.indonesia,
+                        direction = direction,
+                        random = random
+                    )
+
+                QuestDirection.INDONESIA_TO_PAKPAK ->
+                    createRound(
+                        word = word,
+                        questionLabel = "APA BAHASA PAKPAK DARI?",
+                        promptText = word.indonesia,
+                        answerText = word.pakpak,
+                        direction = direction,
+                        random = random
+                    )
+
+                else -> error("Arah Master Challenge tidak valid.")
+            }
+        }
     }
 
     /**

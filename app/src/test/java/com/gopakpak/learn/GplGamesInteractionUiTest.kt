@@ -381,7 +381,7 @@ class GplGamesInteractionUiTest {
             }
         }
         composeRule.onNodeWithTag("pz_hint_btn").performScrollTo().assertIsEnabled()
-        composeRule.onNodeWithTag("rewarded_ad_coins_button").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("rewarded_ad_coins_button").assertDoesNotExist()
     }
 
     @Test

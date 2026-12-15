@@ -38,6 +38,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -50,7 +51,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -60,6 +60,8 @@ import com.gopakpak.learn.CocokkanKataDeckManager
 import com.gopakpak.learn.GPLAdsManager
 import com.gopakpak.learn.QuizPair
 import com.gopakpak.learn.audio.GplSfx
+import com.gopakpak.learn.data.local.GplRepository
+import com.gopakpak.learn.ui.components.CoinActionTransactionGuard
 import com.gopakpak.learn.ui.components.GplAdaptiveBannerSlot
 import com.gopakpak.learn.ui.components.GplAnimatedProgressBar
 import com.gopakpak.learn.ui.components.GplAnimatedScoreComboPill
@@ -144,7 +146,8 @@ fun CocokkanKataScreen(
                         else -> 8
                     }
                     val unlocked = level <= unlockedLevel
-                    val completed = level < unlockedLevel
+                    val completedKey = GplRepository.bonusGameLevelKey("cocokkan_kata", level)
+                    val completed = (completedKey in uiState.completedContentKeys) || (level < unlockedLevel)
                     GplCenteredContainer {
                         Card(
                             shape = RoundedCornerShape(18.dp),
@@ -254,6 +257,8 @@ fun CocokkanKataScreen(
             var score by rememberSaveable(level, seed) { mutableIntStateOf(0) }
             var finished by rememberSaveable(level, seed) { mutableStateOf(false) }
             var resultRecorded by rememberSaveable(level, seed) { mutableStateOf(false) }
+            val actionGuard = remember(level, seed) { CoinActionTransactionGuard() }
+            val actionInFlight by actionGuard.isInFlight.collectAsState()
             var confettiTrigger by remember(level, seed) { mutableIntStateOf(0) }
             var shakeTrigger by remember(level, seed) { mutableIntStateOf(0) }
 
@@ -295,7 +300,6 @@ fun CocokkanKataScreen(
             }
 
             val arenaListState = rememberLazyListState()
-            val bannerHeight = if (LocalDensity.current.fontScale > 1.15f) 72.dp else 56.dp
 
             LaunchedEffect(level, seed, finished) {
                 arenaListState.scrollToItem(0)
@@ -353,17 +357,17 @@ fun CocokkanKataScreen(
                                 ),
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(bannerHeight)
+                                    .defaultMinSize(minHeight = 56.dp)
                             ) {
                                 Box(
                                     contentAlignment = Alignment.CenterStart,
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
                                 ) {
                                     Text(
                                         text = statusText,
                                         style = MaterialTheme.typography.labelMedium,
                                         color = if (highlightStatus) gplColors.onGoldSoft else gplColors.textSecondary,
-                                        maxLines = 2,
+                                        maxLines = 3,
                                         overflow = TextOverflow.Ellipsis
                                     )
                                 }
@@ -526,20 +530,38 @@ fun CocokkanKataScreen(
                     item {
                         GplCenteredContainer {
                             val hasUnmatched = matchedIndices.size < deck.size
-                            val hintCanUse = previewLeft == 0 && !finished && hintedIdx == null && hasUnmatched
-                            val autoCanUse = previewLeft == 0 && !finished && hasUnmatched
+                            val hintCanUse = previewLeft == 0 && !finished && hintedIdx == null && hasUnmatched && !actionInFlight
+                            val autoCanUse = previewLeft == 0 && !finished && hasUnmatched && !actionInFlight
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                                 OutlinedButton(
                                     enabled = hintCanUse,
                                     onClick = {
-                                        scope.launch {
-                                            if (previewLeft > 0 || hintedIdx != null) return@launch
-                                            val targetIdx = selectedLeftIdx?.takeIf { it !in matchedIndices }
-                                                ?: deck.indices.firstOrNull { it !in matchedIndices }
-                                                ?: return@launch
+                                        if (previewLeft > 0 || finished || hintedIdx != null || actionInFlight) return@OutlinedButton
+                                        val targetIdx = selectedLeftIdx?.takeIf { it !in matchedIndices }
+                                            ?: deck.indices.firstOrNull { it !in matchedIndices }
+                                            ?: return@OutlinedButton
+                                        val snapLevel = level
+                                        val snapSeed = seed
+                                        actionGuard.launchExclusive(
+                                            scope = scope,
+                                            onFailure = {
+                                                notice = "Transaksi koin gagal diproses."
+                                            }
+                                        ) {
                                             if (onSpendCoins(20, "Petunjuk Cocokkan Kata")) {
-                                                hintedIdx = targetIdx
-                                                selectedLeftIdx = targetIdx
+                                                val stillValid = activeLevel == snapLevel &&
+                                                    seed == snapSeed &&
+                                                    !finished &&
+                                                    previewLeft == 0 &&
+                                                    hintedIdx == null &&
+                                                    targetIdx !in matchedIndices
+                                                if (stillValid) {
+                                                    hintedIdx = targetIdx
+                                                    selectedLeftIdx = targetIdx
+                                                } else {
+                                                    onEarnCoins(20, "Pengembalian Hint Cocokkan Kata")
+                                                    notice = "Papan berubah saat memproses petunjuk. Koin dikembalikan."
+                                                }
                                             } else {
                                                 notice = "Koin tidak cukup (butuh 20 koin)."
                                             }
@@ -557,17 +579,34 @@ fun CocokkanKataScreen(
                                 OutlinedButton(
                                     enabled = autoCanUse,
                                     onClick = {
-                                        scope.launch {
-                                            if (previewLeft > 0) return@launch
-                                            val targetIdx = selectedLeftIdx?.takeIf { it !in matchedIndices }
-                                                ?: deck.indices.firstOrNull { it !in matchedIndices }
-                                                ?: return@launch
+                                        if (previewLeft > 0 || finished || actionInFlight) return@OutlinedButton
+                                        val targetIdx = selectedLeftIdx?.takeIf { it !in matchedIndices }
+                                            ?: deck.indices.firstOrNull { it !in matchedIndices }
+                                            ?: return@OutlinedButton
+                                        val snapLevel = level
+                                        val snapSeed = seed
+                                        actionGuard.launchExclusive(
+                                            scope = scope,
+                                            onFailure = {
+                                                notice = "Transaksi koin gagal diproses."
+                                            }
+                                        ) {
                                             if (onSpendCoins(30, "Auto-Match Cocokkan Kata")) {
-                                                matchedIndices = matchedIndices + targetIdx
-                                                selectedLeftIdx = null
-                                                hintedIdx = null
-                                                score += 80
-                                                onPlaySfx(GplSfx.CORRECT)
+                                                val stillValid = activeLevel == snapLevel &&
+                                                    seed == snapSeed &&
+                                                    !finished &&
+                                                    previewLeft == 0 &&
+                                                    targetIdx !in matchedIndices
+                                                if (stillValid) {
+                                                    matchedIndices = matchedIndices + targetIdx
+                                                    selectedLeftIdx = null
+                                                    hintedIdx = null
+                                                    score += 80
+                                                    onPlaySfx(GplSfx.CORRECT)
+                                                } else {
+                                                    onEarnCoins(30, "Pengembalian Auto-Match Cocokkan Kata")
+                                                    notice = "Papan berubah saat memproses bantuan. Koin dikembalikan."
+                                                }
                                             } else {
                                                 notice = "Koin tidak cukup (butuh 30 koin)."
                                             }

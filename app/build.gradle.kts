@@ -39,6 +39,7 @@ android {
         targetSdk = 36
         versionCode = 6
         versionName = "1.5.2"
+        buildConfigField("Boolean", "ADMOB_ADS_ENABLED", "false")
     }
 
     signingConfigs {
