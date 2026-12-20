@@ -46,11 +46,13 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -60,29 +62,35 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.gopakpak.learn.GPLAdsManager
 import com.gopakpak.learn.R
 import com.gopakpak.learn.audio.GplSfx
+import com.gopakpak.learn.audio.GplVoiceClip
+import com.gopakpak.learn.audio.GplVoiceOverCoordinator
+import com.gopakpak.learn.audio.VoiceOverRequestItem
 import com.gopakpak.learn.data.local.GplRepository
+import com.gopakpak.learn.puzzle.PuzzleBitmapSlicer
+import com.gopakpak.learn.puzzle.PuzzleThumbnailCache
 import com.gopakpak.learn.ui.components.CoinActionTransactionGuard
-import com.gopakpak.learn.ui.components.GplAdaptiveBannerSlot
+import com.gopakpak.learn.ui.components.GplExitRoundConfirmDialog
 import com.gopakpak.learn.ui.components.GplAnimatedProgressBar
 import com.gopakpak.learn.ui.components.GplAnimatedScoreComboPill
 import com.gopakpak.learn.ui.components.GplCenteredContainer
 import com.gopakpak.learn.ui.components.GplConfettiBurstOverlay
 import com.gopakpak.learn.ui.components.GplGameProgressSummaryPill
+import com.gopakpak.learn.ui.components.GplNoticeToast
 import com.gopakpak.learn.ui.components.GplRewardBannerPill
-import com.gopakpak.learn.ui.components.GplRewardedCoinsButton
 import com.gopakpak.learn.ui.components.GplShakeContainer
 import com.gopakpak.learn.ui.components.GplStarRatingRow
-import com.gopakpak.learn.ui.components.findActivity
+import com.gopakpak.learn.ui.components.MutableLongBookmark
 import com.gopakpak.learn.ui.components.intSetSaver
+import com.gopakpak.learn.ui.components.longBookmarkSaver
+import com.gopakpak.learn.ui.components.rememberIsForeground
 import com.gopakpak.learn.ui.components.stringSetSaver
 import com.gopakpak.learn.ui.theme.LocalGplColors
 import com.gopakpak.learn.ui.viewmodel.GplUiState
@@ -187,8 +195,20 @@ private val budayaImageBank: List<BudayaImageQuestion> = listOf(
 
 internal fun calculateTebakGambarStars(
     correctCount: Int,
-    minToPass: Int = 2
-): Int = if (correctCount < minToPass) 0 else correctCount.coerceIn(1, 3)
+    minToPass: Int = 2,
+    totalQuestions: Int = 3
+): Int {
+    if (correctCount < minToPass || totalQuestions <= 0) return 0
+    return if (totalQuestions >= 4) {
+        when {
+            correctCount >= totalQuestions -> 3
+            correctCount >= totalQuestions - 1 -> 2
+            else -> 1
+        }
+    } else {
+        correctCount.coerceIn(1, 3)
+    }
+}
 
 @Composable
 fun TebakGambarBudayaScreen(
@@ -197,11 +217,10 @@ fun TebakGambarBudayaScreen(
     onEarnCoins: (Int, String) -> Unit = { _, _ -> },
     onSpendCoins: suspend (Int, String) -> Boolean,
     onRecordResult: (level: Int, score: Int, stars: Int, correctCount: Int, mistakes: Int, passed: Boolean) -> Unit,
-    onExitToHub: () -> Unit
+    onExitToHub: () -> Unit,
+    voiceOver: GplVoiceOverCoordinator? = null
 ) {
     val gplColors = LocalGplColors.current
-    val context = LocalContext.current
-    val activity = context.findActivity()
     val scope = rememberCoroutineScope()
 
     val gameSummary = uiState.gameSummaries["tebak_gambar"]
@@ -212,6 +231,12 @@ fun TebakGambarBudayaScreen(
 
     BackHandler(enabled = activeLevel != null) {
         activeLevel = null
+    }
+
+    LaunchedEffect(activeLevel, voiceOver) {
+        if (activeLevel == null) {
+            voiceOver?.exitAllArenas()
+        }
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -324,12 +349,6 @@ fun TebakGambarBudayaScreen(
 
                 item {
                     GplCenteredContainer {
-                        GplAdaptiveBannerSlot(placement = GPLAdsManager.BannerPlacement.GAME)
-                    }
-                }
-
-                item {
-                    GplCenteredContainer {
                         GameDevelopmentNote()
                     }
                 }
@@ -367,16 +386,74 @@ fun TebakGambarBudayaScreen(
             }
             val hintGuard = remember(level, replaySeed, roundIdx) { CoinActionTransactionGuard() }
             val hintInFlight by hintGuard.isInFlight.collectAsState()
+            var showExitConfirm by rememberSaveable(level, replaySeed) { mutableStateOf(false) }
 
-            LaunchedEffect(level, replaySeed, roundIdx, chosenOption, finished) {
-                if (!finished && chosenOption == null) {
+            val arenaKey = "tg:$level:$replaySeed"
+            val initialBestScore = remember(arenaKey) { gameSummary?.bestScore ?: 0 }
+
+            DisposableEffect(arenaKey, voiceOver) {
+                voiceOver?.enterArena(arenaKey, finished)
+                onDispose { voiceOver?.suspendArena(arenaKey) }
+            }
+            LaunchedEffect(arenaKey, finished, voiceOver) {
+                voiceOver?.updateArenaFinished(arenaKey, finished)
+            }
+            LaunchedEffect(arenaKey, questions.size, finished, voiceOver) {
+                if (questions.isNotEmpty() && !finished) {
+                    voiceOver?.trigger(arenaKey, GplVoiceClip.TG_START, dedupKey = "start")
+                }
+            }
+
+            val hasActiveProgress = !finished && questions.isNotEmpty() && (
+                roundIdx > 0 ||
+                    correctCount > 0 ||
+                    mistakes > 0 ||
+                    chosenOption != null ||
+                    hiddenOptions.isNotEmpty() ||
+                    freePeekUsed
+            )
+            fun requestExit() {
+                if (hasActiveProgress) {
+                    showExitConfirm = true
+                } else {
+                    voiceOver?.exitArena(arenaKey)
+                    activeLevel = null
+                }
+            }
+
+            BackHandler(enabled = true) {
+                if (showExitConfirm) {
+                    showExitConfirm = false
+                } else {
+                    requestExit()
+                }
+            }
+
+            val isForeground = rememberIsForeground()
+            val revealBookmark = rememberSaveable(level, replaySeed, roundIdx, saver = longBookmarkSaver()) {
+                MutableLongBookmark(1_350L)
+            }
+
+            LaunchedEffect(level, replaySeed, roundIdx, chosenOption, finished, isForeground) {
+                if (!finished && chosenOption == null && isForeground) {
                     val revealOrder = listOf(0, 8, 2, 6, 3, 5, 7)
+                    val stepMs = 270L
                     for (tile in revealOrder) {
                         if (chosenOption != null) break
                         if (tile in revealedTiles) continue
-                        delay(1350)
-                        if (chosenOption == null) {
+                        if (revealBookmark.value <= 0L) {
+                            revealBookmark.value = 1_350L
+                        }
+                        while (revealBookmark.value > 0L && chosenOption == null) {
+                            val tick = minOf(stepMs, revealBookmark.value)
+                            delay(tick)
+                            if (chosenOption == null) {
+                                revealBookmark.value = (revealBookmark.value - tick).coerceAtLeast(0L)
+                            }
+                        }
+                        if (chosenOption == null && revealBookmark.value <= 0L) {
                             revealedTiles = revealedTiles + tile
+                            revealBookmark.value = 1_350L
                         }
                     }
                 }
@@ -387,14 +464,18 @@ fun TebakGambarBudayaScreen(
                     resultRecorded = true
                     val minToPass = ((questions.size + 1) / 2).coerceAtLeast(2)
                     val passed = correctCount >= minToPass
-                    val stars = calculateTebakGambarStars(correctCount, minToPass)
+                    val stars = calculateTebakGambarStars(correctCount, minToPass, questions.size)
                     if (passed) confettiTrigger++
                     onPlaySfx(if (passed) GplSfx.LEVEL_WIN else GplSfx.WRONG)
                     onRecordResult(level, score, stars, correctCount, mistakes, passed)
-                    if (passed && level >= 2 && activity != null) {
-                        delay(900)
-                        GPLAdsManager.showInterstitialIfReady(activity)
+                    val isNewRecord = passed && initialBestScore > 0 && score > initialBestScore
+                    val seq = buildList {
+                        add(VoiceOverRequestItem(if (passed) GplVoiceClip.COMMON_LEVEL_COMPLETE else GplVoiceClip.COMMON_LEVEL_FAILED, "result_status"))
+                        GplVoiceClip.starClip(stars)?.let { add(VoiceOverRequestItem(it, "result_stars")) }
+                        add(VoiceOverRequestItem(GplVoiceClip.COMMON_REWARD_EARNED, "result_reward"))
+                        if (isNewRecord) add(VoiceOverRequestItem(GplVoiceClip.COMMON_NEW_RECORD, "result_record"))
                     }
+                    voiceOver?.enqueueSequence(arenaKey, seq)
                 }
             }
 
@@ -429,7 +510,7 @@ fun TebakGambarBudayaScreen(
                                 GplAnimatedScoreComboPill(score = score, combo = combo)
                             }
                             OutlinedButton(
-                                onClick = { activeLevel = null },
+                                onClick = { requestExit() },
                                 modifier = Modifier.minimumInteractiveComponentSize()
                             ) { Text("Level") }
                         }
@@ -443,7 +524,7 @@ fun TebakGambarBudayaScreen(
                 if (finished || questions.isEmpty()) {
                     val minToPass = ((questions.size + 1) / 2).coerceAtLeast(2)
                     val passed = questions.isNotEmpty() && correctCount >= minToPass
-                    val stars = if (questions.isNotEmpty()) calculateTebakGambarStars(correctCount, minToPass) else 0
+                    val stars = if (questions.isNotEmpty()) calculateTebakGambarStars(correctCount, minToPass, questions.size) else 0
                     val xpReward = if (passed) 40 + stars * 15 else 15
                     val coinReward = if (passed) 12 + stars * 6 else 3
                     item {
@@ -487,6 +568,7 @@ fun TebakGambarBudayaScreen(
                                                     replaySeed = kotlin.random.Random.nextInt()
                                                     activeLevel = level + 1
                                                 } else {
+                                                    voiceOver?.exitArena(arenaKey)
                                                     activeLevel = null
                                                 }
                                             },
@@ -541,13 +623,37 @@ fun TebakGambarBudayaScreen(
                                                 .fillMaxWidth()
                                                 .aspectRatio(4f / 3f)
                                                 .clip(RoundedCornerShape(16.dp))
+                                                .background(gplColors.navy)
                                         ) {
-                                            Image(
-                                                painter = painterResource(id = q.imageRes),
-                                                contentDescription = "Ilustrasi budaya Pakpak",
-                                                contentScale = ContentScale.Crop,
-                                                modifier = Modifier.fillMaxSize()
-                                            )
+                                            val resources = LocalResources.current
+                                            val stageBitmap by produceState<ImageBitmap?>(
+                                                initialValue = PuzzleThumbnailCache.get("stage:${q.imageRes}:800"),
+                                                key1 = q.imageRes
+                                            ) {
+                                                value = PuzzleBitmapSlicer.loadDrawableStageImage(
+                                                    resources = resources,
+                                                    imageRes = q.imageRes,
+                                                    maxTargetPx = 800
+                                                )
+                                            }
+                                            val nextQuestionRes = questions.getOrNull(roundIdx + 1)?.imageRes
+                                            LaunchedEffect(nextQuestionRes) {
+                                                if (nextQuestionRes != null) {
+                                                    PuzzleBitmapSlicer.loadDrawableStageImage(
+                                                        resources = resources,
+                                                        imageRes = nextQuestionRes,
+                                                        maxTargetPx = 800
+                                                    )
+                                                }
+                                            }
+                                            stageBitmap?.let { bmp ->
+                                                Image(
+                                                    bitmap = bmp,
+                                                    contentDescription = "Ilustrasi budaya Pakpak",
+                                                    contentScale = ContentScale.Crop,
+                                                    modifier = Modifier.fillMaxSize()
+                                                )
+                                            }
                                             if (chosenOption == null) {
                                                 Column(modifier = Modifier.fillMaxSize()) {
                                                     for (row in 0..2) {
@@ -630,11 +736,16 @@ fun TebakGambarBudayaScreen(
                                                             val speedBonus = unrevealedCount * 15
                                                             score += 110 + combo * 20 + speedBonus
                                                             onPlaySfx(if (combo >= 3) GplSfx.COMBO else GplSfx.CORRECT)
+                                                            voiceOver?.trigger(
+                                                                arenaKey = arenaKey,
+                                                                clip = if (combo >= 3) GplVoiceClip.COMMON_PRAISE_COMBO else GplVoiceClip.correctVariant(roundIdx + score)
+                                                            )
                                                         } else {
                                                             combo = 0
                                                             mistakes++
                                                             shakeTrigger++
                                                             onPlaySfx(GplSfx.WRONG)
+                                                            voiceOver?.trigger(arenaKey, GplVoiceClip.wrongVariant(roundIdx + mistakes))
                                                         }
                                                     }
                                                     .testTag("tg_option_$optIdx")
@@ -675,6 +786,7 @@ fun TebakGambarBudayaScreen(
                                                             val ok = cost == 0 || onSpendCoins(cost, "Buka Kisi Tebak Gambar")
                                                             if (!ok) {
                                                                 notice = "Koin tidak cukup (butuh 10 koin)."
+                                                                voiceOver?.trigger(arenaKey, GplVoiceClip.COMMON_COINS_INSUFFICIENT)
                                                                 return@launchExclusive
                                                             }
                                                             val currentClosed = (0..8).filter { it !in revealedTiles }
@@ -694,6 +806,7 @@ fun TebakGambarBudayaScreen(
                                                             freePeekUsed = true
                                                             revealedTiles = revealedTiles + currentClosed.shuffled().take(3)
                                                             onPlaySfx(GplSfx.TAP)
+                                                            voiceOver?.trigger(arenaKey, GplVoiceClip.TG_PEEK_USED)
                                                         }
                                                     },
                                                     modifier = Modifier
@@ -736,6 +849,7 @@ fun TebakGambarBudayaScreen(
                                                             val ok = onSpendCoins(15, "Hint 50:50 Tebak Gambar")
                                                             if (!ok) {
                                                                 notice = "Koin tidak cukup (butuh 15 koin)."
+                                                                voiceOver?.trigger(arenaKey, GplVoiceClip.COMMON_COINS_INSUFFICIENT)
                                                                 return@launchExclusive
                                                             }
                                                             val stillValid = activeLevel == snapLevel &&
@@ -751,6 +865,7 @@ fun TebakGambarBudayaScreen(
                                                             }
                                                             hiddenOptions = hiddenOptions + wrongs.take(2)
                                                             onPlaySfx(GplSfx.TAP)
+                                                            voiceOver?.trigger(arenaKey, GplVoiceClip.COMMON_HINT_USED, dedupKey = "tg_hint_r$snapRoundIdx")
                                                         }
                                                     },
                                                     modifier = Modifier
@@ -763,12 +878,6 @@ fun TebakGambarBudayaScreen(
                                                     Text(if (fiftyFiftyUsed) "50:50 Terpakai" else "50:50 (15)")
                                                 }
                                             }
-                                            Spacer(Modifier.height(8.dp))
-                                            GplRewardedCoinsButton(
-                                                rewardSourceLabel = "Bonus Iklan Tebak Gambar",
-                                                onCoinsEarned = onEarnCoins,
-                                                onStatusMessage = { notice = it }
-                                            )
                                         }
 
                                         AnimatedVisibility(
@@ -812,7 +921,12 @@ fun TebakGambarBudayaScreen(
                                                 Spacer(Modifier.height(10.dp))
                                                 Button(
                                                     onClick = {
-                                                        if (roundIdx + 1 >= questions.size) finished = true else roundIdx++
+                                                        if (roundIdx + 1 >= questions.size) {
+                                                            finished = true
+                                                        } else {
+                                                            voiceOver?.trigger(arenaKey, GplVoiceClip.COMMON_NEXT_CHALLENGE)
+                                                            roundIdx++
+                                                        }
                                                     },
                                                     colors = ButtonDefaults.buttonColors(
                                                         containerColor = gplColors.actionContainer,
@@ -836,29 +950,26 @@ fun TebakGambarBudayaScreen(
             }
 
             GplConfettiBurstOverlay(triggerKey = confettiTrigger)
-        }
 
-        notice?.let { msg ->
-            LaunchedEffect(msg) {
-                delay(2200)
-                notice = null
-            }
-            Surface(
-                shape = RoundedCornerShape(14.dp),
-                color = gplColors.toastContainer,
-                border = BorderStroke(1.dp, gplColors.gold.copy(alpha = 0.55f)),
-                shadowElevation = 6.dp,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(16.dp)
-            ) {
-                Text(
-                    text = msg,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Color.White,
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
+            if (showExitConfirm) {
+                GplExitRoundConfirmDialog(
+                    title = "Keluar dari Level $level?",
+                    message = "Kamu sudah berada di gambar ${roundIdx + 1}/${questions.size}. Jika keluar sekarang, progres ronde ini akan direset.",
+                    onConfirmLeave = {
+                        showExitConfirm = false
+                        voiceOver?.exitArena(arenaKey)
+                        activeLevel = null
+                    },
+                    onDismissStay = { showExitConfirm = false }
                 )
             }
         }
+
+        GplNoticeToast(
+            message = notice,
+            testTag = "tg_notice_banner",
+            onDismiss = { notice = null },
+            modifier = Modifier.align(Alignment.BottomCenter)
+        )
     }
 }

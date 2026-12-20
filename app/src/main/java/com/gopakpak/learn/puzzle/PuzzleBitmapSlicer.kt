@@ -29,18 +29,101 @@ object PuzzleBitmapSlicer {
         resources: Resources,
         @DrawableRes imageRes: Int,
         targetPx: Int = 192
-    ): ImageBitmap? = withContext(Dispatchers.Default) {
+    ): ImageBitmap? {
+        val safeTarget = targetPx.coerceIn(64, 512)
+        val cacheKey = "res:$imageRes:$safeTarget"
+        PuzzleThumbnailCache.get(cacheKey)?.let { return it }
+
+        return withContext(Dispatchers.Default) {
+            PuzzleThumbnailCache.get(cacheKey)?.let { return@withContext it }
+            runCatching {
+                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                BitmapFactory.decodeResource(resources, imageRes, bounds)
+                val rawMin = min(bounds.outWidth, bounds.outHeight).coerceAtLeast(1)
+                var sampleSize = 1
+                while (rawMin / (sampleSize * 2) >= safeTarget) {
+                    sampleSize *= 2
+                }
+                val decodeOpts = BitmapFactory.Options().apply { inSampleSize = sampleSize }
+                val decoded = BitmapFactory.decodeResource(resources, imageRes, decodeOpts)
+                    ?: return@withContext null
+                try {
+                    val cropSide = min(decoded.width, decoded.height).coerceAtLeast(1)
+                    val left = (decoded.width - cropSide) / 2
+                    val top = (decoded.height - cropSide) / 2
+                    val thumb = createBitmap(safeTarget, safeTarget)
+                    val canvas = Canvas(thumb)
+                    val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+                    canvas.drawBitmap(
+                        decoded,
+                        Rect(left, top, left + cropSide, top + cropSide),
+                        Rect(0, 0, safeTarget, safeTarget),
+                        paint
+                    )
+                    thumb.asImageBitmap().also { bmp ->
+                        PuzzleThumbnailCache.put(cacheKey, bmp)
+                    }
+                } finally {
+                    decoded.recycle()
+                }
+            }.getOrNull()
+        }
+    }
+
+    /**
+     * Decodes a stage artwork off the main thread with inSampleSize downsampling and caches it
+     * in [PuzzleThumbnailCache] so screens avoid blocking the UI thread or inflating full 1600px bitmaps.
+     */
+    suspend fun loadDrawableStageImage(
+        resources: Resources,
+        @DrawableRes imageRes: Int,
+        maxTargetPx: Int = 800
+    ): ImageBitmap? {
+        val safeMax = maxTargetPx.coerceIn(256, 1280)
+        val cacheKey = "stage:$imageRes:$safeMax"
+        PuzzleThumbnailCache.get(cacheKey)?.let { return it }
+
+        return withContext(Dispatchers.Default) {
+            PuzzleThumbnailCache.get(cacheKey)?.let { return@withContext it }
+            runCatching {
+                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                BitmapFactory.decodeResource(resources, imageRes, bounds)
+                val rawMax = maxOf(bounds.outWidth, bounds.outHeight).coerceAtLeast(1)
+                var sampleSize = 1
+                while (rawMax / (sampleSize * 2) >= safeMax) {
+                    sampleSize *= 2
+                }
+                val decodeOpts = BitmapFactory.Options().apply { inSampleSize = sampleSize }
+                BitmapFactory.decodeResource(resources, imageRes, decodeOpts)
+                    ?.asImageBitmap()
+                    ?.also { bmp -> PuzzleThumbnailCache.put(cacheKey, bmp) }
+            }.getOrNull()
+        }
+    }
+
+    /**
+     * Decodes a local thumbnail file off the main thread and caches it in [PuzzleThumbnailCache].
+     */
+    suspend fun loadLocalThumbnail(
+        filePath: String,
+        targetPx: Int = 256
+    ): ImageBitmap? = withContext(Dispatchers.IO) {
+        val file = File(filePath)
+        if (!file.exists() || !file.isFile) return@withContext null
+        val safeTarget = targetPx.coerceIn(64, 512)
+        val cacheKey = "file:${file.absolutePath}:${file.lastModified()}:$safeTarget"
+        PuzzleThumbnailCache.get(cacheKey)?.let { return@withContext it }
+
         runCatching {
-            val safeTarget = targetPx.coerceIn(64, 512)
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            BitmapFactory.decodeResource(resources, imageRes, bounds)
+            BitmapFactory.decodeFile(file.absolutePath, bounds)
             val rawMin = min(bounds.outWidth, bounds.outHeight).coerceAtLeast(1)
             var sampleSize = 1
             while (rawMin / (sampleSize * 2) >= safeTarget) {
                 sampleSize *= 2
             }
             val decodeOpts = BitmapFactory.Options().apply { inSampleSize = sampleSize }
-            val decoded = BitmapFactory.decodeResource(resources, imageRes, decodeOpts)
+            val decoded = BitmapFactory.decodeFile(file.absolutePath, decodeOpts)
                 ?: return@withContext null
             try {
                 val cropSide = min(decoded.width, decoded.height).coerceAtLeast(1)
@@ -55,7 +138,9 @@ object PuzzleBitmapSlicer {
                     Rect(0, 0, safeTarget, safeTarget),
                     paint
                 )
-                thumb.asImageBitmap()
+                thumb.asImageBitmap().also { bmp ->
+                    PuzzleThumbnailCache.put(cacheKey, bmp)
+                }
             } finally {
                 decoded.recycle()
             }

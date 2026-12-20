@@ -2,7 +2,6 @@ package com.gopakpak.learn.ui.screens
 
 import android.content.ActivityNotFoundException
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -62,6 +61,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -91,14 +91,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import com.gopakpak.learn.GPLAdsManager
 import com.gopakpak.learn.audio.GplSfx
 import com.gopakpak.learn.data.local.CustomPuzzlePhotoEntity
 import com.gopakpak.learn.data.local.CustomPuzzleRecordEntity
 import com.gopakpak.learn.data.local.CustomPuzzleSessionEntity
 import com.gopakpak.learn.puzzle.CustomPuzzleStorage
+import com.gopakpak.learn.puzzle.PuzzleBitmapSlicer
 import com.gopakpak.learn.puzzle.PuzzleDifficultyPreset
-import com.gopakpak.learn.ui.components.GplAdaptiveBannerSlot
+import com.gopakpak.learn.puzzle.PuzzleThumbnailCache
 import com.gopakpak.learn.ui.components.GplCenteredContainer
 import com.gopakpak.learn.ui.components.GplEmptyState
 import com.gopakpak.learn.ui.components.GplSectionTitle
@@ -110,26 +110,6 @@ import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-
-private data class PendingPhotoEdit(
-    val bitmap: Bitmap,
-    val sourceType: String
-)
-
-private fun decodeDownsampledBitmap(path: String, reqSizePx: Int = 256): ImageBitmap? {
-    return runCatching {
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        BitmapFactory.decodeFile(path, bounds)
-        val rawMin = minOf(bounds.outWidth, bounds.outHeight)
-        if (rawMin <= 0) return@runCatching null
-        var sampleSize = 1
-        while (rawMin / (sampleSize * 2) >= reqSizePx) {
-            sampleSize *= 2
-        }
-        val opts = BitmapFactory.Options().apply { inSampleSize = sampleSize }
-        BitmapFactory.decodeFile(path, opts)?.asImageBitmap()
-    }.getOrNull()
-}
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -147,29 +127,23 @@ internal fun CustomPuzzleHubAndEditor(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
-    var pendingEdit by remember { mutableStateOf<PendingPhotoEdit?>(null) }
+    var stagedEditPath by rememberSaveable { mutableStateOf<String?>(null) }
+    var stagedSourceType by rememberSaveable { mutableStateOf("GALLERY") }
     var decodingImage by remember { mutableStateOf(false) }
     var tempCameraFilePath by rememberSaveable { mutableStateOf<String?>(null) }
     var photoToDelete by remember { mutableStateOf<CustomPuzzlePhotoEntity?>(null) }
     var photoToLaunch by remember { mutableStateOf<CustomPuzzlePhotoEntity?>(null) }
     var showHistoryDialog by rememberSaveable { mutableStateOf(false) }
 
-    DisposableEffect(pendingEdit) {
-        val current = pendingEdit
-        onDispose {
-            if (current != null && !current.bitmap.isRecycled) {
-                current.bitmap.recycle()
-            }
-        }
-    }
-
     fun handlePickedUri(uri: Uri, sourceType: String) {
         decodingImage = true
         scope.launch {
             try {
-                val decoded = CustomPuzzleStorage.decodeUriForEditor(context, uri)
-                if (decoded != null) {
-                    pendingEdit = PendingPhotoEdit(decoded, sourceType)
+                val staged = CustomPuzzleStorage.stageUriForEditor(context, uri)
+                if (staged != null) {
+                    CustomPuzzleStorage.deleteStagedEditorFile(stagedEditPath)
+                    stagedSourceType = sourceType
+                    stagedEditPath = staged
                 } else {
                     onNotice("Foto tidak dapat dibuka. Pastikan berkas gambar valid.")
                 }
@@ -197,9 +171,11 @@ internal fun CustomPuzzleHubAndEditor(
             scope.launch {
                 try {
                     val uri = Uri.fromFile(file)
-                    val decoded = CustomPuzzleStorage.decodeUriForEditor(context, uri)
-                    if (decoded != null) {
-                        pendingEdit = PendingPhotoEdit(decoded, "CAMERA")
+                    val staged = CustomPuzzleStorage.stageUriForEditor(context, uri)
+                    if (staged != null) {
+                        CustomPuzzleStorage.deleteStagedEditorFile(stagedEditPath)
+                        stagedSourceType = "CAMERA"
+                        stagedEditPath = staged
                     } else {
                         onNotice("Foto kamera gagal diproses. Silakan coba lagi.")
                     }
@@ -213,24 +189,33 @@ internal fun CustomPuzzleHubAndEditor(
         }
     }
 
-    val activeEdit = pendingEdit
-    if (activeEdit != null) {
+    val activeEditPath = stagedEditPath
+    if (activeEditPath != null) {
         CustomPhotoCropEditor(
-            sourceBitmap = activeEdit.bitmap,
-            sourceType = activeEdit.sourceType,
+            stagedImagePath = activeEditPath,
+            sourceType = stagedSourceType,
             defaultTitle = "Foto Puzzle #${photos.size + 1}",
             onPlaySfx = onPlaySfx,
-            onCancel = { pendingEdit = null },
-            onSave = { title, mode, cols, rows, zoom, panX, panY, startImmediately ->
+            onInvalidSource = {
+                CustomPuzzleStorage.deleteStagedEditorFile(activeEditPath)
+                stagedEditPath = null
+                onNotice("Berkas sementara foto tidak ditemukan. Silakan pilih foto lagi.")
+            },
+            onCancel = {
+                CustomPuzzleStorage.deleteStagedEditorFile(activeEditPath)
+                stagedEditPath = null
+            },
+            onSave = { title, mode, cols, rows, zoom, panX, panY, startImmediately, onFailure ->
                 scope.launch {
-                    val saved = CustomPuzzleStorage.saveCroppedPhoto(
+                    val saved = CustomPuzzleStorage.saveCroppedPhotoFromPath(
                         context = context,
-                        source = activeEdit.bitmap,
+                        stagedFilePath = activeEditPath,
                         zoom = zoom,
                         panXFraction = panX,
                         panYFraction = panY
                     )
                     if (saved == null) {
+                        onFailure()
                         onNotice("Gagal menyimpan foto ke penyimpanan lokal.")
                         return@launch
                     }
@@ -239,13 +224,14 @@ internal fun CustomPuzzleHubAndEditor(
                         title = title.trim().ifBlank { "Foto Puzzle #${photos.size + 1}" }.take(40),
                         imagePath = saved.imagePath,
                         thumbPath = saved.thumbPath,
-                        sourceType = activeEdit.sourceType,
+                        sourceType = stagedSourceType,
                         defaultMode = mode.name,
                         defaultCols = cols,
                         defaultRows = rows
                     )
                     onSavePhoto(entity)
-                    pendingEdit = null
+                    CustomPuzzleStorage.deleteStagedEditorFile(activeEditPath)
+                    stagedEditPath = null
                     onPlaySfx(GplSfx.CORRECT)
                     if (startImmediately) {
                         onStartPlay(entity, mode, cols, rows)
@@ -405,11 +391,14 @@ internal fun CustomPuzzleHubAndEditor(
                     photoRecords.sumOf { it.completions }
                 }
                 val thumbBmp by produceState<ImageBitmap?>(initialValue = null, photo.thumbPath, photo.imagePath) {
-                    value = withContext(Dispatchers.IO) {
-                        val path = File(photo.thumbPath).takeIf { it.exists() }?.absolutePath
+                    val path = withContext(Dispatchers.IO) {
+                        File(photo.thumbPath).takeIf { it.exists() }?.absolutePath
                             ?: File(photo.imagePath).takeIf { it.exists() }?.absolutePath
-                            ?: return@withContext null
-                        decodeDownsampledBitmap(path, reqSizePx = 256)
+                    }
+                    value = if (path != null) {
+                        PuzzleBitmapSlicer.loadLocalThumbnail(filePath = path, targetPx = 256)
+                    } else {
+                        null
                     }
                 }
                 val defaultMode = runCatching { PuzzlePlayMode.valueOf(photo.defaultMode) }
@@ -533,11 +522,6 @@ internal fun CustomPuzzleHubAndEditor(
             }
         }
 
-        item {
-            GplCenteredContainer {
-                GplAdaptiveBannerSlot(placement = GPLAdsManager.BannerPlacement.GAME)
-            }
-        }
     }
 
     photoToLaunch?.let { photo ->
@@ -567,6 +551,8 @@ internal fun CustomPuzzleHubAndEditor(
             confirmButton = {
                 Button(
                     onClick = {
+                        PuzzleThumbnailCache.invalidatePrefix("file:${target.thumbPath}")
+                        PuzzleThumbnailCache.invalidatePrefix("file:${target.imagePath}")
                         onDeletePhoto(target.photoId)
                         photoToDelete = null
                         onNotice("Foto \"${target.title}\" telah dihapus.")
@@ -814,11 +800,12 @@ private fun LaunchCustomPuzzleDialog(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun CustomPhotoCropEditor(
-    sourceBitmap: Bitmap,
+internal fun CustomPhotoCropEditor(
+    stagedImagePath: String,
     sourceType: String,
     defaultTitle: String,
     onPlaySfx: (GplSfx) -> Unit,
+    onInvalidSource: () -> Unit = {},
     onCancel: () -> Unit,
     onSave: (
         title: String,
@@ -828,7 +815,8 @@ private fun CustomPhotoCropEditor(
         zoom: Float,
         panX: Float,
         panY: Float,
-        startImmediately: Boolean
+        startImmediately: Boolean,
+        onFailure: () -> Unit
     ) -> Unit
 ) {
     val gplColors = LocalGplColors.current
@@ -836,14 +824,33 @@ private fun CustomPhotoCropEditor(
     var mode by rememberSaveable { mutableStateOf(PuzzlePlayMode.SLIDING) }
     var cols by rememberSaveable { mutableIntStateOf(3) }
     var rows by rememberSaveable { mutableIntStateOf(3) }
-    var zoom by remember { mutableFloatStateOf(1f) }
-    var panX by remember { mutableFloatStateOf(0f) }
-    var panY by remember { mutableFloatStateOf(0f) }
+    var zoom by rememberSaveable { mutableFloatStateOf(1f) }
+    var panX by rememberSaveable { mutableFloatStateOf(0f) }
+    var panY by rememberSaveable { mutableFloatStateOf(0f) }
     var saving by remember { mutableStateOf(false) }
 
-    val previewImageBitmap = remember(sourceBitmap) { sourceBitmap.asImageBitmap() }
+    var loadedBitmap by remember(stagedImagePath) { mutableStateOf<Bitmap?>(null) }
 
-    BackHandler(onBack = onCancel)
+    LaunchedEffect(stagedImagePath) {
+        val decoded = CustomPuzzleStorage.decodeStagedEditorBitmap(stagedImagePath)
+        if (decoded == null) {
+            onInvalidSource()
+        } else {
+            loadedBitmap = decoded
+        }
+    }
+
+    DisposableEffect(stagedImagePath) {
+        onDispose {
+            loadedBitmap = null
+        }
+    }
+
+    val previewImageBitmap = remember(loadedBitmap) {
+        loadedBitmap?.takeIf { !it.isRecycled }?.asImageBitmap()
+    }
+
+    BackHandler(enabled = !saving, onBack = onCancel)
 
     LazyColumn(
         contentPadding = PaddingValues(16.dp),
@@ -873,46 +880,61 @@ private fun CustomPhotoCropEditor(
                         )
                         Spacer(Modifier.height(10.dp))
 
+                        val activeBitmap = loadedBitmap
                         Box(
+                            contentAlignment = Alignment.Center,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .aspectRatio(1f)
                                 .clip(RoundedCornerShape(16.dp))
                                 .border(2.dp, gplColors.gold, RoundedCornerShape(16.dp))
-                                .pointerInput(sourceBitmap) {
-                                    detectTransformGestures { _, pan, gestureZoom, _ ->
-                                        zoom = (zoom * gestureZoom).coerceIn(1f, 4f)
-                                        panX = (panX + pan.x / (size.width * 0.45f)).coerceIn(-1f, 1f)
-                                        panY = (panY + pan.y / (size.height * 0.45f)).coerceIn(-1f, 1f)
+                                .then(
+                                    if (activeBitmap != null && !activeBitmap.isRecycled) {
+                                        Modifier.pointerInput(activeBitmap) {
+                                            detectTransformGestures { _, pan, gestureZoom, _ ->
+                                                zoom = (zoom * gestureZoom).coerceIn(1f, 4f)
+                                                panX = (panX + pan.x / (size.width * 0.45f)).coerceIn(-1f, 1f)
+                                                panY = (panY + pan.y / (size.height * 0.45f)).coerceIn(-1f, 1f)
+                                            }
+                                        }
+                                    } else {
+                                        Modifier
                                     }
-                                }
+                                )
                                 .testTag("cp_crop_viewport")
                         ) {
-                            Canvas(modifier = Modifier.fillMaxSize()) {
-                                val srcRect = CustomPuzzleStorage.computeSquareCropRect(
-                                    srcWidth = sourceBitmap.width,
-                                    srcHeight = sourceBitmap.height,
-                                    zoom = zoom,
-                                    panXFraction = panX,
-                                    panYFraction = panY
-                                )
-                                drawImage(
-                                    image = previewImageBitmap,
-                                    srcOffset = IntOffset(srcRect.left, srcRect.top),
-                                    srcSize = IntSize(srcRect.width(), srcRect.height()),
-                                    dstOffset = IntOffset.Zero,
-                                    dstSize = IntSize(size.width.toInt().coerceAtLeast(1), size.height.toInt().coerceAtLeast(1))
-                                )
-                                // Grid overlay guide
-                                val lineColor = Color.White.copy(alpha = 0.55f)
-                                for (c in 1 until cols) {
-                                    val x = size.width * (c.toFloat() / cols)
-                                    drawLine(lineColor, Offset(x, 0f), Offset(x, size.height), strokeWidth = 2f)
+                            if (activeBitmap != null && !activeBitmap.isRecycled && previewImageBitmap != null) {
+                                Canvas(modifier = Modifier.fillMaxSize()) {
+                                    val srcRect = CustomPuzzleStorage.computeSquareCropRect(
+                                        srcWidth = activeBitmap.width,
+                                        srcHeight = activeBitmap.height,
+                                        zoom = zoom,
+                                        panXFraction = panX,
+                                        panYFraction = panY
+                                    )
+                                    drawImage(
+                                        image = previewImageBitmap,
+                                        srcOffset = IntOffset(srcRect.left, srcRect.top),
+                                        srcSize = IntSize(srcRect.width(), srcRect.height()),
+                                        dstOffset = IntOffset.Zero,
+                                        dstSize = IntSize(size.width.toInt().coerceAtLeast(1), size.height.toInt().coerceAtLeast(1))
+                                    )
+                                    // Grid overlay guide
+                                    val lineColor = Color.White.copy(alpha = 0.55f)
+                                    for (c in 1 until cols) {
+                                        val x = size.width * (c.toFloat() / cols)
+                                        drawLine(lineColor, Offset(x, 0f), Offset(x, size.height), strokeWidth = 2f)
+                                    }
+                                    for (r in 1 until rows) {
+                                        val y = size.height * (r.toFloat() / rows)
+                                        drawLine(lineColor, Offset(0f, y), Offset(size.width, y), strokeWidth = 2f)
+                                    }
                                 }
-                                for (r in 1 until rows) {
-                                    val y = size.height * (r.toFloat() / rows)
-                                    drawLine(lineColor, Offset(0f, y), Offset(size.width, y), strokeWidth = 2f)
-                                }
+                            } else {
+                                CircularProgressIndicator(
+                                    color = gplColors.brandAccent,
+                                    modifier = Modifier.testTag("cp_crop_loading")
+                                )
                             }
                         }
 
@@ -991,7 +1013,7 @@ private fun CustomPhotoCropEditor(
                             }
                         }
 
-                        var showCustomStepper by remember { mutableStateOf(false) }
+                        var showCustomStepper by rememberSaveable { mutableStateOf(false) }
                         Spacer(Modifier.height(10.dp))
                         Text("Ukuran Papan (${cols}×${rows}):", style = MaterialTheme.typography.labelMedium, color = gplColors.textPrimary)
                         Spacer(Modifier.height(6.dp))
@@ -1089,14 +1111,17 @@ private fun CustomPhotoCropEditor(
                                 modifier = Modifier
                                     .weight(1f)
                                     .defaultMinSize(minHeight = 48.dp)
+                                    .testTag("cp_cancel_edit_btn")
                             ) {
                                 Text("Batal")
                             }
                             OutlinedButton(
-                                enabled = !saving,
+                                enabled = !saving && loadedBitmap != null,
                                 onClick = {
                                     saving = true
-                                    onSave(title, mode, cols, rows, zoom, panX, panY, false)
+                                    onSave(title, mode, cols, rows, zoom, panX, panY, false) {
+                                        saving = false
+                                    }
                                 },
                                 modifier = Modifier
                                     .weight(1f)
@@ -1108,10 +1133,12 @@ private fun CustomPhotoCropEditor(
                         }
                         Spacer(Modifier.height(8.dp))
                         Button(
-                            enabled = !saving,
+                            enabled = !saving && loadedBitmap != null,
                             onClick = {
                                 saving = true
-                                onSave(title, mode, cols, rows, zoom, panX, panY, true)
+                                onSave(title, mode, cols, rows, zoom, panX, panY, true) {
+                                    saving = false
+                                }
                             },
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = gplColors.actionContainer,

@@ -70,12 +70,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.gopakpak.learn.GPLAdsManager
 import com.gopakpak.learn.SusunKalimatData
 import com.gopakpak.learn.audio.GplSfx
 import com.gopakpak.learn.data.content.Conversation
 import com.gopakpak.learn.data.content.PakpakContentRepository
-import com.gopakpak.learn.ui.components.GplAdaptiveBannerSlot
 import com.gopakpak.learn.ui.components.GplAnimatedProgressBar
 import com.gopakpak.learn.ui.components.GplCenteredContainer
 import com.gopakpak.learn.ui.components.intListSaver
@@ -165,11 +163,6 @@ fun ConversationHubScreen(
             }
         }
 
-        item {
-            GplCenteredContainer {
-                GplAdaptiveBannerSlot(placement = GPLAdsManager.BannerPlacement.PERCAKAPAN)
-            }
-        }
     }
 }
 
@@ -367,11 +360,6 @@ fun ConversationDetailScreen(
             }
         }
 
-        item {
-            GplCenteredContainer {
-                GplAdaptiveBannerSlot(placement = GPLAdsManager.BannerPlacement.PERCAKAPAN)
-            }
-        }
     }
 }
 
@@ -924,11 +912,6 @@ fun ReadingWritingScreen(
             }
         }
 
-        item {
-            GplCenteredContainer {
-                GplAdaptiveBannerSlot(placement = GPLAdsManager.BannerPlacement.BACA_TULIS)
-            }
-        }
     }
 }
 
@@ -1191,17 +1174,6 @@ fun QuizArenaScreen(
             }
         }
 
-        item {
-            GplCenteredContainer {
-                GplAdaptiveBannerSlot(
-                    placement = if (activeMode.startsWith("tebak")) {
-                        GPLAdsManager.BannerPlacement.TEBAK_ARTI
-                    } else {
-                        GPLAdsManager.BannerPlacement.KUIS
-                    }
-                )
-            }
-        }
     }
 }
 

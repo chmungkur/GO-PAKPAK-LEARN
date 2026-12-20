@@ -42,6 +42,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -72,17 +73,23 @@ fun SlidingPuzzleBoard(
     }
     val cellGap = if (cols >= 6 || rows >= 6) 2.dp else if (cols >= 4 || rows >= 4) 3.dp else 4.dp
     val cornerRadius = if (cols >= 6 || rows >= 6) 6.dp else if (cols >= 4 || rows >= 4) 8.dp else 10.dp
+    val dragThresholdPx = with(LocalDensity.current) { 16.dp.toPx() }
 
-    val pulseTransition = rememberInfiniteTransition(label = "hint_pulse")
-    val pulseScale by pulseTransition.animateFloat(
-        initialValue = 1f,
-        targetValue = 1.035f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 650),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "hint_pulse_scale"
-    )
+    val pulseScale = if (hintedMove != null) {
+        val pulseTransition = rememberInfiniteTransition(label = "hint_pulse")
+        val animated by pulseTransition.animateFloat(
+            initialValue = 1f,
+            targetValue = 1.035f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 650),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "hint_pulse_scale"
+        )
+        animated
+    } else {
+        1f
+    }
 
     val aspect = (cols.toFloat() / rows.toFloat()).coerceIn(0.65f, 1.5f)
 
@@ -128,7 +135,8 @@ fun SlidingPuzzleBoard(
                             val pos = row * cols + col
                             val tileId = board[pos]
                             val isMovable = pos in movableSet
-                            val isHinted = hintedMove?.tilePos == pos
+                            val activeHint = hintedMove?.takeIf { it.tilePos == pos }
+                            val isHinted = activeHint != null
                             val isCorrectSpot = tileId == pos
 
                             if (tileId < 0) {
@@ -190,13 +198,16 @@ fun SlidingPuzzleBoard(
                                 val expectedDir = remember(pos, emptyIdx, cols, rows, isMovable) {
                                     if (isMovable) SlidingPuzzleEngine.moveDirection(pos, emptyIdx, cols) else null
                                 }
-                                val tileSemantics = buildString {
-                                    append("Kepingan ${tileId + 1}")
-                                    if (isMovable && expectedDir != null) {
-                                        append(", dapat digeser ${expectedDir.labelId.lowercase()}")
-                                    }
-                                    if (isHinted) {
-                                        append(", disorot: ${hintedMove.direction.labelId}")
+                                val activeHintLabel = activeHint?.direction?.labelId
+                                val tileSemantics = remember(tileId, isMovable, expectedDir, activeHintLabel) {
+                                    buildString {
+                                        append("Kepingan ${tileId + 1}")
+                                        if (isMovable && expectedDir != null) {
+                                            append(", dapat digeser ${expectedDir.labelId.lowercase()}")
+                                        }
+                                        if (activeHintLabel != null) {
+                                            append(", disorot: $activeHintLabel")
+                                        }
                                     }
                                 }
 
@@ -223,7 +234,7 @@ fun SlidingPuzzleBoard(
                                         .semantics(mergeDescendants = false) {
                                             contentDescription = tileSemantics
                                         }
-                                        .pointerInput(pos, emptyIdx, cols, rows, isMovable) {
+                                        .pointerInput(pos, emptyIdx, cols, rows, isMovable, dragThresholdPx) {
                                             if (!isMovable) return@pointerInput
                                             detectDragGestures(
                                                 onDragStart = {
@@ -236,7 +247,7 @@ fun SlidingPuzzleBoard(
                                                     dragTotalY += dragAmount.y
                                                 },
                                                 onDragEnd = {
-                                                    val threshold = 18f
+                                                    val threshold = dragThresholdPx
                                                     val swipeMatches = when (expectedDir) {
                                                         PuzzleMoveDirection.UP -> dragTotalY < -threshold && abs(dragTotalY) >= abs(dragTotalX)
                                                         PuzzleMoveDirection.DOWN -> dragTotalY > threshold && abs(dragTotalY) >= abs(dragTotalX)
@@ -271,7 +282,7 @@ fun SlidingPuzzleBoard(
                                             )
                                         }
 
-                                        if (isHinted) {
+                                        if (activeHint != null) {
                                             Box(
                                                 modifier = Modifier
                                                     .fillMaxSize()
@@ -286,7 +297,7 @@ fun SlidingPuzzleBoard(
                                                     .testTag("pz_hint_arrow")
                                             ) {
                                                 Text(
-                                                    text = hintedMove.direction.arrow,
+                                                    text = activeHint.direction.arrow,
                                                     fontSize = if (cols >= 6) 16.sp else 22.sp,
                                                     fontWeight = FontWeight.ExtraBold,
                                                     color = Color.White,

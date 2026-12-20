@@ -392,7 +392,7 @@ class GplTebakGambarBudayaFixTest {
             }
         )
 
-        // Play Level 1 (4 questions): answer 3 correctly + 1 wrong -> must earn 3 stars despite 1 mistake!
+        // Play Level 1 (4 questions): answer 3 correctly + 1 wrong -> must earn 2 stars (4q calibrated: 2/4->1★, 3/4->2★, 4/4->3★)
         val rightAnswersLv1 = listOf("Sopo Mbelin", "Pelleng", "Kalondang", "Mejan")
         val wrongAnswersLv1 = listOf("Rabi Munduk", "Ikan Binennem", "Merapi-api", "Binangun")
 
@@ -409,12 +409,12 @@ class GplTebakGambarBudayaFixTest {
         }
 
         composeRule.onNodeWithTag("tg_result_card").assertIsDisplayed()
-        composeRule.onNodeWithContentDescription("Perolehan 3 dari 3 bintang").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Perolehan 2 dari 3 bintang").assertIsDisplayed()
         composeRule.onNodeWithText("Skor:", substring = true).assertTextContains("Benar: 3/4", substring = true)
 
         assertEquals(3, recordedCorrect)
         assertEquals(1, recordedMistakes)
-        assertEquals(3, recordedStars)
+        assertEquals(2, recordedStars)
         assertEquals(true, recordedPassed)
     }
 

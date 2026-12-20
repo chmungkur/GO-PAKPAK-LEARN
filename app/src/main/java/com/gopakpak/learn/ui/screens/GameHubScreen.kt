@@ -41,9 +41,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
-import com.gopakpak.learn.GPLAdsManager
 import com.gopakpak.learn.R
-import com.gopakpak.learn.ui.components.GplAdaptiveBannerSlot
 import com.gopakpak.learn.ui.components.GplCenteredContainer
 import com.gopakpak.learn.ui.components.GplSectionTitle
 import com.gopakpak.learn.ui.components.GplStatBadgeCard
@@ -69,7 +67,6 @@ fun GameHubScreen(
     onOpenTebakGambar: () -> Unit,
     onOpenPuzzleGambar: () -> Unit,
     onOpenTekaTeki: () -> Unit,
-    @Suppress("UNUSED_PARAMETER") onUnlockBonusGame: (gameId: String, viaAd: Boolean) -> Unit = { _, _ -> },
     @Suppress("UNUSED_PARAMETER") onSpendCoins: suspend (Int, String) -> Boolean = { _, _ -> false },
     onOpenCustomPhotoPuzzle: () -> Unit = {}
 ) {
@@ -83,8 +80,11 @@ fun GameHubScreen(
     }
     val ckSummary = uiState.gameSummaries["cocokkan_kata"]
     val skSummary = uiState.gameSummaries["susun_kalimat"]
-    val totalGamesPlayed = remember(uiState.gameSummaries) {
-        uiState.gameSummaries.values.sumOf { it.gamesPlayed }
+    val customCompleted = remember(uiState.customPuzzleSessions) {
+        uiState.customPuzzleSessions.count { it.status == "COMPLETED" }
+    }
+    val totalGamesPlayed = remember(uiState.gameSummaries, customCompleted) {
+        uiState.gameSummaries.values.sumOf { it.gamesPlayed } + customCompleted
     }
 
     val bonusGames = remember(onOpenTebakGambar, onOpenPuzzleGambar, onOpenTekaTeki) {
@@ -160,7 +160,7 @@ fun GameHubScreen(
                                 color = Color.White.copy(alpha = 0.14f)
                             ) {
                                 Text(
-                                    text = "🎮 Arena Edukasi Pakpak • 6 Game",
+                                    text = "🎮 Arena Edukasi Pakpak • 7 Game",
                                     style = MaterialTheme.typography.labelMedium,
                                     color = gplColors.gold,
                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
@@ -216,7 +216,7 @@ fun GameHubScreen(
 
         item {
             GplCenteredContainer {
-                GplSectionTitle(title = "Permainan Tersedia (${3 + bonusGames.size})")
+                GplSectionTitle(title = "Permainan Tersedia (${4 + bonusGames.size})")
                 Spacer(Modifier.height(10.dp))
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     PlayableGameCard(
@@ -256,12 +256,6 @@ fun GameHubScreen(
                         )
                     }
                 }
-            }
-        }
-
-        item {
-            GplCenteredContainer {
-                GplAdaptiveBannerSlot(placement = GPLAdsManager.BannerPlacement.GAME)
             }
         }
 

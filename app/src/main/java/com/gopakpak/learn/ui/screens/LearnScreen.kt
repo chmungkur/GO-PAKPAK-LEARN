@@ -43,9 +43,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.gopakpak.learn.GPLAdsManager
 import com.gopakpak.learn.data.content.PakpakContentRepository
-import com.gopakpak.learn.ui.components.GplAdaptiveBannerSlot
 import com.gopakpak.learn.ui.components.GplAnimatedProgressBar
 import com.gopakpak.learn.ui.components.GplCenteredContainer
 import com.gopakpak.learn.ui.theme.LocalGplColors
@@ -330,11 +328,6 @@ fun LearnScreen(
                 }
             }
 
-            item {
-                GplCenteredContainer {
-                    GplAdaptiveBannerSlot(placement = GPLAdsManager.BannerPlacement.PELAJARAN_DASAR)
-                }
-            }
         }
     }
 }

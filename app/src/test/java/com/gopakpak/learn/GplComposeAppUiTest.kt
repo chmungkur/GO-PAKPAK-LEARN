@@ -50,7 +50,6 @@ class GplComposeAppUiTest {
                     onRecordWordQuestResult = { _, _, _, _, _, _, _ -> },
                     onRecordCocokkanKataResult = { _, _, _, _, _, _ -> },
                     onRecordSusunKalimatResult = { _, _, _, _, _, _ -> },
-                    onUnlockBonusGame = { _, _ -> },
                     onRecordBonusGameResult = { _, _, _, _, _, _, _, _, _, _, _ -> },
                     onRecordQuizSession = { _, _, _, _ -> },
                     onClearHistory = {},
@@ -62,7 +61,7 @@ class GplComposeAppUiTest {
     }
 
     @Test
-    fun homeLearnNoVerificationBadgesAndRewardedAdUnlockDialogFlow() {
+    fun homeLearnNoVerificationBadgesAndAllGamesPlayableDirectly() {
         val sampleState = GplUiState(
             profile = LearnerProfileEntity(
                 displayName = "Sahabat Uji",

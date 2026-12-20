@@ -1,8 +1,5 @@
 package com.gopakpak.learn
 
-import android.content.Context
-import android.view.View
-import android.widget.FrameLayout
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.StateRestorationTester
@@ -13,7 +10,6 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.test.core.app.ApplicationProvider
 import com.gopakpak.learn.data.local.LearnerProfileEntity
 import com.gopakpak.learn.data.local.UserSettingsEntity
 import com.gopakpak.learn.ui.GplAppShell
@@ -115,7 +111,6 @@ class GplStage2AuditAndStabilityTest {
                     onRecordWordQuestResult = { _, _, _, _, _, _, _ -> },
                     onRecordCocokkanKataResult = { _, _, _, _, _, _ -> },
                     onRecordSusunKalimatResult = { _, _, _, _, _, _ -> },
-                    onUnlockBonusGame = { _, _ -> },
                     onRecordBonusGameResult = { _, _, _, _, _, _, _, _, _, _, _ -> },
                     onRecordQuizSession = { _, _, _, _ -> },
                     onClearHistory = {},
@@ -202,20 +197,5 @@ class GplStage2AuditAndStabilityTest {
 
         composeRule.onNodeWithText("Puzzle 1: Sopo Mbelin").assertIsDisplayed()
         composeRule.onNodeWithText("Langkah: 1", substring = true).performScrollTo().assertIsDisplayed()
-    }
-
-    @Test
-    fun bannerDestroyDetachesChildrenAndHidesContainerSafely() {
-        val context = ApplicationProvider.getApplicationContext<Context>()
-        val container = FrameLayout(context).apply {
-            visibility = View.VISIBLE
-            addView(View(context))
-        }
-        assertEquals(1, container.childCount)
-
-        GPLBannerAd.destroy(container)
-
-        assertEquals(0, container.childCount)
-        assertEquals(View.GONE, container.visibility)
     }
 }

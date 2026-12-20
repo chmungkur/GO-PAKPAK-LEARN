@@ -141,7 +141,6 @@ class GplStage3AuditAndPolishTest {
                     onRecordWordQuestResult = { _, _, _, _, _, _, _ -> },
                     onRecordCocokkanKataResult = { _, _, _, _, _, _ -> },
                     onRecordSusunKalimatResult = { _, _, _, _, _, _ -> },
-                    onUnlockBonusGame = { _, _ -> },
                     onRecordBonusGameResult = { _, _, _, _, _, _, _, _, _, _, _ -> },
                     onRecordQuizSession = { _, _, _, _ -> },
                     onClearHistory = {},

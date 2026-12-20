@@ -1,10 +1,12 @@
 package com.gopakpak.learn.data.local
 
 import android.content.Context
+import androidx.annotation.VisibleForTesting
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
+import androidx.room.withTransaction
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.gopakpak.learn.GPLCoinManager
 import com.gopakpak.learn.GPLStore
@@ -196,52 +198,48 @@ object LegacyMigrationHelper {
         )
     )
 
+    @VisibleForTesting
+    internal var onBeforeCommitHookForTest: (() -> Unit)? = null
+
     suspend fun migrateIfNeeded(context: Context, db: GplDatabase) {
         val appContext = context.applicationContext
         val existingSettings = db.settingsDao().getSettings()
         if (existingSettings?.legacyMigrated == true) {
-            ensureAchievementsSeeded(db)
+            val catalog = defaultAchievementCatalog()
+            if (db.achievementDao().getAllSync().size < catalog.size) {
+                db.withTransaction {
+                    ensureAchievementsSeeded(db)
+                }
+            }
             return
         }
 
-        // 1. Settings from gpl_settings
+        // Snapshot legacy SharedPreferences before entering the SQLite write transaction.
         val oldSettings = GPLStore.settings(appContext)
         val soundEnabled = oldSettings.getBoolean("sound", true)
         val fontPreset = oldSettings.getInt("font_size", 1).coerceIn(0, 2)
         val notifications = oldSettings.getBoolean("notifications", false)
 
-        db.settingsDao().upsertSettings(
-            UserSettingsEntity(
-                id = 1,
-                darkMode = false,
-                soundEnabled = soundEnabled,
-                bgmEnabled = false,
-                sfxVolume = 0.85f,
-                bgmVolume = 0.35f,
-                fontScalePreset = fontPreset,
-                dailyGoalXp = 100,
-                remindersEnabled = notifications,
-                legacyMigrated = true
-            )
-        )
-
-        // 2. Profile & Coins from gpl_features_v1 & gpl_global_coins_v1
-        val legacyCoinBalance = GPLCoinManager.getBalance(appContext)
-        val initialCoins = if (legacyCoinBalance > 0 || appContext.getSharedPreferences("gpl_global_coins_v1", Context.MODE_PRIVATE).contains("balance")) {
+        val coinPrefs = appContext.getSharedPreferences("gpl_global_coins_v1", Context.MODE_PRIVATE)
+        val legacyCkPrefs = appContext.getSharedPreferences("gpl_cocokkan_kata_v1", Context.MODE_PRIVATE)
+        val hasCoinBalance = coinPrefs.contains("balance")
+        val legacyCoinBalance = if (hasCoinBalance) {
+            coinPrefs.getInt("balance", 0).coerceAtLeast(0)
+        } else {
+            legacyCkPrefs.getInt("coins", 0).coerceAtLeast(0)
+        }
+        val initialCoins = if (legacyCoinBalance > 0 || hasCoinBalance) {
             legacyCoinBalance
         } else {
             100 // Starter welcome coins for brand-new learners
         }
-        if (initialCoins > legacyCoinBalance) {
-            GPLCoinManager.addCoins(appContext, initialCoins, "Bonus Selamat Datang GPL 1.5.0")
-        }
+        val shouldGrantWelcomeCoins = !hasCoinBalance && initialCoins > legacyCoinBalance
 
         val todayEpochDay = GplRepository.localEpochDay()
         val quizPrefs = appContext.getSharedPreferences("quiz_results", Context.MODE_PRIVATE)
         val legacyQuizSessions = quizPrefs.getInt("quiz_count", 0).coerceAtLeast(0)
         val legacyQuizBest = quizPrefs.getInt("best_score", 0).coerceAtLeast(0)
 
-        // 3. Learning progress from learning_progress
         val lessonPrefs = appContext.getSharedPreferences("learning_progress", Context.MODE_PRIVATE)
         val lessonKeyPairs = listOf(
             "kosakata" to "completed_0",
@@ -261,9 +259,7 @@ object LegacyMigrationHelper {
                 rewardClaimed = done
             )
         }
-        db.lessonProgressDao().upsertAll(lessonEntities)
 
-        // 4. WordQuest progress from gpl_word_quest_progress_v1
         val wqLevels = mutableListOf<WordQuestLevelEntity>()
         var wqCompleted = 0
         var wqBestScore = 0
@@ -286,46 +282,38 @@ object LegacyMigrationHelper {
                 }
             }
         }
-        if (wqLevels.isNotEmpty()) {
-            db.wordQuestDao().upsertAll(wqLevels)
-        }
 
-        // 5. Game summaries (Cocokkan Kata & Susun Kalimat & Quiz & WordQuest)
         val ckPrefs = appContext.getSharedPreferences("gpl_cocokkan_kata_v1", Context.MODE_PRIVATE)
         val skPrefs = appContext.getSharedPreferences("gpl_susun_kalimat_v1", Context.MODE_PRIVATE)
         val ckPlayed = ckPrefs.getInt("games_played", 0).coerceAtLeast(0)
         val skPlayed = skPrefs.getInt("games_played", 0).coerceAtLeast(0)
-
-        db.gameSummaryDao().upsertAll(
-            listOf(
-                GameSummaryEntity(
-                    gameId = "wordquest",
-                    gamesPlayed = wqCompleted,
-                    bestScore = wqBestScore,
-                    unlockedLevel = (wqCompleted + 1).coerceIn(1, 50)
-                ),
-                GameSummaryEntity(
-                    gameId = "cocokkan_kata",
-                    gamesPlayed = ckPlayed,
-                    bestScore = ckPrefs.getInt("best_score", 0).coerceAtLeast(0),
-                    unlockedLevel = ckPrefs.getInt("unlocked_level", 1).coerceIn(1, 10)
-                ),
-                GameSummaryEntity(
-                    gameId = "susun_kalimat",
-                    gamesPlayed = skPlayed,
-                    bestScore = skPrefs.getInt("best_score", 0).coerceAtLeast(0),
-                    unlockedLevel = skPrefs.getInt("unlocked_level", 1).coerceIn(1, 10)
-                ),
-                GameSummaryEntity(
-                    gameId = "quiz",
-                    gamesPlayed = legacyQuizSessions,
-                    bestScore = legacyQuizBest,
-                    unlockedLevel = 1
-                )
+        val gameSummaries = listOf(
+            GameSummaryEntity(
+                gameId = "wordquest",
+                gamesPlayed = wqCompleted,
+                bestScore = wqBestScore,
+                unlockedLevel = (wqCompleted + 1).coerceIn(1, 50)
+            ),
+            GameSummaryEntity(
+                gameId = "cocokkan_kata",
+                gamesPlayed = ckPlayed,
+                bestScore = ckPrefs.getInt("best_score", 0).coerceAtLeast(0),
+                unlockedLevel = ckPrefs.getInt("unlocked_level", 1).coerceIn(1, 10)
+            ),
+            GameSummaryEntity(
+                gameId = "susun_kalimat",
+                gamesPlayed = skPlayed,
+                bestScore = skPrefs.getInt("best_score", 0).coerceAtLeast(0),
+                unlockedLevel = skPrefs.getInt("unlocked_level", 1).coerceIn(1, 10)
+            ),
+            GameSummaryEntity(
+                gameId = "quiz",
+                gamesPlayed = legacyQuizSessions,
+                bestScore = legacyQuizBest,
+                unlockedLevel = 1
             )
         )
 
-        // 6. Learned words from gpl_features_v1
         val featPrefs = appContext.getSharedPreferences("gpl_features_v1", Context.MODE_PRIVATE)
         val learnedSet = featPrefs.getStringSet("learned_words", emptySet()) ?: emptySet()
         val vocabMap = (PakpakVocabulary.kosakataDasar + PakpakAnimalVocabulary.data)
@@ -342,11 +330,7 @@ object LegacyMigrationHelper {
                 )
             }
         }
-        if (learnedEntities.isNotEmpty()) {
-            db.learnedWordDao().insertAllIgnore(learnedEntities)
-        }
 
-        // 7. Favorites from gpl_features_v1
         val umpamaMap = try {
             UmpamaRepository.load(appContext).associateBy { "umpama:${it.id}" }
         } catch (_: Exception) {
@@ -388,61 +372,156 @@ object LegacyMigrationHelper {
                 }
             }
         }
-        if (favEntities.isNotEmpty()) {
-            db.favoriteDao().insertAll(favEntities)
-        }
 
-        // 8. History from gpl_features_v1
+        val now = System.currentTimeMillis()
         val historyEntities = GPLStore.history(appContext).map { obj ->
             HistoryEntity(
                 type = obj.optString("type", "Belajar"),
                 title = obj.optString("title", "Aktivitas"),
                 detail = obj.optString("detail", ""),
-                timestamp = obj.optLong("time", System.currentTimeMillis())
+                timestamp = obj.optLong("time", now)
             )
         }
-        if (historyEntities.isNotEmpty()) {
-            db.historyDao().insertAll(historyEntities)
-        }
 
-        // 9. Coin transactions from gpl_global_coins_v1
-        val txEntities = GPLCoinManager.getTransactions(appContext, 50).map { tx ->
-            CoinTransactionEntity(
-                amount = tx.amount,
-                type = tx.type.ifBlank { if (tx.amount >= 0) "EARN" else "SPEND" },
-                description = tx.description,
-                timestamp = tx.timestamp
+        val rawTxJson = coinPrefs.getString("transactions", null)
+        val existingLegacyTxs = if (!rawTxJson.isNullOrBlank()) {
+            try {
+                val arr = org.json.JSONArray(rawTxJson)
+                buildList {
+                    for (i in (arr.length() - 1) downTo 0) {
+                        if (size >= 50) break
+                        val obj = arr.optJSONObject(i) ?: continue
+                        val amt = obj.optInt("amount")
+                        val t = obj.optString("type").ifBlank { if (amt >= 0) "EARN" else "SPEND" }
+                        add(
+                            CoinTransactionEntity(
+                                amount = amt,
+                                type = t,
+                                description = obj.optString("description"),
+                                timestamp = obj.optLong("timestamp", now)
+                            )
+                        )
+                    }
+                }
+            } catch (_: Exception) {
+                emptyList()
+            }
+        } else if (!hasCoinBalance && legacyCoinBalance > 0) {
+            listOf(
+                CoinTransactionEntity(
+                    amount = legacyCoinBalance,
+                    type = "MIGRATION",
+                    description = "Migrasi saldo Cocokkan Kata",
+                    timestamp = now
+                )
             )
+        } else {
+            emptyList()
         }
-        if (txEntities.isNotEmpty()) {
-            db.coinTransactionDao().insertAll(txEntities)
+        val txEntities = if (shouldGrantWelcomeCoins) {
+            listOf(
+                CoinTransactionEntity(
+                    amount = initialCoins - legacyCoinBalance,
+                    type = "EARN",
+                    description = "Bonus Selamat Datang GPL 1.5.0",
+                    timestamp = now
+                )
+            ) + existingLegacyTxs
+        } else {
+            existingLegacyTxs
         }
 
-        // 10. Compute initial XP safely from existing milestones
         val initialXp = (lessonEntities.count { it.completed } * 50) +
             (wqCompleted * 35) +
             (ckPlayed * 25) +
             (skPlayed * 25) +
             (legacyQuizSessions * 20) +
             (learnedEntities.size * 5)
-
         val totalSessions = lessonEntities.count { it.completed } + wqCompleted + ckPlayed + skPlayed + legacyQuizSessions
+        val displayName = GPLStore.profileName(appContext)
+        val avatarEmoji = GPLStore.avatar(appContext)
 
-        db.profileDao().upsertProfile(
-            LearnerProfileEntity(
-                id = 1,
-                displayName = GPLStore.profileName(appContext),
-                avatarEmoji = GPLStore.avatar(appContext),
-                xp = initialXp,
-                coins = initialCoins,
-                streakDays = 1,
-                lastActiveEpochDay = todayEpochDay,
-                totalCorrectAnswers = 0,
-                totalSessions = totalSessions
+        var migratedNow = false
+        db.withTransaction {
+            val currentSettings = db.settingsDao().getSettings()
+            if (currentSettings?.legacyMigrated == true) {
+                ensureAchievementsSeeded(db)
+                return@withTransaction
+            }
+
+            db.lessonProgressDao().upsertAll(lessonEntities)
+
+            if (wqLevels.isNotEmpty()) {
+                db.wordQuestDao().upsertAll(wqLevels)
+            }
+
+            db.gameSummaryDao().upsertAll(gameSummaries)
+
+            if (learnedEntities.isNotEmpty()) {
+                db.learnedWordDao().insertAllIgnore(learnedEntities)
+            }
+
+            if (favEntities.isNotEmpty()) {
+                db.favoriteDao().insertAll(favEntities)
+            }
+
+            // HistoryEntity and CoinTransactionEntity use autogenerated PKs: guard against duplicate
+            // insertion if retrying after an interrupted pre-fix partial migration.
+            if (historyEntities.isNotEmpty() && db.historyDao().count() == 0) {
+                db.historyDao().insertAll(historyEntities)
+            }
+            if (txEntities.isNotEmpty() && db.coinTransactionDao().count() == 0) {
+                db.coinTransactionDao().insertAll(txEntities)
+            }
+
+            db.profileDao().upsertProfile(
+                LearnerProfileEntity(
+                    id = 1,
+                    displayName = displayName,
+                    avatarEmoji = avatarEmoji,
+                    xp = initialXp,
+                    coins = initialCoins,
+                    streakDays = 1,
+                    lastActiveEpochDay = todayEpochDay,
+                    totalCorrectAnswers = 0,
+                    totalSessions = totalSessions
+                )
             )
-        )
 
-        ensureAchievementsSeeded(db)
+            ensureAchievementsSeeded(db)
+
+            // Mark legacyMigrated = true LAST inside the atomic transaction so any exception before
+            // commit rolls back all inserted rows cleanly and remains recoverable on retry.
+            db.settingsDao().upsertSettings(
+                UserSettingsEntity(
+                    id = 1,
+                    darkMode = false,
+                    soundEnabled = soundEnabled,
+                    bgmEnabled = false,
+                    sfxVolume = 0.85f,
+                    bgmVolume = 0.35f,
+                    fontScalePreset = fontPreset,
+                    dailyGoalXp = 100,
+                    remindersEnabled = notifications,
+                    legacyMigrated = true
+                )
+            )
+
+            onBeforeCommitHookForTest?.invoke()
+            migratedNow = true
+        }
+
+        // Mirror starter coins to legacy SharedPreferences ONLY AFTER the Room transaction commits.
+        if (migratedNow && shouldGrantWelcomeCoins) {
+            val currentBalance = GPLCoinManager.getBalance(appContext)
+            if (currentBalance < initialCoins) {
+                GPLCoinManager.addCoins(
+                    appContext,
+                    initialCoins - currentBalance,
+                    "Bonus Selamat Datang GPL 1.5.0"
+                )
+            }
+        }
     }
 
     private suspend fun ensureAchievementsSeeded(db: GplDatabase) {

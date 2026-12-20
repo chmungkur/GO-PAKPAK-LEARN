@@ -1,11 +1,5 @@
 package com.gopakpak.learn.ui.components
 
-import android.app.Activity
-import android.content.Context
-import android.content.ContextWrapper
-import android.view.Gravity
-import android.widget.FrameLayout
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
@@ -35,7 +29,9 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.Verified
-import androidx.compose.material.icons.rounded.VideoLibrary
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -47,19 +43,13 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.ui.Alignment
@@ -68,7 +58,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
@@ -80,11 +69,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import com.gopakpak.learn.GPLAdsManager
-import com.gopakpak.learn.GPLBannerAd
-import com.gopakpak.learn.GPLRewardLimitManager
 import com.gopakpak.learn.ui.theme.LocalGplColors
 import kotlinx.coroutines.delay
 
@@ -102,12 +86,6 @@ fun stringSetSaver(): Saver<Set<String>, Any> = listSaver<Set<String>, String>(
     save = { it.toList() },
     restore = { it.toSet() }
 )
-
-tailrec fun Context.findActivity(): Activity? = when (this) {
-    is Activity -> this
-    is ContextWrapper -> baseContext.findActivity()
-    else -> null
-}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -463,45 +441,6 @@ fun GplAnimatedProgressBar(
 }
 
 @Composable
-fun GplAdaptiveBannerSlot(
-    placement: GPLAdsManager.BannerPlacement,
-    modifier: Modifier = Modifier
-) {
-    val adsServingEnabled = GPLAdsManager.isAdsServingEnabled()
-    val adsReady by GPLAdsManager.initializedFlow.collectAsState()
-    val context = LocalContext.current
-    val activity = context.findActivity()
-    val lifecycleOwner = LocalLifecycleOwner.current
-
-    AnimatedVisibility(visible = adsServingEnabled && adsReady && activity != null) {
-        if (activity != null) {
-            val container = remember(context) {
-                FrameLayout(context).apply {
-                    foregroundGravity = Gravity.CENTER
-                }
-            }
-            DisposableEffect(container, placement, adsReady) {
-                GPLBannerAd.load(
-                    activity = activity,
-                    container = container,
-                    adUnitId = GPLAdsManager.bannerAdUnitId(placement),
-                    lifecycleOwner = lifecycleOwner
-                )
-                onDispose {
-                    GPLBannerAd.destroy(container)
-                }
-            }
-            AndroidView(
-                factory = { container },
-                modifier = modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 2.dp)
-            )
-        }
-    }
-}
-
-@Composable
 fun GplStarRatingRow(
     stars: Int,
     modifier: Modifier = Modifier,
@@ -550,95 +489,87 @@ fun GplGameProgressSummaryPill(
 }
 
 @Composable
-fun GplRewardedCoinsButton(
-    rewardSourceLabel: String,
-    onCoinsEarned: (Int, String) -> Unit,
-    onStatusMessage: (String) -> Unit,
+fun GplNoticeToast(
+    message: String?,
+    testTag: String,
+    onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
-    buttonLabel: String = "Tonton Video Hadiah (+30 Koin)"
+    durationMs: Long = 2200L
 ) {
-    if (!GPLAdsManager.isAdsServingEnabled()) return
+    if (message == null) return
     val gplColors = LocalGplColors.current
-    val context = LocalContext.current
-    val activity = context.findActivity()
-
-    val rewardedAdReady by GPLAdsManager.rewardedAdReadyFlow.collectAsState()
-    val rewardedSessionActive by GPLAdsManager.rewardedSessionActiveFlow.collectAsState()
-    var rewardCooldownRemaining by remember {
-        mutableLongStateOf(GPLRewardLimitManager.cooldownRemaining(context))
+    LaunchedEffect(message) {
+        delay(durationMs)
+        onDismiss()
     }
-    var rewardGateRevision by remember { mutableIntStateOf(0) }
-
-    LaunchedEffect(rewardGateRevision) {
-        while (true) {
-            val remaining = GPLRewardLimitManager.cooldownRemaining(context)
-            rewardCooldownRemaining = remaining
-            if (remaining <= 0L) break
-            delay(minOf(remaining, 1_000L))
-        }
-    }
-
-    val rewardCount = GPLRewardLimitManager.rewardCount(context)
-    val remainingQuota = (GPLRewardLimitManager.DAILY_LIMIT - rewardCount).coerceAtLeast(0)
-    val rewardButtonEnabled =
-        activity != null &&
-            rewardedAdReady &&
-            !rewardedSessionActive &&
-            rewardCooldownRemaining <= 0L &&
-            rewardCount < GPLRewardLimitManager.DAILY_LIMIT &&
-            GPLRewardLimitManager.canReceiveReward(context)
-
-    val rewardButtonStatus = when {
-        rewardedSessionActive -> "Iklan sedang berlangsung..."
-        rewardCount >= GPLRewardLimitManager.DAILY_LIMIT ->
-            "Batas hadiah harian tercapai (${GPLRewardLimitManager.DAILY_LIMIT}/${GPLRewardLimitManager.DAILY_LIMIT})."
-        rewardCooldownRemaining > 0L ->
-            "Tunggu ${((rewardCooldownRemaining + 999L) / 1_000L)} detik (kuota hari ini: $remainingQuota/${GPLRewardLimitManager.DAILY_LIMIT})."
-        !rewardedAdReady -> "Menyiapkan iklan... (kuota hari ini: $remainingQuota/${GPLRewardLimitManager.DAILY_LIMIT})"
-        activity == null -> "Iklan belum tersedia di tampilan ini."
-        else -> "Siap mendapatkan 30 koin (sisa kuota hari ini: $remainingQuota/${GPLRewardLimitManager.DAILY_LIMIT})."
-    }
-
-    Column(modifier = modifier.fillMaxWidth()) {
-        OutlinedButton(
-            onClick = {
-                if (rewardButtonEnabled) {
-                    GPLAdsManager.showRewarded(
-                        activity = activity,
-                        onRewardEarned = {
-                            if (GPLRewardLimitManager.recordSuccessfulReward(context)) {
-                                rewardGateRevision++
-                                onCoinsEarned(30, rewardSourceLabel)
-                                onStatusMessage("+30 Koin berhasil ditambahkan!")
-                            } else {
-                                rewardGateRevision++
-                                onStatusMessage(rewardButtonStatus)
-                            }
-                        },
-                        onUnavailable = {
-                            onStatusMessage("Iklan hadiah belum tersedia saat ini.")
-                        }
-                    )
-                } else {
-                    onStatusMessage(rewardButtonStatus)
-                }
-            },
-            enabled = rewardButtonEnabled,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(48.dp)
-                .testTag("rewarded_ad_coins_button")
-        ) {
-            Icon(Icons.Rounded.VideoLibrary, contentDescription = null, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(6.dp))
-            Text(buttonLabel)
-        }
-        Spacer(Modifier.height(4.dp))
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = gplColors.toastContainer,
+        border = BorderStroke(1.dp, gplColors.gold.copy(alpha = 0.55f)),
+        shadowElevation = 6.dp,
+        modifier = modifier
+            .padding(16.dp)
+            .semantics(mergeDescendants = true) {}
+            .testTag(testTag)
+    ) {
         Text(
-            text = rewardButtonStatus,
+            text = message,
             style = MaterialTheme.typography.bodySmall,
-            color = gplColors.textSecondary
+            color = Color.White,
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
         )
     }
+}
+
+@Composable
+fun GplExitRoundConfirmDialog(
+    title: String,
+    message: String,
+    onConfirmLeave: () -> Unit,
+    onDismissStay: () -> Unit
+) {
+    val gplColors = LocalGplColors.current
+    AlertDialog(
+        onDismissRequest = onDismissStay,
+        containerColor = gplColors.surface,
+        title = {
+            Text(
+                text = title,
+                color = gplColors.textPrimary,
+                modifier = Modifier.testTag("gpl_exit_confirm_dialog")
+            )
+        },
+        text = {
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodyMedium,
+                color = gplColors.textSecondary
+            )
+        },
+        confirmButton = {
+            Button(
+                onClick = onConfirmLeave,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = gplColors.error,
+                    contentColor = Color.White
+                ),
+                modifier = Modifier
+                    .minimumInteractiveComponentSize()
+                    .testTag("gpl_exit_confirm_leave")
+            ) {
+                Text("Keluar")
+            }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = onDismissStay,
+                modifier = Modifier
+                    .minimumInteractiveComponentSize()
+                    .testTag("gpl_exit_confirm_stay")
+            ) {
+                Text("Lanjutkan")
+            }
+        }
+    )
 }
 

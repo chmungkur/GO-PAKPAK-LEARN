@@ -22,6 +22,7 @@ import com.gopakpak.learn.data.local.UserSettingsEntity
 import com.gopakpak.learn.data.local.WordQuestLevelEntity
 import com.gopakpak.learn.notifications.StudyReminderScheduler
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -29,6 +30,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.util.UUID
 
 data class GplUiState(
     val profile: LearnerProfileEntity = LearnerProfileEntity(),
@@ -46,6 +48,8 @@ data class GplUiState(
     val unlockedBonusGames: Set<String> = GplRepository.ALL_BONUS_GAME_IDS,
     val completedContentKeys: Set<String> = emptySet(),
     val onboardingDismissed: Boolean = false,
+    val voiceOverEnabled: Boolean = true,
+    val voiceOverVolume: Float = 0.90f,
     val customPuzzlePhotos: List<CustomPuzzlePhotoEntity> = emptyList(),
     val customPuzzleRecords: List<CustomPuzzleRecordEntity> = emptyList(),
     val customPuzzleSessions: List<CustomPuzzleSessionEntity> = emptyList()
@@ -55,6 +59,8 @@ class GplMainViewModel(application: Application) : AndroidViewModel(application)
 
     private val repo = GplRepository.getInstance(application)
     val audio = GPLAudioManager.getInstance(application)
+
+    val voiceOverCoordinator = audio.voiceOverCoordinator
 
     private val _umpamaCount = MutableStateFlow(0)
     val umpamaCount: StateFlow<Int> = _umpamaCount
@@ -124,15 +130,21 @@ class GplMainViewModel(application: Application) : AndroidViewModel(application)
         combine(
             repo.customPuzzlePhotosFlow,
             repo.customPuzzleRecordsFlow,
-            repo.customPuzzleSessionsFlow
-        ) { photos, records, sessions ->
-            Triple(photos, records, sessions)
+            repo.customPuzzleSessionsFlow,
+            repo.voiceOverEnabledFlow,
+            repo.voiceOverVolumeFlow
+        ) { photos, records, sessions, voEnabled, voVolume ->
+            audio.applyVoiceOverSettings(voEnabled, voVolume)
+            listOf(photos, records, sessions, voEnabled, voVolume)
         }
     ) { state, customData ->
+        @Suppress("UNCHECKED_CAST")
         state.copy(
-            customPuzzlePhotos = customData.first,
-            customPuzzleRecords = customData.second,
-            customPuzzleSessions = customData.third
+            customPuzzlePhotos = customData[0] as List<CustomPuzzlePhotoEntity>,
+            customPuzzleRecords = customData[1] as List<CustomPuzzleRecordEntity>,
+            customPuzzleSessions = customData[2] as List<CustomPuzzleSessionEntity>,
+            voiceOverEnabled = customData[3] as Boolean,
+            voiceOverVolume = customData[4] as Float
         )
     }.stateIn(
         scope = viewModelScope,
@@ -143,6 +155,17 @@ class GplMainViewModel(application: Application) : AndroidViewModel(application)
     fun dismissOnboarding() = repo.setOnboardingDismissed(true)
 
     fun playSfx(sfx: GplSfx) = audio.play(sfx)
+
+    fun setVoiceOverEnabled(enabled: Boolean) {
+        repo.setVoiceOverEnabled(enabled)
+        audio.applyVoiceOverSettings(enabled, uiState.value.voiceOverVolume)
+    }
+
+    fun setVoiceOverVolume(volume: Float) {
+        val norm = volume.coerceIn(0f, 1f)
+        repo.setVoiceOverVolume(norm)
+        audio.applyVoiceOverSettings(uiState.value.voiceOverEnabled, norm)
+    }
 
     fun updateProfileIdentity(name: String, avatar: String) {
         viewModelScope.launch {
@@ -203,27 +226,27 @@ class GplMainViewModel(application: Application) : AndroidViewModel(application)
     }
 
     fun toggleLessonCompleted(lessonId: String, title: String) {
-        viewModelScope.launch {
+        viewModelScope.launch(NonCancellable) {
             repo.toggleLessonCompleted(lessonId, title)
             audio.play(GplSfx.CORRECT)
         }
     }
 
     fun markWordLearned(pakpak: String, indonesia: String) {
-        viewModelScope.launch {
+        viewModelScope.launch(NonCancellable) {
             repo.markWordLearned(pakpak, indonesia)
         }
     }
 
     fun toggleFavorite(key: String, type: String, title: String, subtitle: String) {
-        viewModelScope.launch {
+        viewModelScope.launch(NonCancellable) {
             repo.toggleFavorite(key, type, title, subtitle)
             audio.play(GplSfx.TAP)
         }
     }
 
     fun logActivity(type: String, title: String, detail: String = "", xp: Int = 0, coins: Int = 0) {
-        viewModelScope.launch {
+        viewModelScope.launch(NonCancellable) {
             repo.logActivity(type, title, detail, xp, coins)
         }
     }
@@ -236,14 +259,14 @@ class GplMainViewModel(application: Application) : AndroidViewModel(application)
         xp: Int,
         coins: Int
     ) {
-        viewModelScope.launch {
+        viewModelScope.launch(NonCancellable) {
             val awarded = repo.markContentCompletedOnce(contentKey, type, title, detail, xp, coins)
             audio.play(if (awarded) GplSfx.CORRECT else GplSfx.TAP)
         }
     }
 
     fun earnCoins(amount: Int, description: String) {
-        viewModelScope.launch {
+        viewModelScope.launch(NonCancellable) {
             repo.earnCoins(amount, description)
             audio.play(GplSfx.COIN)
         }
@@ -264,8 +287,18 @@ class GplMainViewModel(application: Application) : AndroidViewModel(application)
         mistakes: Int,
         passed: Boolean
     ) {
-        viewModelScope.launch {
-            repo.recordWordQuestResult(world, level, stars, score, correctCount, mistakes, passed)
+        val sessionKey = "wq_${world.id}_${level}_${UUID.randomUUID()}"
+        viewModelScope.launch(NonCancellable) {
+            repo.recordWordQuestResult(
+                world = world,
+                level = level,
+                stars = stars,
+                score = score,
+                correctCount = correctCount,
+                mistakes = mistakes,
+                passed = passed,
+                sessionKey = sessionKey
+            )
         }
     }
 
@@ -277,8 +310,17 @@ class GplMainViewModel(application: Application) : AndroidViewModel(application)
         mistakes: Int,
         passed: Boolean
     ) {
-        viewModelScope.launch {
-            repo.recordCocokkanKataResult(level, score, stars, matchedPairs, mistakes, passed)
+        val sessionKey = "ck_${level}_${UUID.randomUUID()}"
+        viewModelScope.launch(NonCancellable) {
+            repo.recordCocokkanKataResult(
+                level = level,
+                score = score,
+                stars = stars,
+                matchedPairs = matchedPairs,
+                mistakes = mistakes,
+                passed = passed,
+                sessionKey = sessionKey
+            )
         }
     }
 
@@ -290,15 +332,17 @@ class GplMainViewModel(application: Application) : AndroidViewModel(application)
         mistakes: Int,
         passed: Boolean
     ) {
-        viewModelScope.launch {
-            repo.recordSusunKalimatResult(level, score, stars, correctCount, mistakes, passed)
-        }
-    }
-
-    fun unlockBonusGame(gameId: String, viaAd: Boolean) {
-        viewModelScope.launch {
-            repo.unlockBonusGame(gameId, viaAd)
-            audio.play(GplSfx.LEVEL_WIN)
+        val sessionKey = "sk_${level}_${UUID.randomUUID()}"
+        viewModelScope.launch(NonCancellable) {
+            repo.recordSusunKalimatResult(
+                level = level,
+                score = score,
+                stars = stars,
+                correctCount = correctCount,
+                mistakes = mistakes,
+                passed = passed,
+                sessionKey = sessionKey
+            )
         }
     }
 
@@ -315,7 +359,8 @@ class GplMainViewModel(application: Application) : AndroidViewModel(application)
         historyTitle: String,
         detail: String
     ) {
-        viewModelScope.launch {
+        val sessionKey = "${gameId}_${level}_${UUID.randomUUID()}"
+        viewModelScope.launch(NonCancellable) {
             repo.recordBonusGameResult(
                 gameId = gameId,
                 level = level,
@@ -327,37 +372,45 @@ class GplMainViewModel(application: Application) : AndroidViewModel(application)
                 passed = passed,
                 historyType = historyType,
                 historyTitle = historyTitle,
-                detail = detail
+                detail = detail,
+                sessionKey = sessionKey
             )
         }
     }
 
     fun recordQuizSession(modeTitle: String, score: Int, total: Int, correct: Int) {
-        viewModelScope.launch {
-            repo.recordQuizSession(modeTitle, score, total, correct)
+        val sessionKey = "quiz_${UUID.randomUUID()}"
+        viewModelScope.launch(NonCancellable) {
+            repo.recordQuizSession(
+                modeTitle = modeTitle,
+                score = score,
+                totalQuestions = total,
+                correctAnswers = correct,
+                sessionKey = sessionKey
+            )
         }
     }
 
     fun clearLearningHistory() {
-        viewModelScope.launch {
+        viewModelScope.launch(NonCancellable) {
             repo.clearLearningHistory()
         }
     }
 
     fun clearCoinTransactions() {
-        viewModelScope.launch {
+        viewModelScope.launch(NonCancellable) {
             repo.clearCoinTransactions()
         }
     }
 
     fun resetGameProgress(gameId: String) {
-        viewModelScope.launch {
+        viewModelScope.launch(NonCancellable) {
             repo.resetGameProgress(gameId)
         }
     }
 
     fun saveCustomPuzzlePhoto(photo: CustomPuzzlePhotoEntity) {
-        viewModelScope.launch {
+        viewModelScope.launch(NonCancellable) {
             repo.saveCustomPuzzlePhoto(photo)
         }
     }
@@ -373,21 +426,25 @@ class GplMainViewModel(application: Application) : AndroidViewModel(application)
         elapsedSeconds: Int,
         mistakes: Int
     ): Pair<Boolean, Boolean> {
-        return repo.recordCustomPuzzleSession(
-            photoId = photoId,
-            photoTitle = photoTitle,
-            mode = mode,
-            cols = cols,
-            rows = rows,
-            status = status,
-            moves = moves,
-            elapsedSeconds = elapsedSeconds,
-            mistakes = mistakes
-        )
+        val sessionKey = "cp_${photoId}_${status}_${UUID.randomUUID()}"
+        return kotlinx.coroutines.withContext(NonCancellable) {
+            repo.recordCustomPuzzleSession(
+                photoId = photoId,
+                photoTitle = photoTitle,
+                mode = mode,
+                cols = cols,
+                rows = rows,
+                status = status,
+                moves = moves,
+                elapsedSeconds = elapsedSeconds,
+                mistakes = mistakes,
+                sessionKey = sessionKey
+            )
+        }
     }
 
     fun deleteCustomPuzzlePhoto(photoId: String) {
-        viewModelScope.launch {
+        viewModelScope.launch(NonCancellable) {
             repo.deleteCustomPuzzlePhoto(photoId)
         }
     }

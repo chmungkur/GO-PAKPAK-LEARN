@@ -3,7 +3,6 @@ package com.gopakpak.learn
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
-import android.widget.FrameLayout
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.StateRestorationTester
@@ -82,7 +81,6 @@ class GplCompatibility152Test {
                     onRecordWordQuestResult = { _, _, _, _, _, _, _ -> },
                     onRecordCocokkanKataResult = { _, _, _, _, _, _ -> },
                     onRecordSusunKalimatResult = { _, _, _, _, _, _ -> },
-                    onUnlockBonusGame = { _, _ -> },
                     onRecordBonusGameResult = { _, _, _, _, _, _, _, _, _, _, _ -> },
                     onRecordQuizSession = { _, _, _, _ -> },
                     onClearHistory = {},
@@ -131,7 +129,6 @@ class GplCompatibility152Test {
                     onRecordWordQuestResult = { _, _, _, _, _, _, _ -> },
                     onRecordCocokkanKataResult = { _, _, _, _, _, _ -> },
                     onRecordSusunKalimatResult = { _, _, _, _, _, _ -> },
-                    onUnlockBonusGame = { _, _ -> },
                     onRecordBonusGameResult = { _, _, _, _, _, _, _, _, _, _, _ -> },
                     onRecordQuizSession = { _, _, _, _ -> },
                     onClearHistory = {},
@@ -251,9 +248,8 @@ class GplCompatibility152Test {
     }
 
     @Test
-    fun bannerDestroyAndAudioForegroundLifecycleRunSafely() {
+    fun audioForegroundLifecycleAndReminderRunSafely() {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        val container = FrameLayout(context)
         val owner = object : LifecycleOwner {
             private val reg = LifecycleRegistry(this).apply {
                 currentState = Lifecycle.State.RESUMED
@@ -261,7 +257,6 @@ class GplCompatibility152Test {
             override val lifecycle: Lifecycle get() = reg
         }
         assertEquals(Lifecycle.State.RESUMED, owner.lifecycle.currentState)
-        GPLBannerAd.destroy(container)
 
         val audio = GPLAudioManager.getInstance(context)
         audio.onForegroundChanged(true)

@@ -56,7 +56,6 @@ import com.gopakpak.learn.UmpamaItem
 import com.gopakpak.learn.data.content.PakpakContentRepository
 import com.gopakpak.learn.ui.components.GplCenteredContainer
 import com.gopakpak.learn.ui.components.GplEmptyState
-import com.gopakpak.learn.ui.components.GplNativeAd
 import com.gopakpak.learn.ui.components.GplSearchBar
 import com.gopakpak.learn.ui.theme.LocalGplColors
 import com.gopakpak.learn.ui.theme.LoraFontFamily
@@ -263,19 +262,6 @@ fun UmpamaScreen(
             }
         }
 
-        if (
-            showDailyOnly &&
-            todayItem != null &&
-            searchQuery.isBlank() &&
-            visibleList.size == 1 &&
-            visibleList.first().id == todayItem.id
-        ) {
-            item(key = "umpama_daily_native_ad") {
-                GplCenteredContainer {
-                    GplNativeAd()
-                }
-            }
-        }
     }
 
     selectedItem?.let { item ->

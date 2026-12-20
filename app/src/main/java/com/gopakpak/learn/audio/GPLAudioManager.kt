@@ -30,8 +30,16 @@ class GPLAudioManager private constructor(context: Context) {
         .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
         .build()
     private var focusRequest: AudioFocusRequest? = null
+    private var voFocusRequest: AudioFocusRequest? = null
     @Volatile private var hasAudioFocus: Boolean = false
+    @Volatile private var hasVoAudioFocus: Boolean = false
     @Volatile private var duckedByFocus: Boolean = false
+    @Volatile private var duckedByVoiceOver: Boolean = false
+
+    private val voSpeechAttributes = AudioAttributes.Builder()
+        .setUsage(AudioAttributes.USAGE_GAME)
+        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+        .build()
 
     private val focusChangeListener = AudioManager.OnAudioFocusChangeListener { focusChange ->
         when (focusChange) {
@@ -42,7 +50,7 @@ class GPLAudioManager private constructor(context: Context) {
             }
             AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> {
                 duckedByFocus = true
-                bgmPlayer?.setVolume(bgmVolume * 0.25f, bgmVolume * 0.25f)
+                applyEffectiveBgmVolume()
             }
             AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
                 hasAudioFocus = false
@@ -58,6 +66,12 @@ class GPLAudioManager private constructor(context: Context) {
         }
     }
 
+    private val voFocusChangeListener = AudioManager.OnAudioFocusChangeListener { focusChange ->
+        if (focusChange == AudioManager.AUDIOFOCUS_LOSS || focusChange == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) {
+            hasVoAudioFocus = false
+        }
+    }
+
     @Volatile var soundEnabled: Boolean = true
         private set
     @Volatile var bgmEnabled: Boolean = false
@@ -66,10 +80,29 @@ class GPLAudioManager private constructor(context: Context) {
         private set
     @Volatile var bgmVolume: Float = 0.35f
         private set
+    @Volatile var voiceOverEnabled: Boolean = true
+        private set
+    @Volatile var voiceOverVolume: Float = 0.90f
+        private set
     @Volatile private var isForeground: Boolean = false
+
+    val voiceOverCoordinator: GplVoiceOverCoordinator = GplVoiceOverCoordinator(
+        assetResolver = AndroidVoiceOverAssetResolver(appContext),
+        playbackBackend = AndroidMediaVoiceOverBackend(appContext),
+        onActiveStateChanged = { active -> onVoiceOverActiveChanged(active) }
+    )
+
+    @androidx.annotation.VisibleForTesting
+    val isBgmDuckedByVoiceOverForTest: Boolean
+        get() = duckedByVoiceOver
+
+    @androidx.annotation.VisibleForTesting
+    val effectiveBgmVolumeForTest: Float
+        get() = calculateEffectiveBgmVolume()
 
     init {
         initSoundPool()
+        voiceOverCoordinator.updateSettings(voiceOverEnabled, voiceOverVolume)
     }
 
     private fun initSoundPool() {
@@ -125,6 +158,13 @@ class GPLAudioManager private constructor(context: Context) {
         syncBgmState()
     }
 
+    fun applyVoiceOverSettings(enabled: Boolean, volume: Float) {
+        val normalized = volume.coerceIn(0f, 1f)
+        this.voiceOverEnabled = enabled
+        this.voiceOverVolume = normalized
+        voiceOverCoordinator.updateSettings(enabled, normalized)
+    }
+
     fun play(sfx: GplSfx) {
         if (!soundEnabled || sfxVolume <= 0.01f) return
         val id = sfxIds[sfx] ?: return
@@ -135,10 +175,81 @@ class GPLAudioManager private constructor(context: Context) {
         }
     }
 
-    fun onForegroundChanged(foreground: Boolean) {
-        if (isForeground == foreground) return
-        isForeground = foreground
-        syncBgmState()
+    fun onForegroundChanged(foreground: Boolean, fromConfigChange: Boolean = false) {
+        if (!foreground) {
+            voiceOverCoordinator.onAppForegroundChanged(false, fromConfigChange = fromConfigChange)
+        }
+        if (isForeground != foreground) {
+            isForeground = foreground
+            syncBgmState()
+        }
+        if (foreground) {
+            voiceOverCoordinator.onAppForegroundChanged(true, fromConfigChange = fromConfigChange)
+        }
+    }
+
+    private fun onVoiceOverActiveChanged(active: Boolean) {
+        duckedByVoiceOver = active
+        applyEffectiveBgmVolume()
+        if (active) {
+            if (!hasAudioFocus) {
+                requestVoTransientFocus()
+            }
+        } else {
+            abandonVoFocus()
+        }
+    }
+
+    private fun calculateEffectiveBgmVolume(): Float {
+        return when {
+            duckedByFocus && duckedByVoiceOver -> bgmVolume * 0.18f
+            duckedByVoiceOver -> bgmVolume * 0.22f
+            duckedByFocus -> bgmVolume * 0.25f
+            else -> bgmVolume
+        }
+    }
+
+    private fun applyEffectiveBgmVolume() {
+        val vol = calculateEffectiveBgmVolume()
+        runCatching { bgmPlayer?.setVolume(vol, vol) }
+    }
+
+    private fun requestVoTransientFocus() {
+        if (hasVoAudioFocus || hasAudioFocus) return
+        val am = audioManager ?: return
+        val result = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val req = voFocusRequest ?: AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
+                .setAudioAttributes(voSpeechAttributes)
+                .setAcceptsDelayedFocusGain(false)
+                .setWillPauseWhenDucked(false)
+                .setOnAudioFocusChangeListener(voFocusChangeListener)
+                .build()
+                .also { voFocusRequest = it }
+            am.requestAudioFocus(req)
+        } else {
+            @Suppress("DEPRECATION")
+            am.requestAudioFocus(
+                voFocusChangeListener,
+                AudioManager.STREAM_MUSIC,
+                AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK
+            )
+        }
+        hasVoAudioFocus = result == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
+    }
+
+    private fun abandonVoFocus() {
+        if (!hasVoAudioFocus) return
+        val am = audioManager ?: run {
+            hasVoAudioFocus = false
+            return
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            voFocusRequest?.let { runCatching { am.abandonAudioFocusRequest(it) } }
+        } else {
+            @Suppress("DEPRECATION")
+            runCatching { am.abandonAudioFocus(voFocusChangeListener) }
+        }
+        hasVoAudioFocus = false
     }
 
     private fun requestBgmFocus(): Boolean {
@@ -200,7 +311,7 @@ class GPLAudioManager private constructor(context: Context) {
                         true
                     }
                 }?.also { bgmPlayer = it }
-                val targetVol = if (duckedByFocus) bgmVolume * 0.25f else bgmVolume
+                val targetVol = calculateEffectiveBgmVolume()
                 player?.setVolume(targetVol, targetVol)
                 if (player != null && !player.isPlaying) {
                     player.start()
@@ -232,6 +343,8 @@ class GPLAudioManager private constructor(context: Context) {
     }
 
     fun release() {
+        voiceOverCoordinator.release()
+        abandonVoFocus()
         releaseBgmPlayer()
         try {
             soundPool?.release()

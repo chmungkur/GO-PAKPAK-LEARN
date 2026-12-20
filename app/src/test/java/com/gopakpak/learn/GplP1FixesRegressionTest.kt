@@ -784,7 +784,7 @@ class GplP1FixesRegressionTest {
         assertEquals(0, recordedStars)
         assertEquals(false, recordedPassed)
 
-        // Replay Level 1 with 2/4 correct -> PASS with 2 stars
+        // Replay Level 1 with 2/4 correct -> PASS with 1 star (4-question curve: 2/4->1★, 3/4->2★, 4/4->3★)
         composeRule.onNodeWithText("Main Lagi").performScrollTo().performClick()
         for (round in 0 until 4) {
             val candidates = if (round < 2) rightAnswersLv1 else wrongAnswersLv1
@@ -796,8 +796,8 @@ class GplP1FixesRegressionTest {
         }
         composeRule.onNodeWithTag("tg_result_card").assertIsDisplayed()
         composeRule.onNodeWithText("Level 1 Selesai!").assertIsDisplayed()
-        composeRule.onNodeWithContentDescription("Perolehan 2 dari 3 bintang").assertIsDisplayed()
-        assertEquals(2, recordedStars)
+        composeRule.onNodeWithContentDescription("Perolehan 1 dari 3 bintang").assertIsDisplayed()
+        assertEquals(1, recordedStars)
         assertEquals(true, recordedPassed)
     }
 

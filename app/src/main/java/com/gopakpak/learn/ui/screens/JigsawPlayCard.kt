@@ -28,11 +28,13 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -45,8 +47,12 @@ import com.gopakpak.learn.puzzle.JigsawHintResult
 import com.gopakpak.learn.puzzle.JigsawPuzzleAssets
 import com.gopakpak.learn.puzzle.JigsawPuzzleEngine
 import com.gopakpak.learn.ui.components.CoinActionTransactionGuard
-import com.gopakpak.learn.ui.components.GplRewardedCoinsButton
 import com.gopakpak.learn.ui.theme.LocalGplColors
+
+private val jigsawHintSaver = listSaver<JigsawHintResult?, Int>(
+    save = { hint -> if (hint == null) emptyList() else listOf(hint.pieceId, hint.targetSlot) },
+    restore = { list -> if (list.size == 2) JigsawHintResult(list[0], list[1]) else null }
+)
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -66,14 +72,27 @@ fun JigsawPlayCard(
     onPlaySfx: (GplSfx) -> Unit,
     onNotice: (String) -> Unit,
     solved: Boolean,
-    rewardSourceLabel: String,
     sessionKey: Any = Unit,
+    onHintActiveChanged: (Boolean) -> Unit = {},
+    onHintActivated: () -> Unit = {},
+    onHintUnavailable: () -> Unit = {},
+    onInsufficientCoinsForHint: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val gplColors = LocalGplColors.current
     var selectedPieceId by rememberSaveable(sessionKey, cols, rows, tray.size) { mutableStateOf<Int?>(null) }
     var showGhostGuide by rememberSaveable { mutableStateOf(true) }
-    var activeHint by remember(sessionKey, slots) { mutableStateOf<JigsawHintResult?>(null) }
+    var activeHint by rememberSaveable(
+        sessionKey,
+        slots,
+        stateSaver = jigsawHintSaver
+    ) { mutableStateOf<JigsawHintResult?>(null) }
+    val validActiveHint = activeHint?.takeIf { hint ->
+        hint.pieceId in tray && slots.getOrNull(hint.targetSlot) == null
+    }
+    LaunchedEffect(validActiveHint != null) {
+        onHintActiveChanged(validActiveHint != null)
+    }
     val hintGuard = remember(sessionKey) { CoinActionTransactionGuard() }
     val hintBusy by hintGuard.isInFlight.collectAsState()
 
@@ -98,7 +117,7 @@ fun JigsawPlayCard(
                 tray = tray,
                 assets = assets,
                 selectedPieceId = safeSelectedPieceId,
-                hint = activeHint,
+                hint = validActiveHint,
                 showNumbers = showNumbers,
                 showGhostGuide = showGhostGuide,
                 onSelectPiece = { pieceId ->
@@ -118,7 +137,7 @@ fun JigsawPlayCard(
                 }
             )
 
-            activeHint?.let { hint ->
+            validActiveHint?.let { hint ->
                 Spacer(Modifier.height(10.dp))
                 Surface(
                     shape = RoundedCornerShape(12.dp),
@@ -197,12 +216,13 @@ fun JigsawPlayCard(
             val scope = androidx.compose.runtime.rememberCoroutineScope()
             Spacer(Modifier.height(8.dp))
             OutlinedButton(
-                enabled = assets != null && activeHint == null && !hintBusy && !solved && tray.isNotEmpty(),
+                enabled = assets != null && validActiveHint == null && !hintBusy && !solved && tray.isNotEmpty(),
                 onClick = {
-                    if (hintBusy || activeHint != null || solved) return@OutlinedButton
+                    if (hintBusy || validActiveHint != null || solved) return@OutlinedButton
                     val found = JigsawPuzzleEngine.findBestHint(slots, tray, cols, rows)
                     if (found == null) {
                         onNotice("Semua kepingan sudah terpasang!")
+                        onHintUnavailable()
                         return@OutlinedButton
                     }
                     hintGuard.launchExclusive(
@@ -219,12 +239,14 @@ fun JigsawPlayCard(
                                 activeHint = found
                                 selectedPieceId = found.pieceId
                                 onPlaySfx(GplSfx.TAP)
+                                onHintActivated()
                             } else {
                                 onEarnCoins(15, "Pengembalian Hint Jigsaw")
                                 onNotice("Papan berubah saat memproses petunjuk. Koin dikembalikan.")
                             }
                         } else {
                             onNotice("Koin tidak cukup (butuh 15 koin).")
+                            onInsufficientCoinsForHint()
                         }
                     }
                 },
@@ -235,15 +257,8 @@ fun JigsawPlayCard(
             ) {
                 Icon(Icons.Rounded.Lightbulb, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(6.dp))
-                Text(if (activeHint != null) "Pasangan Sudah Disorot" else "Sorot Pasangan Cocok (15 Koin)")
+                Text(if (validActiveHint != null) "Pasangan Sudah Disorot" else "Sorot Pasangan Cocok (15 Koin)")
             }
-
-            Spacer(Modifier.height(8.dp))
-            GplRewardedCoinsButton(
-                rewardSourceLabel = rewardSourceLabel,
-                onCoinsEarned = onEarnCoins,
-                onStatusMessage = onNotice
-            )
         }
     }
 }

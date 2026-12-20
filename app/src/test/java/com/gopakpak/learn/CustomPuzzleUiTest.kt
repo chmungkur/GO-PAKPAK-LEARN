@@ -285,4 +285,105 @@ class CustomPuzzleUiTest {
 
         CustomPuzzleStorage.deletePhotoFiles(saved.imagePath, saved.thumbPath)
     }
+
+    @Test
+    fun customPhotoPlayExitConfirmationPausesTimerCancelsSafelyAndRecordsAbandonedOnConfirm() {
+        val context = composeRule.activity
+        val bmp = Bitmap.createBitmap(320, 320, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.YELLOW) }
+        val saved = runBlocking { CustomPuzzleStorage.saveCroppedPhoto(context, bmp, 1f, 0f, 0f)!! }
+        bmp.recycle()
+
+        val photo = CustomPuzzlePhotoEntity(
+            photoId = saved.photoId,
+            title = "Uji Keluar Puzzle",
+            imagePath = saved.imagePath,
+            thumbPath = saved.thumbPath,
+            sourceType = "GALLERY",
+            defaultMode = "SLIDING",
+            defaultCols = 3,
+            defaultRows = 3
+        )
+        val recordedStatuses = mutableListOf<String>()
+        val state = GplUiState(
+            profile = LearnerProfileEntity(coins = 100),
+            settings = UserSettingsEntity(soundEnabled = false),
+            customPuzzlePhotos = listOf(photo)
+        )
+
+        composeRule.setContent {
+            GplAppTheme(darkTheme = false) {
+                PuzzleGambarSendiriScreen(
+                    uiState = state,
+                    onPlaySfx = {},
+                    onSpendCoins = { _, _ -> true },
+                    onRecordSession = { _, _, _, _, _, status, _, _, _ ->
+                        recordedStatuses.add(status)
+                        false to false
+                    }
+                )
+            }
+        }
+
+        // Enter Sliding arena
+        composeRule.onNodeWithTag("cp_play_${photo.photoId}").performScrollTo().performClick()
+        composeRule.onNodeWithTag("cp_launch_start_btn").performClick()
+        composeRule.waitUntil(timeoutMillis = 8_000) {
+            composeRule.onAllNodesWithTag("pz_board").fetchSemanticsNodes().isNotEmpty()
+        }
+
+        // With 0 active progress, Koleksi exits immediately without dialog and without ABANDONED
+        composeRule.onNodeWithTag("cp_exit_collection_btn").performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("cp_play_${photo.photoId}").fetchSemanticsNodes().isNotEmpty()
+        }
+        assertTrue(composeRule.onAllNodesWithTag("gpl_exit_confirm_dialog").fetchSemanticsNodes().isEmpty())
+        assertTrue(recordedStatuses.isEmpty())
+
+        // Re-enter and make 1 legal move
+        composeRule.onNodeWithTag("cp_play_${photo.photoId}").performScrollTo().performClick()
+        composeRule.onNodeWithTag("cp_launch_start_btn").performClick()
+        composeRule.waitUntil(timeoutMillis = 8_000) {
+            composeRule.onAllNodes(androidx.compose.ui.test.hasContentDescription("dapat digeser", substring = true))
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onAllNodes(androidx.compose.ui.test.hasContentDescription("dapat digeser", substring = true))[0]
+            .performClick()
+
+        // Wait until timer reaches at least 1d (advance clock cleanly)
+        composeRule.mainClock.advanceTimeBy(1_200L)
+        composeRule.waitForIdle()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithText("1d", substring = true).fetchSemanticsNodes().isNotEmpty()
+        }
+
+        // Request exit -> dialog appears, timer pauses, no ABANDONED yet
+        composeRule.onNodeWithTag("cp_exit_collection_btn").performClick()
+        composeRule.onNodeWithTag("gpl_exit_confirm_dialog").assertIsDisplayed()
+        assertTrue(recordedStatuses.isEmpty())
+
+        // Even while time passes with dialog open, timer stays paused
+        composeRule.mainClock.advanceTimeBy(2_200L)
+        composeRule.waitForIdle()
+
+        // Cancel exit ("Lanjutkan") -> stays in arena with timer still at 1d
+        composeRule.onNodeWithTag("gpl_exit_confirm_stay").performClick()
+        composeRule.waitUntil(timeoutMillis = 3_000) {
+            composeRule.onAllNodesWithTag("gpl_exit_confirm_dialog").fetchSemanticsNodes().isEmpty()
+        }
+        composeRule.onNodeWithText("Waktu: 1d", substring = true).assertIsDisplayed()
+        assertTrue(recordedStatuses.isEmpty())
+
+        // Open dialog again and Confirm exit ("Keluar") -> leaves arena and records ABANDONED once
+        composeRule.onNodeWithTag("cp_exit_collection_btn").performClick()
+        composeRule.onNodeWithTag("gpl_exit_confirm_dialog").assertIsDisplayed()
+        composeRule.onNodeWithTag("gpl_exit_confirm_leave").performClick()
+
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("cp_play_${photo.photoId}").fetchSemanticsNodes().isNotEmpty() &&
+                recordedStatuses.size == 1
+        }
+        assertEquals(listOf("ABANDONED"), recordedStatuses)
+
+        CustomPuzzleStorage.deletePhotoFiles(saved.imagePath, saved.thumbPath)
+    }
 }

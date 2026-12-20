@@ -30,6 +30,7 @@ object CustomPuzzleStorage {
 
     private const val CUSTOM_PUZZLES_DIR = "custom_puzzles"
     private const val CAMERA_CACHE_DIR = "custom_puzzle_camera"
+    private const val EDITOR_STAGING_DIR = "custom_puzzle_editor"
 
     fun createTempCameraCaptureUri(context: Context): Pair<File, Uri> {
         val cacheDir = File(context.cacheDir, CAMERA_CACHE_DIR).apply { mkdirs() }
@@ -84,6 +85,51 @@ object CustomPuzzleStorage {
 
             applyExifOrientation(decoded, orientation)
         }.getOrNull()
+    }
+
+    /**
+     * Decodes a picked or captured image URI with EXIF normalization and stages it into
+     * app cache so the crop editor can safely reload across configuration changes without
+     * holding or serializing a Bitmap inside SavedState.
+     */
+    suspend fun stageUriForEditor(
+        context: Context,
+        uri: Uri,
+        maxDimensionPx: Int = 1440
+    ): String? = withContext(Dispatchers.IO) {
+        val decoded = decodeUriForEditor(context, uri, maxDimensionPx) ?: return@withContext null
+        try {
+            val dir = File(context.cacheDir, EDITOR_STAGING_DIR).apply { mkdirs() }
+            val cutoff = System.currentTimeMillis() - 2L * 3600L * 1000L
+            dir.listFiles()?.forEach { old ->
+                if (old.isFile && old.lastModified() < cutoff) {
+                    old.delete()
+                }
+            }
+            val stagedFile = File(
+                dir,
+                "edit_${System.currentTimeMillis()}_${UUID.randomUUID().toString().take(8)}.jpg"
+            )
+            FileOutputStream(stagedFile).use { out ->
+                decoded.compress(Bitmap.CompressFormat.JPEG, 92, out)
+            }
+            stagedFile.absolutePath
+        } catch (_: Throwable) {
+            null
+        } finally {
+            if (!decoded.isRecycled) decoded.recycle()
+        }
+    }
+
+    suspend fun decodeStagedEditorBitmap(filePath: String): Bitmap? = withContext(Dispatchers.IO) {
+        val file = File(filePath)
+        if (!file.exists() || !file.isFile) return@withContext null
+        runCatching { BitmapFactory.decodeFile(file.absolutePath) }.getOrNull()
+    }
+
+    fun deleteStagedEditorFile(filePath: String?) {
+        if (filePath.isNullOrBlank()) return
+        runCatching { File(filePath).takeIf { it.exists() }?.delete() }
     }
 
     internal fun applyExifOrientation(bitmap: Bitmap, orientation: Int): Bitmap {
@@ -195,6 +241,27 @@ object CustomPuzzleStorage {
                 thumbPath = thumbFile.absolutePath
             )
         }.getOrNull()
+    }
+
+    suspend fun saveCroppedPhotoFromPath(
+        context: Context,
+        stagedFilePath: String,
+        zoom: Float,
+        panXFraction: Float,
+        panYFraction: Float
+    ): SavedCustomPhotoFiles? = withContext(Dispatchers.IO) {
+        val source = decodeStagedEditorBitmap(stagedFilePath) ?: return@withContext null
+        try {
+            saveCroppedPhoto(
+                context = context,
+                source = source,
+                zoom = zoom,
+                panXFraction = panXFraction,
+                panYFraction = panYFraction
+            )
+        } finally {
+            if (!source.isRecycled) source.recycle()
+        }
     }
 
     fun deletePhotoFiles(imagePath: String, thumbPath: String) {

@@ -102,7 +102,7 @@ object PuzzleShareHelper {
             style = Paint.Style.STROKE
             strokeWidth = 8f
         }
-        val sourceBmp = runCatching { BitmapFactory.decodeFile(summary.imagePath) }.getOrNull()
+        val sourceBmp = runCatching { decodeBoundedBitmap(summary.imagePath, reqSizePx = 900) }.getOrNull()
         if (sourceBmp != null) {
             try {
                 val imgPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
@@ -185,13 +185,19 @@ object PuzzleShareHelper {
         return bitmap
     }
 
+    internal const val PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=com.gopakpak.learn"
+
+    internal fun buildShareCaption(summary: PuzzleShareSummary): String = buildString {
+        append("Saya baru menyelesaikan Puzzle \"${summary.photoTitle}\" ")
+        append("(${summary.modeLabel} ${summary.gridLabel}) ")
+        append("dalam ${CustomPuzzleStorage.formatDuration(summary.elapsedSeconds)} ")
+        append("dengan ${summary.moves} langkah di GO PAKPAK LEARN!\n\n")
+        append("Mainkan sendiri dan rasakan sensasinya! Download sekarang di Play Store:\n")
+        append(PLAY_STORE_URL)
+    }
+
     fun buildShareChooserIntent(uri: Uri, summary: PuzzleShareSummary): Intent {
-        val shareText = buildString {
-            append("Saya baru menyelesaikan Puzzle \"${summary.photoTitle}\" ")
-            append("(${summary.modeLabel} ${summary.gridLabel}) ")
-            append("dalam ${CustomPuzzleStorage.formatDuration(summary.elapsedSeconds)} ")
-            append("dengan ${summary.moves} langkah di GO PAKPAK LEARN!")
-        }
+        val shareText = buildShareCaption(summary)
         val sendIntent = Intent(Intent.ACTION_SEND).apply {
             type = "image/png"
             putExtra(Intent.EXTRA_STREAM, uri)
@@ -199,5 +205,21 @@ object PuzzleShareHelper {
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
         return Intent.createChooser(sendIntent, "Bagikan Hasil Puzzle")
+    }
+
+    internal fun decodeBoundedBitmap(path: String, reqSizePx: Int = 900): Bitmap? {
+        val file = File(path)
+        if (!file.exists() || !file.isFile) return null
+        val safeReq = reqSizePx.coerceIn(128, 1200)
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(file.absolutePath, bounds)
+        val rawMin = minOf(bounds.outWidth, bounds.outHeight)
+        if (rawMin <= 0) return null
+        var sampleSize = 1
+        while (rawMin / (sampleSize * 2) >= safeReq) {
+            sampleSize *= 2
+        }
+        val opts = BitmapFactory.Options().apply { inSampleSize = sampleSize }
+        return BitmapFactory.decodeFile(file.absolutePath, opts)
     }
 }

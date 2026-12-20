@@ -30,6 +30,7 @@ import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Numbers
+import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Visibility
@@ -66,20 +67,20 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import com.gopakpak.learn.GPLAdsManager
 import com.gopakpak.learn.R
 import com.gopakpak.learn.audio.GplSfx
+import com.gopakpak.learn.audio.GplVoiceClip
+import com.gopakpak.learn.audio.GplVoiceOverCoordinator
+import com.gopakpak.learn.audio.VoiceOverRequestItem
 import com.gopakpak.learn.data.local.GplRepository
 import com.gopakpak.learn.puzzle.JigsawPuzzleAssets
 import com.gopakpak.learn.puzzle.JigsawPuzzleEngine
@@ -90,16 +91,17 @@ import com.gopakpak.learn.puzzle.PuzzleMoveDirection
 import com.gopakpak.learn.puzzle.SlicedPuzzleAssets
 import com.gopakpak.learn.puzzle.SlidingPuzzleEngine
 import com.gopakpak.learn.ui.components.CoinActionTransactionGuard
-import com.gopakpak.learn.ui.components.GplAdaptiveBannerSlot
 import com.gopakpak.learn.ui.components.GplAnimatedProgressBar
 import com.gopakpak.learn.ui.components.GplCenteredContainer
 import com.gopakpak.learn.ui.components.GplConfettiBurstOverlay
 import com.gopakpak.learn.ui.components.GplGameProgressSummaryPill
+import com.gopakpak.learn.ui.components.GplNoticeToast
 import com.gopakpak.learn.ui.components.GplRewardBannerPill
-import com.gopakpak.learn.ui.components.GplRewardedCoinsButton
 import com.gopakpak.learn.ui.components.GplStarRatingRow
-import com.gopakpak.learn.ui.components.findActivity
+import com.gopakpak.learn.ui.components.MutableLongBookmark
 import com.gopakpak.learn.ui.components.intListSaver
+import com.gopakpak.learn.ui.components.longBookmarkSaver
+import com.gopakpak.learn.ui.components.rememberIsForeground
 import com.gopakpak.learn.ui.theme.LocalGplColors
 import com.gopakpak.learn.ui.viewmodel.GplUiState
 import kotlinx.coroutines.Dispatchers
@@ -211,11 +213,10 @@ fun PuzzleGambarScreen(
     onSpendCoins: suspend (Int, String) -> Boolean,
     onRecordResult: (level: Int, score: Int, stars: Int, correctCount: Int, mistakes: Int, passed: Boolean) -> Unit,
     onExitToHub: () -> Unit,
-    onOpenCustomPhotoPuzzle: () -> Unit = {}
+    onOpenCustomPhotoPuzzle: () -> Unit = {},
+    voiceOver: GplVoiceOverCoordinator? = null
 ) {
     val gplColors = LocalGplColors.current
-    val context = LocalContext.current
-    val activity = context.findActivity()
     val scope = rememberCoroutineScope()
 
     val gameSummary = uiState.gameSummaries["puzzle_gambar"]
@@ -231,22 +232,12 @@ fun PuzzleGambarScreen(
     var replaySeed by rememberSaveable { mutableIntStateOf(1) }
     var notice by remember { mutableStateOf<String?>(null) }
 
-    val lifecycleOwner = LocalLifecycleOwner.current
-    var isForeground by remember {
-        mutableStateOf(lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED))
-    }
-    DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            when (event) {
-                Lifecycle.Event.ON_RESUME,
-                Lifecycle.Event.ON_START -> isForeground = true
-                Lifecycle.Event.ON_PAUSE,
-                Lifecycle.Event.ON_STOP -> isForeground = false
-                else -> Unit
-            }
+    val isForeground = rememberIsForeground()
+
+    LaunchedEffect(activeLevel, voiceOver) {
+        if (activeLevel == null) {
+            voiceOver?.exitAllArenas()
         }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -256,184 +247,279 @@ fun PuzzleGambarScreen(
             }
             val listResources = LocalResources.current
             LazyColumn(
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
                 modifier = Modifier
                     .fillMaxSize()
                     .testTag("pz_level_list")
             ) {
                 item {
                     GplCenteredContainer {
+                        val isCustom = selectedCols != selectedRows
                         Card(
-                            shape = RoundedCornerShape(22.dp),
+                            shape = RoundedCornerShape(20.dp),
                             colors = CardDefaults.cardColors(containerColor = gplColors.navy),
-                            modifier = Modifier.fillMaxWidth()
+                            border = BorderStroke(1.dp, gplColors.gold.copy(alpha = 0.30f)),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("pz_settings_card")
                         ) {
-                            Column(modifier = Modifier.padding(18.dp)) {
-                                Text("🧩 Puzzle Gambar Pakpak", style = MaterialTheme.typography.headlineSmall, color = Color.White)
-                                Spacer(Modifier.height(4.dp))
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp, vertical = 10.dp)
+                            ) {
                                 Text(
-                                    text = if (selectedMode == PuzzlePlayMode.SLIDING) {
-                                        "Geser kepingan gambar hingga membentuk karya warisan budaya Pakpak secara utuh!"
-                                    } else {
-                                        "Mode Jigsaw Klasik: pasangkan kepingan saling mengunci tanpa ruang kosong!"
-                                    },
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = Color.White.copy(alpha = 0.86f)
+                                    text = "🧩 Puzzle Gambar Pakpak",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color.White,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
-                                Spacer(Modifier.height(10.dp))
+                                Spacer(Modifier.height(4.dp))
                                 GplGameProgressSummaryPill(
                                     unlockedLevel = unlockedLevel,
                                     maxLevel = puzzleStages.size,
                                     bestScore = gameSummary?.bestScore ?: 0
                                 )
 
-                                Spacer(Modifier.height(12.dp))
-                                Text(
-                                    text = "Mode Permainan:",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = gplColors.gold
-                                )
-                                Spacer(Modifier.height(6.dp))
-                                FlowRow(
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                                Spacer(Modifier.height(8.dp))
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween,
                                     modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Text(
+                                        text = "Mode Permainan",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = gplColors.gold
+                                    )
+                                    Text(
+                                        text = if (selectedMode == PuzzlePlayMode.SLIDING) {
+                                            "Geser kepingan"
+                                        } else {
+                                            "Pasang saling mengunci"
+                                        },
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = Color.White.copy(alpha = 0.72f),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .testTag("pz_mode_row")
                                 ) {
                                     PuzzlePlayMode.entries.forEach { mode ->
                                         val isModeSelected = selectedMode == mode
-                                        Surface(
-                                            shape = RoundedCornerShape(50),
-                                            color = if (isModeSelected) gplColors.gold else Color.White.copy(alpha = 0.12f),
-                                            border = BorderStroke(
-                                                1.dp,
-                                                if (isModeSelected) gplColors.gold else Color.White.copy(alpha = 0.25f)
-                                            ),
+                                        Box(
+                                            contentAlignment = Alignment.Center,
                                             modifier = Modifier
-                                                .clip(RoundedCornerShape(50))
+                                                .weight(1f)
+                                                .minimumInteractiveComponentSize()
+                                                .defaultMinSize(minHeight = 48.dp)
+                                                .clip(RoundedCornerShape(12.dp))
                                                 .clickable {
                                                     onPlaySfx(GplSfx.TAP)
                                                     selectedModeName = mode.name
                                                 }
-                                                .defaultMinSize(minHeight = 48.dp)
+                                                .semantics { selected = isModeSelected }
                                                 .testTag(if (mode == PuzzlePlayMode.SLIDING) "pz_mode_sliding" else "pz_mode_jigsaw")
                                         ) {
-                                            Box(
-                                                contentAlignment = Alignment.Center,
-                                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
+                                            Surface(
+                                                shape = RoundedCornerShape(12.dp),
+                                                color = if (isModeSelected) gplColors.gold else Color.White.copy(alpha = 0.10f),
+                                                border = BorderStroke(
+                                                    1.dp,
+                                                    if (isModeSelected) gplColors.gold else Color.White.copy(alpha = 0.22f)
+                                                ),
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .height(36.dp)
                                             ) {
-                                                Text(
-                                                    text = mode.label,
-                                                    style = MaterialTheme.typography.labelMedium,
-                                                    fontWeight = FontWeight.Bold,
-                                                    color = if (isModeSelected) gplColors.navy else Color.White
-                                                )
+                                                Row(
+                                                    horizontalArrangement = Arrangement.Center,
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    modifier = Modifier
+                                                        .fillMaxSize()
+                                                        .padding(horizontal = 8.dp)
+                                                ) {
+                                                    Text(
+                                                        text = mode.label,
+                                                        style = MaterialTheme.typography.labelMedium,
+                                                        fontWeight = if (isModeSelected) FontWeight.Bold else FontWeight.Medium,
+                                                        color = if (isModeSelected) gplColors.navy else Color.White,
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis
+                                                    )
+                                                }
                                             }
                                         }
                                     }
                                 }
 
-                                Spacer(Modifier.height(12.dp))
-                                Text(
-                                    text = "Ukuran Papan (${selectedCols}×${selectedRows}):",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = gplColors.gold
-                                )
-                                Spacer(Modifier.height(6.dp))
-                                FlowRow(
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween,
                                     modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Text(
+                                        text = "Ukuran Papan",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = gplColors.gold
+                                    )
+                                    Text(
+                                        text = if (isCustom) {
+                                            "Kustom ${selectedCols}×${selectedRows}"
+                                        } else {
+                                            "${selectedCols}×${selectedRows}"
+                                        },
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (isCustom) gplColors.gold else Color.White.copy(alpha = 0.88f)
+                                    )
+                                }
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(3.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .testTag("pz_grid_row")
                                 ) {
                                     PuzzleDifficultyPreset.entries.forEach { preset ->
                                         val isSelected = selectedCols == preset.gridSize && selectedRows == preset.gridSize
-                                        Surface(
-                                            shape = RoundedCornerShape(50),
-                                            color = if (isSelected) gplColors.gold else Color.White.copy(alpha = 0.12f),
-                                            border = BorderStroke(
-                                                1.dp,
-                                                if (isSelected) gplColors.gold else Color.White.copy(alpha = 0.25f)
-                                            ),
+                                        Box(
+                                            contentAlignment = Alignment.Center,
                                             modifier = Modifier
-                                                .clip(RoundedCornerShape(50))
+                                                .weight(1f)
+                                                .minimumInteractiveComponentSize()
+                                                .defaultMinSize(minHeight = 48.dp)
+                                                .clip(RoundedCornerShape(10.dp))
                                                 .clickable {
                                                     onPlaySfx(GplSfx.TAP)
                                                     selectedCols = preset.gridSize
                                                     selectedRows = preset.gridSize
                                                 }
-                                                .defaultMinSize(minHeight = 48.dp)
+                                                .semantics {
+                                                    selected = isSelected
+                                                    contentDescription = "Ukuran papan ${preset.gridSize} kali ${preset.gridSize}"
+                                                }
                                                 .testTag("pz_grid_${preset.gridSize}")
                                         ) {
-                                            Box(
-                                                contentAlignment = Alignment.Center,
-                                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                                            Surface(
+                                                shape = RoundedCornerShape(10.dp),
+                                                color = if (isSelected) gplColors.gold else Color.White.copy(alpha = 0.10f),
+                                                border = BorderStroke(
+                                                    1.dp,
+                                                    if (isSelected) gplColors.gold else Color.White.copy(alpha = 0.22f)
+                                                ),
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .height(34.dp)
                                             ) {
-                                                Text(
-                                                    text = "${preset.gridSize}×${preset.gridSize}",
-                                                    style = MaterialTheme.typography.labelMedium,
-                                                    fontWeight = FontWeight.Bold,
-                                                    color = if (isSelected) gplColors.navy else Color.White
-                                                )
+                                                Box(contentAlignment = Alignment.Center) {
+                                                    Text(
+                                                        text = "${preset.gridSize}×${preset.gridSize}",
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
+                                                        color = if (isSelected) gplColors.navy else Color.White,
+                                                        maxLines = 1,
+                                                        softWrap = false,
+                                                        textAlign = TextAlign.Center
+                                                    )
+                                                }
                                             }
                                         }
                                     }
-                                    val isCustom = selectedCols != selectedRows
-                                    Surface(
-                                        shape = RoundedCornerShape(50),
-                                        color = if (isCustom) gplColors.gold else Color.White.copy(alpha = 0.12f),
-                                        border = BorderStroke(
-                                            1.dp,
-                                            if (isCustom) gplColors.gold else Color.White.copy(alpha = 0.25f)
-                                        ),
+                                    Box(
+                                        contentAlignment = Alignment.Center,
                                         modifier = Modifier
-                                            .clip(RoundedCornerShape(50))
+                                            .size(48.dp)
+                                            .clip(RoundedCornerShape(10.dp))
                                             .clickable {
                                                 onPlaySfx(GplSfx.TAP)
                                                 showCustomDimDialog = true
                                             }
-                                            .defaultMinSize(minHeight = 48.dp)
+                                            .semantics {
+                                                selected = isCustom
+                                                contentDescription = if (isCustom) {
+                                                    "Atur ukuran papan kustom, saat ini ${selectedCols} kali ${selectedRows}"
+                                                } else {
+                                                    "Atur ukuran papan kustom"
+                                                }
+                                            }
                                             .testTag("pz_grid_custom")
                                     ) {
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                                        Surface(
+                                            shape = RoundedCornerShape(10.dp),
+                                            color = if (isCustom) gplColors.gold else Color.White.copy(alpha = 0.12f),
+                                            border = BorderStroke(
+                                                1.dp,
+                                                if (isCustom) gplColors.gold else gplColors.gold.copy(alpha = 0.45f)
+                                            ),
+                                            modifier = Modifier.size(34.dp)
                                         ) {
-                                            Icon(
-                                                imageVector = Icons.Rounded.Tune,
-                                                contentDescription = null,
-                                                tint = if (isCustom) gplColors.navy else Color.White,
-                                                modifier = Modifier.size(14.dp)
-                                            )
-                                            Spacer(Modifier.width(4.dp))
-                                            Text(
-                                                text = if (isCustom) "Kustom ${selectedCols}×${selectedRows}" else "Kustom",
-                                                style = MaterialTheme.typography.labelMedium,
-                                                fontWeight = FontWeight.Bold,
-                                                color = if (isCustom) gplColors.navy else Color.White
-                                            )
+                                            Box(contentAlignment = Alignment.Center) {
+                                                Icon(
+                                                    imageVector = Icons.Rounded.Tune,
+                                                    contentDescription = null,
+                                                    tint = if (isCustom) gplColors.navy else gplColors.gold,
+                                                    modifier = Modifier.size(18.dp)
+                                                )
+                                            }
                                         }
                                     }
                                 }
 
-                                Spacer(Modifier.height(14.dp))
-                                Button(
-                                    onClick = {
-                                        onPlaySfx(GplSfx.TAP)
-                                        onOpenCustomPhotoPuzzle()
-                                    },
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = gplColors.gold,
-                                        contentColor = gplColors.navy
-                                    ),
+                                Box(
+                                    contentAlignment = Alignment.Center,
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .defaultMinSize(minHeight = 48.dp)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .clickable {
+                                            onPlaySfx(GplSfx.TAP)
+                                            onOpenCustomPhotoPuzzle()
+                                        }
                                         .testTag("pz_open_custom_btn")
                                 ) {
-                                    Text(
-                                        text = "📷 Puzzle Gambar Sendiri (${uiState.customPuzzlePhotos.size} Foto)",
-                                        fontWeight = FontWeight.Bold
-                                    )
+                                    Surface(
+                                        shape = RoundedCornerShape(12.dp),
+                                        color = gplColors.gold,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(40.dp)
+                                    ) {
+                                        Row(
+                                            horizontalArrangement = Arrangement.Center,
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            modifier = Modifier
+                                                .fillMaxSize()
+                                                .padding(horizontal = 12.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Rounded.PhotoLibrary,
+                                                contentDescription = null,
+                                                tint = gplColors.navy,
+                                                modifier = Modifier.size(17.dp)
+                                            )
+                                            Spacer(Modifier.width(6.dp))
+                                            Text(
+                                                text = "Puzzle Gambar Sendiri (${uiState.customPuzzlePhotos.size} Foto)",
+                                                style = MaterialTheme.typography.labelLarge,
+                                                fontWeight = FontWeight.Bold,
+                                                color = gplColors.navy,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -551,37 +637,30 @@ fun PuzzleGambarScreen(
 
                 item {
                     GplCenteredContainer {
-                        GplAdaptiveBannerSlot(placement = GPLAdsManager.BannerPlacement.GAME)
-                    }
-                }
-
-                item {
-                    GplCenteredContainer {
                         GameDevelopmentNote()
                     }
                 }
             }
         } else {
-            val stage = puzzleStages.first { it.level == activeLevel }
+            val stage = puzzleStages.firstOrNull { it.level == activeLevel } ?: puzzleStages.first()
             val cols = selectedCols.coerceIn(3, 7)
             val rows = selectedRows.coerceIn(3, 7)
             val totalCells = cols * rows
             val stageShuffleSteps = effectiveShuffleSteps(stage, cols, rows)
 
-            // Sliding assets & state
+            // Sliding assets & state (do NOT key on replaySeed so "Acak Ulang" reuses already-sliced tiles)
             var slicedAssets by remember(stage.imageRes, cols, rows, selectedMode) {
                 mutableStateOf<SlicedPuzzleAssets?>(null)
             }
-            // Jigsaw assets & state (strictly separated)
+            // Jigsaw assets & state (strictly separated; connector shapes depend on replaySeed)
             var jigsawAssets by remember(stage.imageRes, cols, rows, replaySeed, selectedMode) {
                 mutableStateOf<JigsawPuzzleAssets?>(null)
             }
 
             val resources = LocalResources.current
-            LaunchedEffect(stage.imageRes, cols, rows, replaySeed, selectedMode) {
+            LaunchedEffect(stage.imageRes, cols, rows, selectedMode) {
                 if (selectedMode == PuzzlePlayMode.SLIDING) {
                     jigsawAssets = null
-                    slicedAssets = null
                     slicedAssets = PuzzleBitmapSlicer.loadDrawablePuzzleAssets(
                         resources = resources,
                         imageRes = stage.imageRes,
@@ -591,6 +670,10 @@ fun PuzzleGambarScreen(
                     )
                 } else {
                     slicedAssets = null
+                }
+            }
+            LaunchedEffect(stage.imageRes, cols, rows, replaySeed, selectedMode) {
+                if (selectedMode == PuzzlePlayMode.JIGSAW) {
                     jigsawAssets = null
                     jigsawAssets = PuzzleBitmapSlicer.loadDrawableJigsawAssets(
                         resources = resources,
@@ -632,7 +715,11 @@ fun PuzzleGambarScreen(
 
             var boardVersion by rememberSaveable(stage.level, replaySeed, cols, rows) { mutableIntStateOf(0) }
             var moves by rememberSaveable(stage.level, replaySeed, cols, rows, selectedMode) { mutableIntStateOf(0) }
+            val elapsedBookmark = rememberSaveable(stage.level, replaySeed, cols, rows, selectedMode, saver = longBookmarkSaver()) {
+                MutableLongBookmark(0L)
+            }
             var elapsedSeconds by rememberSaveable(stage.level, replaySeed, cols, rows, selectedMode) { mutableIntStateOf(0) }
+            var jigsawHintActive by rememberSaveable(stage.level, replaySeed, cols, rows, selectedMode) { mutableStateOf(false) }
             var showNumbers by rememberSaveable { mutableStateOf(true) }
             var showPreview by rememberSaveable { mutableStateOf(false) }
             var showGridDialog by rememberSaveable { mutableStateOf(false) }
@@ -662,10 +749,23 @@ fun PuzzleGambarScreen(
             var confettiTrigger by remember(stage.level, replaySeed, cols, rows, selectedMode) { mutableIntStateOf(0) }
             var showExitConfirm by rememberSaveable(stage.level, replaySeed, cols, rows, selectedMode) { mutableStateOf(false) }
 
+            val arenaKey = "pz:${stage.level}:$replaySeed:$cols:$rows:${selectedMode.name}"
+            val initialBestScore = remember(arenaKey) { gameSummary?.bestScore ?: 0 }
+
+            DisposableEffect(arenaKey, voiceOver) {
+                voiceOver?.enterArena(arenaKey, solved)
+                onDispose { voiceOver?.suspendArena(arenaKey) }
+            }
+            LaunchedEffect(arenaKey, solved, voiceOver) {
+                voiceOver?.updateArenaFinished(arenaKey, solved)
+            }
+
             fun requestExitStage() {
-                if (moves > 0 && !solved) {
+                val hasActiveProgress = moves > 0 || hintedTilePos != null || jigsawMistakes > 0 || jigsawHintActive
+                if (hasActiveProgress && !solved) {
                     showExitConfirm = true
                 } else {
+                    voiceOver?.exitArena(arenaKey)
                     activeLevel = null
                 }
             }
@@ -681,12 +781,28 @@ fun PuzzleGambarScreen(
             }
 
             val assetsReady = if (selectedMode == PuzzlePlayMode.SLIDING) slicedAssets != null else jigsawAssets != null
+            LaunchedEffect(arenaKey, assetsReady, solved, voiceOver) {
+                if (assetsReady && !solved) {
+                    voiceOver?.trigger(
+                        arenaKey = arenaKey,
+                        clip = if (selectedMode == PuzzlePlayMode.SLIDING) GplVoiceClip.PZ_START_SLIDING else GplVoiceClip.PZ_START_JIGSAW,
+                        dedupKey = "start"
+                    )
+                }
+            }
             val isTimerRunning = !solved && assetsReady && isForeground &&
                 !showPreview && !showGridDialog && !showCustomDimDialog && !showExitConfirm
             LaunchedEffect(stage.level, replaySeed, cols, rows, selectedMode, isTimerRunning) {
-                while (isTimerRunning) {
-                    delay(1000)
-                    elapsedSeconds++
+                if (isTimerRunning) {
+                    val stepMs = 100L
+                    while (true) {
+                        delay(stepMs)
+                        elapsedBookmark.value += stepMs
+                        val sec = (elapsedBookmark.value / 1000L).toInt()
+                        if (sec != elapsedSeconds) {
+                            elapsedSeconds = sec
+                        }
+                    }
                 }
             }
 
@@ -731,10 +847,14 @@ fun PuzzleGambarScreen(
                         }
                         onPlaySfx(GplSfx.LEVEL_WIN)
                         onRecordResult(stage.level, finalScore, stars, totalCells, recordedMistakes, true)
-                        if (stage.level >= 2 && activity != null) {
-                            delay(900)
-                            GPLAdsManager.showInterstitialIfReady(activity)
+                        val isNewRecord = initialBestScore > 0 && finalScore > initialBestScore
+                        val seq = buildList {
+                            add(VoiceOverRequestItem(GplVoiceClip.PZ_COMPLETE, "result_status"))
+                            GplVoiceClip.starClip(stars)?.let { add(VoiceOverRequestItem(it, "result_stars")) }
+                            add(VoiceOverRequestItem(GplVoiceClip.COMMON_REWARD_EARNED, "result_reward"))
+                            if (isNewRecord) add(VoiceOverRequestItem(GplVoiceClip.COMMON_NEW_RECORD, "result_record"))
                         }
+                        voiceOver?.enqueueSequence(arenaKey, seq)
                     }
                 }
             }
@@ -775,9 +895,12 @@ fun PuzzleGambarScreen(
                                     style = MaterialTheme.typography.titleMedium,
                                     color = gplColors.textPrimary
                                 )
-                                Text(
-                                    text = "${selectedMode.label} ${cols}×${rows} • Langkah: $moves • Waktu: ${elapsedSeconds}s",
-                                    style = MaterialTheme.typography.bodySmall,
+                                PuzzleStageSubtitleText(
+                                    modeLabel = selectedMode.label,
+                                    cols = cols,
+                                    rows = rows,
+                                    moves = moves,
+                                    elapsedSecondsProvider = { elapsedSeconds },
                                     color = gplColors.textSecondary
                                 )
                             }
@@ -829,9 +952,21 @@ fun PuzzleGambarScreen(
                                         .fillMaxWidth()
                                         .padding(20.dp)
                                 ) {
-                                    if (previewBmp != null) {
+                                    val fallbackResultBitmap by produceState<ImageBitmap?>(
+                                        initialValue = previewBmp,
+                                        stage.imageRes,
+                                        previewBmp
+                                    ) {
+                                        value = previewBmp ?: PuzzleBitmapSlicer.loadDrawableStageImage(
+                                            resources = resources,
+                                            imageRes = stage.imageRes,
+                                            maxTargetPx = 960
+                                        )
+                                    }
+                                    val displayResultBitmap = previewBmp ?: fallbackResultBitmap
+                                    if (displayResultBitmap != null) {
                                         Image(
-                                            bitmap = previewBmp,
+                                            bitmap = displayResultBitmap,
                                             contentDescription = stage.title,
                                             contentScale = ContentScale.Crop,
                                             modifier = Modifier
@@ -840,14 +975,12 @@ fun PuzzleGambarScreen(
                                                 .clip(RoundedCornerShape(16.dp))
                                         )
                                     } else {
-                                        Image(
-                                            painter = painterResource(id = stage.imageRes),
-                                            contentDescription = stage.title,
-                                            contentScale = ContentScale.Crop,
+                                        Box(
                                             modifier = Modifier
                                                 .fillMaxWidth()
                                                 .aspectRatio((cols.toFloat() / rows.toFloat()).coerceIn(0.65f, 1.5f))
                                                 .clip(RoundedCornerShape(16.dp))
+                                                .background(gplColors.navy.copy(alpha = 0.08f))
                                         )
                                     }
                                     Spacer(Modifier.height(12.dp))
@@ -897,6 +1030,7 @@ fun PuzzleGambarScreen(
                                                     replaySeed = Random.nextInt()
                                                     activeLevel = stage.level + 1
                                                 } else {
+                                                    voiceOver?.exitArena(arenaKey)
                                                     activeLevel = null
                                                 }
                                             },
@@ -1073,10 +1207,12 @@ fun PuzzleGambarScreen(
                                                 when (result) {
                                                     PuzzleHintResult.AlreadySolved -> {
                                                         notice = "Puzzle sudah selesai!"
+                                                        voiceOver?.trigger(arenaKey, GplVoiceClip.COMMON_HINT_UNAVAILABLE)
                                                     }
                                                     PuzzleHintResult.InvalidOrUnsolvable,
                                                     PuzzleHintResult.Unavailable -> {
                                                         notice = "Petunjuk tidak tersedia saat ini (koin tidak dipotong)."
+                                                        voiceOver?.trigger(arenaKey, GplVoiceClip.COMMON_HINT_UNAVAILABLE)
                                                     }
                                                     is PuzzleHintResult.Move -> {
                                                         if (onSpendCoins(15, "Petunjuk Langkah Puzzle")) {
@@ -1085,12 +1221,14 @@ fun PuzzleGambarScreen(
                                                                 hintedEmptyPos = result.emptyPos
                                                                 hintedDirName = result.direction.name
                                                                 onPlaySfx(GplSfx.TAP)
+                                                                voiceOver?.trigger(arenaKey, GplVoiceClip.COMMON_HINT_USED)
                                                             } else {
                                                                 onEarnCoins(15, "Pengembalian Hint Puzzle")
                                                                 notice = "Papan berubah saat memproses petunjuk. Koin dikembalikan."
                                                             }
                                                         } else {
                                                             notice = "Koin tidak cukup (butuh 15 koin)."
+                                                            voiceOver?.trigger(arenaKey, GplVoiceClip.COMMON_COINS_INSUFFICIENT)
                                                         }
                                                     }
                                                 }
@@ -1121,12 +1259,6 @@ fun PuzzleGambarScreen(
                                             )
                                         }
                                     }
-                                    Spacer(Modifier.height(8.dp))
-                                    GplRewardedCoinsButton(
-                                        rewardSourceLabel = "Bonus Iklan Puzzle Gambar",
-                                        onCoinsEarned = onEarnCoins,
-                                        onStatusMessage = { notice = it }
-                                    )
                                 }
                             }
                         }
@@ -1150,15 +1282,20 @@ fun PuzzleGambarScreen(
                                 onPlaceResult = { pieceId, slotIdx, ok ->
                                     moves++
                                     if (ok) {
+                                        val willFinish = jigsawSlots.count { it != null } + 1 >= totalCells
                                         val nextSlots = jigsawSlotValues.toMutableList()
                                         nextSlots[slotIdx] = pieceId
                                         jigsawSlotValues = nextSlots
                                         jigsawTray = jigsawTray.filterNot { it == pieceId }
                                         onPlaySfx(GplSfx.CORRECT)
+                                        if (!willFinish) {
+                                            voiceOver?.trigger(arenaKey, GplVoiceClip.correctVariant(moves))
+                                        }
                                     } else {
                                         jigsawMistakes++
                                         onPlaySfx(GplSfx.WRONG)
                                         notice = "Kepingan #${pieceId + 1} belum cocok di kotak #${slotIdx + 1}."
+                                        voiceOver?.trigger(arenaKey, GplVoiceClip.PZ_JIGSAW_WRONG)
                                     }
                                 },
                                 onSpendCoins = onSpendCoins,
@@ -1166,8 +1303,11 @@ fun PuzzleGambarScreen(
                                 onPlaySfx = onPlaySfx,
                                 onNotice = { notice = it },
                                 solved = solved,
-                                rewardSourceLabel = "Bonus Iklan Puzzle Gambar",
-                                sessionKey = stage.level to replaySeed
+                                sessionKey = stage.level to replaySeed,
+                                onHintActiveChanged = { jigsawHintActive = it },
+                                onHintActivated = { voiceOver?.trigger(arenaKey, GplVoiceClip.COMMON_HINT_USED) },
+                                onHintUnavailable = { voiceOver?.trigger(arenaKey, GplVoiceClip.COMMON_HINT_UNAVAILABLE) },
+                                onInsufficientCoinsForHint = { voiceOver?.trigger(arenaKey, GplVoiceClip.COMMON_COINS_INSUFFICIENT) }
                             )
                         }
                     }
@@ -1190,9 +1330,21 @@ fun PuzzleGambarScreen(
                     },
                     text = {
                         Column {
-                            if (previewBmp != null) {
+                            val fallbackPreviewBitmap by produceState<ImageBitmap?>(
+                                initialValue = previewBmp,
+                                stage.imageRes,
+                                previewBmp
+                            ) {
+                                value = previewBmp ?: PuzzleBitmapSlicer.loadDrawableStageImage(
+                                    resources = resources,
+                                    imageRes = stage.imageRes,
+                                    maxTargetPx = 960
+                                )
+                            }
+                            val displayPreviewBitmap = previewBmp ?: fallbackPreviewBitmap
+                            if (displayPreviewBitmap != null) {
                                 Image(
-                                    bitmap = previewBmp,
+                                    bitmap = displayPreviewBitmap,
                                     contentDescription = stage.title,
                                     contentScale = ContentScale.Crop,
                                     modifier = Modifier
@@ -1201,14 +1353,12 @@ fun PuzzleGambarScreen(
                                         .clip(RoundedCornerShape(14.dp))
                                 )
                             } else {
-                                Image(
-                                    painter = painterResource(id = stage.imageRes),
-                                    contentDescription = stage.title,
-                                    contentScale = ContentScale.Crop,
+                                Box(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .aspectRatio((cols.toFloat() / rows.toFloat()).coerceIn(0.65f, 1.5f))
                                         .clip(RoundedCornerShape(14.dp))
+                                        .background(gplColors.navy.copy(alpha = 0.08f))
                                 )
                             }
                             Spacer(Modifier.height(8.dp))
@@ -1311,8 +1461,13 @@ fun PuzzleGambarScreen(
                         )
                     },
                     text = {
+                        val exitDetail = if (moves > 0) {
+                            "Kamu sudah melakukan $moves langkah (${elapsedSeconds}s)."
+                        } else {
+                            "Petunjuk atau progres ronde ini sudah aktif (${elapsedSeconds}s)."
+                        }
                         Text(
-                            text = "Kamu sudah melakukan $moves langkah (${elapsedSeconds}s). Jika keluar sekarang, progres ronde ini akan direset.",
+                            text = "$exitDetail Jika keluar sekarang, progres ronde ini akan direset.",
                             style = MaterialTheme.typography.bodySmall,
                             color = gplColors.textSecondary
                         )
@@ -1321,6 +1476,7 @@ fun PuzzleGambarScreen(
                         Button(
                             onClick = {
                                 showExitConfirm = false
+                                voiceOver?.exitArena(arenaKey)
                                 activeLevel = null
                             },
                             colors = ButtonDefaults.buttonColors(
@@ -1443,27 +1599,28 @@ fun PuzzleGambarScreen(
             )
         }
 
-        notice?.let { msg ->
-            LaunchedEffect(msg) {
-                delay(2400)
-                notice = null
-            }
-            Surface(
-                shape = RoundedCornerShape(14.dp),
-                color = gplColors.toastContainer,
-                border = BorderStroke(1.dp, gplColors.gold.copy(alpha = 0.55f)),
-                shadowElevation = 6.dp,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(16.dp)
-            ) {
-                Text(
-                    text = msg,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Color.White,
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
-                )
-            }
-        }
+        GplNoticeToast(
+            message = notice,
+            testTag = "pz_notice_banner",
+            onDismiss = { notice = null },
+            durationMs = 2400L,
+            modifier = Modifier.align(Alignment.BottomCenter)
+        )
     }
+}
+
+@Composable
+private fun PuzzleStageSubtitleText(
+    modeLabel: String,
+    cols: Int,
+    rows: Int,
+    moves: Int,
+    elapsedSecondsProvider: () -> Int,
+    color: Color
+) {
+    Text(
+        text = "$modeLabel ${cols}×${rows} • Langkah: $moves • Waktu: ${elapsedSecondsProvider()}s",
+        style = MaterialTheme.typography.bodySmall,
+        color = color
+    )
 }

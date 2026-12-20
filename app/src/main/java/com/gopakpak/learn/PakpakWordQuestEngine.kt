@@ -676,6 +676,46 @@ object PakpakWordQuestEngine {
     }
 
     /**
+     * Sesi Master Level 10 khusus Dunia 4 (Budaya Pakpak).
+     * Mempertahankan arah standar (Indonesia -> istilah budaya Pakpak) tanpa mengulang ID budaya.
+     */
+    fun createCultureMasterSession(
+        context: Context,
+        roundCount: Int = 5,
+        random: Random = Random.Default
+    ): List<QuestRound> {
+        require(roundCount >= 2) {
+            "Master Challenge Budaya Pakpak minimal membutuhkan dua ronde."
+        }
+        val source = loadCultureWords(context)
+        require(source.size >= roundCount) {
+            "Kosakata Budaya Pakpak tidak mencukupi: ${source.size} kata."
+        }
+        val range = 12..30
+        val preferred = source.filter { word ->
+            word.pakpak.count { !it.isWhitespace() } in range
+        }
+        val selected = selectCultureWordsWithoutRepeat(
+            context = context,
+            source = source,
+            preferredPool = preferred,
+            roundCount = roundCount,
+            random = random,
+            range = range
+        )
+        return selected.map { word ->
+            createRound(
+                word = word,
+                questionLabel = "TANTANGAN MASTER BUDAYA PAKPAK",
+                promptText = word.indonesia,
+                answerText = word.pakpak,
+                direction = QuestDirection.STANDARD,
+                random = random
+            )
+        }
+    }
+
+    /**
      * Membuat ubin huruf dengan ID unik.
      * Huruf yang sama tetap memiliki ID berbeda.
      */

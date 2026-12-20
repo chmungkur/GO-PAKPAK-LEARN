@@ -66,11 +66,10 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import com.gopakpak.learn.GPLAdsManager
 import com.gopakpak.learn.audio.GplSfx
+import com.gopakpak.learn.audio.GplVoiceClip
+import com.gopakpak.learn.audio.GplVoiceOverCoordinator
+import com.gopakpak.learn.audio.VoiceOverRequestItem
 import com.gopakpak.learn.data.local.CustomPuzzlePhotoEntity
 import com.gopakpak.learn.puzzle.CustomPuzzleStorage
 import com.gopakpak.learn.puzzle.JigsawPuzzleAssets
@@ -87,10 +86,13 @@ import com.gopakpak.learn.ui.components.CoinActionTransactionGuard
 import com.gopakpak.learn.ui.components.GplAnimatedProgressBar
 import com.gopakpak.learn.ui.components.GplCenteredContainer
 import com.gopakpak.learn.ui.components.GplConfettiBurstOverlay
-import com.gopakpak.learn.ui.components.GplRewardedCoinsButton
+import com.gopakpak.learn.ui.components.GplExitRoundConfirmDialog
+import com.gopakpak.learn.ui.components.GplNoticeToast
 import com.gopakpak.learn.ui.components.GplStarRatingRow
-import com.gopakpak.learn.ui.components.findActivity
+import com.gopakpak.learn.ui.components.MutableLongBookmark
 import com.gopakpak.learn.ui.components.intListSaver
+import com.gopakpak.learn.ui.components.longBookmarkSaver
+import com.gopakpak.learn.ui.components.rememberIsForeground
 import com.gopakpak.learn.ui.theme.LocalGplColors
 import com.gopakpak.learn.ui.viewmodel.GplUiState
 import kotlinx.coroutines.Dispatchers
@@ -119,7 +121,8 @@ fun PuzzleGambarSendiriScreen(
         mistakes: Int
     ) -> Pair<Boolean, Boolean> = { _, _, _, _, _, _, _, _, _ -> false to false },
     onDeletePhoto: (String) -> Unit = {},
-    onExitToBuiltIn: () -> Unit = {}
+    onExitToBuiltIn: () -> Unit = {},
+    voiceOver: GplVoiceOverCoordinator? = null
 ) {
     val gplColors = LocalGplColors.current
     val outerScope = rememberCoroutineScope()
@@ -142,6 +145,12 @@ fun PuzzleGambarSendiriScreen(
     LaunchedEffect(activePhotoId, uiState.customPuzzlePhotos) {
         if (activePhotoId != null && activePhoto == null) {
             activePhotoId = null
+        }
+    }
+
+    LaunchedEffect(activePhoto, voiceOver) {
+        if (activePhoto == null) {
+            voiceOver?.exitAllArenas()
         }
     }
 
@@ -185,32 +194,18 @@ fun PuzzleGambarSendiriScreen(
                 onNotice = { notice = it },
                 recordInOuterScope = { block ->
                     outerScope.launch(NonCancellable) { block() }
-                }
+                },
+                voiceOver = voiceOver
             )
         }
 
-        notice?.let { msg ->
-            LaunchedEffect(msg) {
-                delay(2400)
-                notice = null
-            }
-            Surface(
-                shape = RoundedCornerShape(14.dp),
-                color = gplColors.toastContainer,
-                border = BorderStroke(1.dp, gplColors.gold.copy(alpha = 0.55f)),
-                shadowElevation = 6.dp,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(16.dp)
-            ) {
-                Text(
-                    text = msg,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Color.White,
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
-                )
-            }
-        }
+        GplNoticeToast(
+            message = notice,
+            testTag = "cp_notice_banner",
+            onDismiss = { notice = null },
+            durationMs = 2400L,
+            modifier = Modifier.align(Alignment.BottomCenter)
+        )
     }
 }
 
@@ -231,12 +226,13 @@ private fun CustomPuzzlePlayArena(
     onReshuffle: () -> Unit,
     onBackToHub: () -> Unit,
     onNotice: (String) -> Unit,
-    recordInOuterScope: (suspend () -> Unit) -> Unit
+    recordInOuterScope: (suspend () -> Unit) -> Unit,
+    voiceOver: GplVoiceOverCoordinator? = null
 ) {
     val gplColors = LocalGplColors.current
     val context = LocalContext.current
-    val activity = context.findActivity()
     val scope = rememberCoroutineScope()
+    val arenaKey = "cp:${photo.photoId}:$replaySeed:$cols:$rows:${mode.name}"
 
     val totalCells = cols * rows
     val shuffleSteps = (PuzzleDifficultyPreset.entries.firstOrNull { it.gridSize == maxOf(cols, rows) }?.shuffleMultiplier
@@ -244,13 +240,12 @@ private fun CustomPuzzlePlayArena(
 
     var slidingAssets by remember(photo.imagePath, cols, rows, mode) { mutableStateOf<SlicedPuzzleAssets?>(null) }
     var jigsawAssets by remember(photo.imagePath, cols, rows, replaySeed, mode) { mutableStateOf<JigsawPuzzleAssets?>(null) }
-    var assetsFailed by remember(photo.imagePath, cols, rows, replaySeed, mode) { mutableStateOf(false) }
+    var assetsFailed by remember(photo.imagePath, cols, rows, mode) { mutableStateOf(false) }
 
-    LaunchedEffect(photo.imagePath, cols, rows, replaySeed, mode) {
-        assetsFailed = false
+    LaunchedEffect(photo.imagePath, cols, rows, mode) {
         if (mode == PuzzlePlayMode.SLIDING) {
+            assetsFailed = false
             jigsawAssets = null
-            slidingAssets = null
             val loaded = PuzzleBitmapSlicer.loadLocalFilePuzzleAssets(
                 filePath = photo.imagePath,
                 cols = cols,
@@ -261,6 +256,11 @@ private fun CustomPuzzlePlayArena(
             assetsFailed = loaded == null
         } else {
             slidingAssets = null
+        }
+    }
+    LaunchedEffect(photo.imagePath, cols, rows, replaySeed, mode) {
+        if (mode == PuzzlePlayMode.JIGSAW) {
+            assetsFailed = false
             jigsawAssets = null
             val loaded = PuzzleBitmapSlicer.loadLocalFileJigsawAssets(
                 filePath = photo.imagePath,
@@ -302,7 +302,11 @@ private fun CustomPuzzlePlayArena(
 
     var boardVersion by rememberSaveable(photo.photoId, replaySeed, cols, rows) { mutableIntStateOf(0) }
     var moves by rememberSaveable(photo.photoId, replaySeed, cols, rows, mode) { mutableIntStateOf(0) }
+    val elapsedBookmark = rememberSaveable(photo.photoId, replaySeed, cols, rows, mode, saver = longBookmarkSaver()) {
+        MutableLongBookmark(0L)
+    }
     var elapsedSeconds by rememberSaveable(photo.photoId, replaySeed, cols, rows, mode) { mutableIntStateOf(0) }
+    var jigsawHintActive by rememberSaveable(photo.photoId, replaySeed, cols, rows, mode) { mutableStateOf(false) }
     var showNumbers by rememberSaveable { mutableStateOf(true) }
     var showPreview by rememberSaveable { mutableStateOf(false) }
     var showGridDialog by rememberSaveable { mutableStateOf(false) }
@@ -332,32 +336,42 @@ private fun CustomPuzzlePlayArena(
     var isNewBestTime by rememberSaveable(photo.photoId, replaySeed, cols, rows, mode) { mutableStateOf(false) }
     var isNewBestMoves by rememberSaveable(photo.photoId, replaySeed, cols, rows, mode) { mutableStateOf(false) }
     var confettiTrigger by remember(photo.photoId, replaySeed, cols, rows, mode) { mutableIntStateOf(0) }
+    var showExitConfirm by rememberSaveable(photo.photoId, replaySeed, cols, rows, mode) { mutableStateOf(false) }
     var shareBusy by remember { mutableStateOf(false) }
 
-    val lifecycleOwner = LocalLifecycleOwner.current
-    var isForeground by remember {
-        mutableStateOf(lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED))
-    }
-    DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            when (event) {
-                Lifecycle.Event.ON_RESUME,
-                Lifecycle.Event.ON_START -> isForeground = true
-                Lifecycle.Event.ON_PAUSE,
-                Lifecycle.Event.ON_STOP -> isForeground = false
-                else -> Unit
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
+    val isForeground = rememberIsForeground()
 
     val assetsReady = if (mode == PuzzlePlayMode.SLIDING) slidingAssets != null else jigsawAssets != null
-    val isTimerRunning = !solved && assetsReady && isForeground && !showPreview && !showGridDialog
+
+    DisposableEffect(arenaKey, voiceOver) {
+        voiceOver?.enterArena(arenaKey, solved)
+        onDispose { voiceOver?.suspendArena(arenaKey) }
+    }
+    LaunchedEffect(arenaKey, solved, voiceOver) {
+        voiceOver?.updateArenaFinished(arenaKey, solved)
+    }
+    LaunchedEffect(arenaKey, assetsReady, solved, assetsFailed, voiceOver) {
+        if (assetsReady && !solved && !assetsFailed) {
+            voiceOver?.trigger(
+                arenaKey = arenaKey,
+                clip = if (mode == PuzzlePlayMode.SLIDING) GplVoiceClip.PZ_START_SLIDING else GplVoiceClip.PZ_START_JIGSAW,
+                dedupKey = "start"
+            )
+        }
+    }
+
+    val isTimerRunning = !solved && assetsReady && isForeground && !showPreview && !showGridDialog && !showExitConfirm
     LaunchedEffect(photo.photoId, replaySeed, cols, rows, mode, isTimerRunning) {
-        while (isTimerRunning) {
-            delay(1000)
-            elapsedSeconds++
+        if (isTimerRunning) {
+            val stepMs = 100L
+            while (true) {
+                delay(stepMs)
+                elapsedBookmark.value += stepMs
+                val sec = (elapsedBookmark.value / 1000L).toInt()
+                if (sec != elapsedSeconds) {
+                    elapsedSeconds = sec
+                }
+            }
         }
     }
 
@@ -370,8 +384,13 @@ private fun CustomPuzzlePlayArena(
         JigsawPuzzleEngine.isSolved(jigsawSlots, cols, rows)
     }
 
-    fun exitSafely() {
-        if (moves > 0 && !solved && !resultRecorded) {
+    val hasActiveProgress = !solved && !assetsFailed &&
+        (moves > 0 || hintedTilePos != null || jigsawMistakes > 0 || jigsawHintActive)
+
+    fun exitNowAndRecordIfNeeded() {
+        showExitConfirm = false
+        if (hasActiveProgress && !resultRecorded) {
+            resultRecorded = true
             val m = moves
             val e = elapsedSeconds
             val mis = jigsawMistakes
@@ -379,14 +398,31 @@ private fun CustomPuzzlePlayArena(
                 onRecordSession(photo.photoId, photo.title, mode.name, cols, rows, "ABANDONED", m, e, mis)
             }
         }
+        voiceOver?.exitArena(arenaKey)
         onBackToHub()
     }
 
-    BackHandler(onBack = ::exitSafely)
+    fun requestExit() {
+        if (hasActiveProgress) {
+            showExitConfirm = true
+        } else {
+            exitNowAndRecordIfNeeded()
+        }
+    }
+
+    BackHandler(enabled = true) {
+        when {
+            showPreview -> showPreview = false
+            showGridDialog -> showGridDialog = false
+            showExitConfirm -> showExitConfirm = false
+            else -> requestExit()
+        }
+    }
 
     LaunchedEffect(isCurrentSolved, photo.photoId, replaySeed, cols, rows, mode) {
         if (isCurrentSolved) {
             if (!solved) solved = true
+            showExitConfirm = false
             hintedTilePos = null
             hintedEmptyPos = null
             hintedDirName = null
@@ -407,10 +443,27 @@ private fun CustomPuzzlePlayArena(
                 )
                 isNewBestTime = newTime
                 isNewBestMoves = newMoves
-                if (activity != null) {
-                    delay(900)
-                    GPLAdsManager.showInterstitialIfReady(activity)
+                val maxDim = maxOf(cols, rows)
+                val stars = if (mode == PuzzlePlayMode.SLIDING) {
+                    when {
+                        moves <= initialBaselineMoves + maxDim * 3 -> 3
+                        moves <= initialBaselineMoves + maxDim * 10 -> 2
+                        else -> 1
+                    }
+                } else {
+                    when {
+                        jigsawMistakes <= 1 -> 3
+                        jigsawMistakes <= 4 -> 2
+                        else -> 1
+                    }
                 }
+                val seq = buildList {
+                    add(VoiceOverRequestItem(GplVoiceClip.CP_COMPLETE, "result_status"))
+                    GplVoiceClip.starClip(stars)?.let { add(VoiceOverRequestItem(it, "result_stars")) }
+                    if (newTime) add(VoiceOverRequestItem(GplVoiceClip.CP_NEW_BEST_TIME, "result_new_time"))
+                    if (newMoves) add(VoiceOverRequestItem(GplVoiceClip.CP_NEW_BEST_MOVES, "result_new_moves"))
+                }
+                voiceOver?.enqueueSequence(arenaKey, seq)
             }
         }
     }
@@ -484,16 +537,21 @@ private fun CustomPuzzlePlayArena(
                                 style = MaterialTheme.typography.titleMedium,
                                 color = gplColors.textPrimary
                             )
-                            Text(
-                                text = "${mode.label} ${cols}×${rows} • Langkah: $moves • Waktu: ${CustomPuzzleStorage.formatDuration(elapsedSeconds)}",
-                                style = MaterialTheme.typography.bodySmall,
+                            CustomPuzzleSubtitleText(
+                                modeLabel = mode.label,
+                                cols = cols,
+                                rows = rows,
+                                moves = moves,
+                                elapsedSecondsProvider = { elapsedSeconds },
                                 color = gplColors.textSecondary
                             )
                         }
                         Spacer(Modifier.width(8.dp))
                         OutlinedButton(
-                            onClick = ::exitSafely,
-                            modifier = Modifier.minimumInteractiveComponentSize()
+                            onClick = ::requestExit,
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .testTag("cp_exit_collection_btn")
                         ) {
                             Text("Koleksi")
                         }
@@ -666,12 +724,6 @@ private fun CustomPuzzlePlayArena(
                                         Text("Koleksi Foto")
                                     }
                                 }
-                                Spacer(Modifier.height(10.dp))
-                                GplRewardedCoinsButton(
-                                    rewardSourceLabel = "Bonus Iklan Puzzle Foto",
-                                    onCoinsEarned = onEarnCoins,
-                                    onStatusMessage = onNotice
-                                )
                             }
                         }
                     }
@@ -760,7 +812,8 @@ private fun CustomPuzzlePlayArena(
                                     }
                                     OutlinedButton(
                                         onClick = {
-                                            if (moves > 0 && !solved) {
+                                            if (hasActiveProgress && !resultRecorded) {
+                                                resultRecorded = true
                                                 val m = moves
                                                 val e = elapsedSeconds
                                                 recordInOuterScope {
@@ -822,15 +875,20 @@ private fun CustomPuzzlePlayArena(
                                                             hintedEmptyPos = result.emptyPos
                                                             hintedDirName = result.direction.name
                                                             onPlaySfx(GplSfx.TAP)
+                                                            voiceOver?.trigger(arenaKey, GplVoiceClip.COMMON_HINT_USED)
                                                         } else {
                                                             onEarnCoins(15, "Pengembalian Hint Puzzle Foto")
                                                             onNotice("Papan berubah saat memproses petunjuk. Koin dikembalikan.")
                                                         }
                                                     } else {
                                                         onNotice("Koin tidak cukup (butuh 15 koin).")
+                                                        voiceOver?.trigger(arenaKey, GplVoiceClip.COMMON_COINS_INSUFFICIENT)
                                                     }
                                                 }
-                                                else -> onNotice("Petunjuk tidak tersedia saat ini (koin tidak dipotong).")
+                                                else -> {
+                                                    onNotice("Petunjuk tidak tersedia saat ini (koin tidak dipotong).")
+                                                    voiceOver?.trigger(arenaKey, GplVoiceClip.COMMON_HINT_UNAVAILABLE)
+                                                }
                                             }
                                         }
                                     },
@@ -849,12 +907,6 @@ private fun CustomPuzzlePlayArena(
                                         Text(if (hintedMove != null) "Langkah Sudah Disorot" else "Sorot Langkah Terbaik (15 Koin)")
                                     }
                                 }
-                                Spacer(Modifier.height(8.dp))
-                                GplRewardedCoinsButton(
-                                    rewardSourceLabel = "Bonus Iklan Puzzle Foto",
-                                    onCoinsEarned = onEarnCoins,
-                                    onStatusMessage = onNotice
-                                )
                             }
                         }
                     }
@@ -872,7 +924,8 @@ private fun CustomPuzzlePlayArena(
                             onToggleNumbers = { showNumbers = !showNumbers },
                             onShowPreview = { showPreview = true },
                             onReshuffle = {
-                                if (moves > 0 && !solved) {
+                                if (hasActiveProgress && !resultRecorded) {
+                                    resultRecorded = true
                                     val m = moves
                                     val e = elapsedSeconds
                                     val mis = jigsawMistakes
@@ -886,15 +939,20 @@ private fun CustomPuzzlePlayArena(
                             onPlaceResult = { pieceId, slotIdx, ok ->
                                 moves++
                                 if (ok) {
+                                    val willFinish = jigsawSlots.count { it != null } + 1 >= totalCells
                                     val next = jigsawSlotValues.toMutableList()
                                     next[slotIdx] = pieceId
                                     jigsawSlotValues = next
                                     jigsawTray = jigsawTray.filterNot { it == pieceId }
                                     onPlaySfx(GplSfx.CORRECT)
+                                    if (!willFinish) {
+                                        voiceOver?.trigger(arenaKey, GplVoiceClip.correctVariant(moves))
+                                    }
                                 } else {
                                     jigsawMistakes++
                                     onPlaySfx(GplSfx.WRONG)
                                     onNotice("Kepingan #${pieceId + 1} belum cocok di kotak #${slotIdx + 1}.")
+                                    voiceOver?.trigger(arenaKey, GplVoiceClip.PZ_JIGSAW_WRONG)
                                 }
                             },
                             onSpendCoins = onSpendCoins,
@@ -902,8 +960,11 @@ private fun CustomPuzzlePlayArena(
                             onPlaySfx = onPlaySfx,
                             onNotice = onNotice,
                             solved = solved,
-                            rewardSourceLabel = "Bonus Iklan Puzzle Foto",
-                            sessionKey = photo.photoId to replaySeed
+                            sessionKey = photo.photoId to replaySeed,
+                            onHintActiveChanged = { jigsawHintActive = it },
+                            onHintActivated = { voiceOver?.trigger(arenaKey, GplVoiceClip.COMMON_HINT_USED) },
+                            onHintUnavailable = { voiceOver?.trigger(arenaKey, GplVoiceClip.COMMON_HINT_UNAVAILABLE) },
+                            onInsufficientCoinsForHint = { voiceOver?.trigger(arenaKey, GplVoiceClip.COMMON_COINS_INSUFFICIENT) }
                         )
                     }
                 }
@@ -969,5 +1030,35 @@ private fun CustomPuzzlePlayArena(
                 }
             )
         }
+
+        if (showExitConfirm) {
+            val exitDetail = if (moves > 0) {
+                "Kamu sudah melakukan $moves langkah (${CustomPuzzleStorage.formatDuration(elapsedSeconds)})."
+            } else {
+                "Petunjuk puzzle pada sesi ini sudah aktif (${CustomPuzzleStorage.formatDuration(elapsedSeconds)})."
+            }
+            GplExitRoundConfirmDialog(
+                title = "Keluar dari Puzzle Foto?",
+                message = "$exitDetail Jika keluar sekarang, sesi ini akan dicatat sebagai belum selesai dan papan saat ini direset.",
+                onConfirmLeave = ::exitNowAndRecordIfNeeded,
+                onDismissStay = { showExitConfirm = false }
+            )
+        }
     }
+}
+
+@Composable
+private fun CustomPuzzleSubtitleText(
+    modeLabel: String,
+    cols: Int,
+    rows: Int,
+    moves: Int,
+    elapsedSecondsProvider: () -> Int,
+    color: Color
+) {
+    Text(
+        text = "$modeLabel ${cols}×${rows} • Langkah: $moves • Waktu: ${CustomPuzzleStorage.formatDuration(elapsedSecondsProvider())}",
+        style = MaterialTheme.typography.bodySmall,
+        color = color
+    )
 }

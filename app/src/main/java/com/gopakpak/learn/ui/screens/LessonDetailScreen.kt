@@ -55,10 +55,8 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.gopakpak.learn.GPLAdsManager
 import com.gopakpak.learn.data.content.PakpakContentRepository
 import com.gopakpak.learn.data.content.VocabEntry
-import com.gopakpak.learn.ui.components.GplAdaptiveBannerSlot
 import com.gopakpak.learn.ui.components.GplCenteredContainer
 import com.gopakpak.learn.ui.components.GplEmptyState
 import com.gopakpak.learn.ui.components.GplSearchBar
@@ -474,11 +472,6 @@ fun LessonDetailScreen(
                 }
             }
 
-            item {
-                GplCenteredContainer {
-                    GplAdaptiveBannerSlot(placement = GPLAdsManager.BannerPlacement.PELAJARAN_DASAR)
-                }
-            }
         }
 
         Surface(

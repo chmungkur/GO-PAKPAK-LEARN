@@ -36,7 +36,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -44,6 +46,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -57,28 +60,63 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.gopakpak.learn.CocokkanKataData
 import com.gopakpak.learn.CocokkanKataDeckManager
-import com.gopakpak.learn.GPLAdsManager
 import com.gopakpak.learn.QuizPair
 import com.gopakpak.learn.audio.GplSfx
+import com.gopakpak.learn.audio.GplVoiceClip
+import com.gopakpak.learn.audio.GplVoiceOverCoordinator
+import com.gopakpak.learn.audio.VoiceOverRequestItem
 import com.gopakpak.learn.data.local.GplRepository
 import com.gopakpak.learn.ui.components.CoinActionTransactionGuard
-import com.gopakpak.learn.ui.components.GplAdaptiveBannerSlot
 import com.gopakpak.learn.ui.components.GplAnimatedProgressBar
 import com.gopakpak.learn.ui.components.GplAnimatedScoreComboPill
 import com.gopakpak.learn.ui.components.GplCenteredContainer
 import com.gopakpak.learn.ui.components.GplConfettiBurstOverlay
+import com.gopakpak.learn.ui.components.GplExitRoundConfirmDialog
 import com.gopakpak.learn.ui.components.GplGameProgressSummaryPill
 import com.gopakpak.learn.ui.components.GplRewardBannerPill
-import com.gopakpak.learn.ui.components.GplRewardedCoinsButton
 import com.gopakpak.learn.ui.components.GplShakeContainer
 import com.gopakpak.learn.ui.components.GplStarRatingRow
-import com.gopakpak.learn.ui.components.findActivity
+import com.gopakpak.learn.ui.components.MutableLongBookmark
 import com.gopakpak.learn.ui.components.intSetSaver
+import com.gopakpak.learn.ui.components.longBookmarkSaver
+import com.gopakpak.learn.ui.components.rememberIsForeground
 import com.gopakpak.learn.ui.theme.LocalGplColors
 import com.gopakpak.learn.ui.viewmodel.GplUiState
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.random.Random
+
+private val cocokkanDeckSaver = listSaver<List<QuizPair>, String>(
+    save = { list -> list.flatMap { listOf(it.pakpak, it.indonesia) } },
+    restore = { flat ->
+        flat.chunked(2).mapNotNull { chunk ->
+            if (chunk.size == 2) QuizPair(chunk[0], chunk[1]) else null
+        }
+    }
+)
+
+internal fun calculateCocokkanKataOutcome(
+    deckSize: Int,
+    mistakes: Int,
+    autoSolvedCount: Int
+): Pair<Boolean, Int> {
+    if (deckSize <= 0) return false to 0
+    val manualSolved = (deckSize - autoSolvedCount).coerceAtLeast(0)
+    val minManualRequired = ((deckSize + 1) / 2).coerceAtLeast(2).coerceAtMost(deckSize)
+    val passed = mistakes < deckSize && manualSolved >= minManualRequired
+    val rawStars = when {
+        !passed -> 0
+        mistakes == 0 -> 3
+        mistakes <= 2 -> 2
+        else -> 1
+    }
+    val starCap = when {
+        autoSolvedCount >= 2 -> 1
+        autoSolvedCount == 1 -> 2
+        else -> 3
+    }
+    return passed to minOf(rawStars, starCap)
+}
 
 @Composable
 fun CocokkanKataScreen(
@@ -87,11 +125,11 @@ fun CocokkanKataScreen(
     onEarnCoins: (Int, String) -> Unit,
     onSpendCoins: suspend (Int, String) -> Boolean,
     onRecordResult: (level: Int, score: Int, stars: Int, matchedPairs: Int, mistakes: Int, passed: Boolean) -> Unit,
-    onExitToHub: () -> Unit
+    onExitToHub: () -> Unit,
+    voiceOver: GplVoiceOverCoordinator? = null
 ) {
     val gplColors = LocalGplColors.current
     val context = LocalContext.current
-    val activity = context.findActivity()
     val scope = rememberCoroutineScope()
 
     val gameSummary = uiState.gameSummaries["cocokkan_kata"]
@@ -102,6 +140,12 @@ fun CocokkanKataScreen(
 
     BackHandler(enabled = activeLevel != null) {
         activeLevel = null
+    }
+
+    LaunchedEffect(activeLevel, voiceOver) {
+        if (activeLevel == null) {
+            voiceOver?.exitAllArenas()
+        }
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -208,12 +252,6 @@ fun CocokkanKataScreen(
                         }
                     }
                 }
-
-                item {
-                    GplCenteredContainer {
-                        GplAdaptiveBannerSlot(placement = GPLAdsManager.BannerPlacement.GAME)
-                    }
-                }
             }
         } else {
             val level = activeLevel!!
@@ -223,7 +261,7 @@ fun CocokkanKataScreen(
                 3 -> 6
                 else -> 8
             }
-            val deck: List<QuizPair> = remember(level, seed) {
+            val deck: List<QuizPair> = rememberSaveable(level, seed, saver = cocokkanDeckSaver) {
                 val picked = CocokkanKataDeckManager.select(context, CocokkanKataData.pairs, pairCount, Random(seed + 100))
                 if (picked.size == pairCount) {
                     picked
@@ -236,15 +274,23 @@ fun CocokkanKataScreen(
                             val indoKey = pair.indonesia.trim().lowercase()
                             val pakpakKey = pair.pakpak.trim().lowercase()
                             indoKey.isNotBlank() && pakpakKey.isNotBlank() &&
+                                indoKey != pakpakKey &&
                                 seenIndo.add(indoKey) && seenPakpak.add(pakpakKey)
                         }
                         .take(pairCount)
                 }
             }
-            val rightShuffled: List<IndexedValue<QuizPair>> = remember(deck, seed) {
-                deck.withIndex().shuffled(Random(seed + 300))
+            val indexedDeck: List<IndexedValue<QuizPair>> = remember(deck) {
+                deck.withIndex().toList()
+            }
+            val rightShuffled: List<IndexedValue<QuizPair>> = remember(indexedDeck, seed) {
+                indexedDeck.shuffled(Random(seed + 300))
             }
 
+            val isForeground = rememberIsForeground()
+            val previewBookmark = rememberSaveable(level, seed, saver = longBookmarkSaver()) {
+                MutableLongBookmark(3_000L)
+            }
             var previewLeft by rememberSaveable(level, seed) { mutableIntStateOf(3) }
             var matchedIndices by rememberSaveable(level, seed, stateSaver = intSetSaver()) {
                 mutableStateOf(setOf<Int>())
@@ -253,6 +299,7 @@ fun CocokkanKataScreen(
             var wrongPair by remember(level, seed) { mutableStateOf<Pair<Int, Int>?>(null) }
             var hintedIdx by rememberSaveable(level, seed) { mutableStateOf<Int?>(null) }
             var mistakes by rememberSaveable(level, seed) { mutableIntStateOf(0) }
+            var autoSolvedCount by rememberSaveable(level, seed) { mutableIntStateOf(0) }
             var combo by rememberSaveable(level, seed) { mutableIntStateOf(0) }
             var score by rememberSaveable(level, seed) { mutableIntStateOf(0) }
             var finished by rememberSaveable(level, seed) { mutableStateOf(false) }
@@ -261,11 +308,67 @@ fun CocokkanKataScreen(
             val actionInFlight by actionGuard.isInFlight.collectAsState()
             var confettiTrigger by remember(level, seed) { mutableIntStateOf(0) }
             var shakeTrigger by remember(level, seed) { mutableIntStateOf(0) }
+            var showExitConfirm by rememberSaveable(level, seed) { mutableStateOf(false) }
+            var previewDoneAnnounced by rememberSaveable(level, seed) { mutableStateOf(false) }
 
-            LaunchedEffect(level, seed) {
-                while (previewLeft > 0) {
-                    delay(1000)
-                    previewLeft--
+            val arenaKey = "ck:$level:$seed"
+            val initialBestScore = remember(arenaKey) { gameSummary?.bestScore ?: 0 }
+
+            DisposableEffect(arenaKey, voiceOver) {
+                voiceOver?.enterArena(arenaKey, finished)
+                onDispose { voiceOver?.suspendArena(arenaKey) }
+            }
+            LaunchedEffect(arenaKey, finished, voiceOver) {
+                voiceOver?.updateArenaFinished(arenaKey, finished)
+            }
+            LaunchedEffect(arenaKey, deck.size, finished, voiceOver) {
+                if (deck.isNotEmpty() && !finished) {
+                    voiceOver?.trigger(arenaKey, GplVoiceClip.CK_START_PREVIEW, dedupKey = "start")
+                }
+            }
+            LaunchedEffect(arenaKey, previewLeft, finished, voiceOver) {
+                if (!finished && previewLeft == 0 && !previewDoneAnnounced) {
+                    previewDoneAnnounced = true
+                    voiceOver?.trigger(arenaKey, GplVoiceClip.CK_PREVIEW_DONE, dedupKey = "preview_done")
+                }
+            }
+
+            val hasActiveProgress = !finished && deck.isNotEmpty() && (
+                matchedIndices.isNotEmpty() ||
+                    selectedLeftIdx != null ||
+                    hintedIdx != null ||
+                    mistakes > 0 ||
+                    autoSolvedCount > 0
+            )
+            fun requestExit() {
+                if (hasActiveProgress) {
+                    showExitConfirm = true
+                } else {
+                    voiceOver?.exitArena(arenaKey)
+                    activeLevel = null
+                }
+            }
+
+            BackHandler(enabled = true) {
+                if (showExitConfirm) {
+                    showExitConfirm = false
+                } else {
+                    requestExit()
+                }
+            }
+
+            LaunchedEffect(level, seed, isForeground) {
+                if (isForeground) {
+                    val stepMs = 250L
+                    while (previewBookmark.value > 0L) {
+                        delay(stepMs)
+                        val rem = (previewBookmark.value - stepMs).coerceAtLeast(0L)
+                        previewBookmark.value = rem
+                        val sec = if (rem <= 0L) 0 else ((rem + 999L) / 1000L).toInt().coerceIn(0, 3)
+                        if (sec != previewLeft) {
+                            previewLeft = sec
+                        }
+                    }
                 }
             }
 
@@ -281,20 +384,23 @@ fun CocokkanKataScreen(
                     if (!finished) finished = true
                     if (!resultRecorded) {
                         resultRecorded = true
-                        val passed = mistakes <= deck.size
-                        val stars = when {
-                            !passed -> 0
-                            mistakes == 0 -> 3
-                            mistakes <= 2 -> 2
-                            else -> 1
-                        }
+                        val (passed, stars) = calculateCocokkanKataOutcome(deck.size, mistakes, autoSolvedCount)
                         if (passed) confettiTrigger++
                         onPlaySfx(if (passed) GplSfx.LEVEL_WIN else GplSfx.WRONG)
                         onRecordResult(level, score, stars, deck.size, mistakes, passed)
-                        if (passed && level >= 2 && activity != null) {
-                            delay(900)
-                            GPLAdsManager.showInterstitialIfReady(activity)
+                        val statusClip = when {
+                            passed -> GplVoiceClip.COMMON_LEVEL_COMPLETE
+                            mistakes >= deck.size -> GplVoiceClip.COMMON_LEVEL_FAILED
+                            else -> GplVoiceClip.CK_FAIL_AUTOMATCH
                         }
+                        val isNewRecord = passed && initialBestScore > 0 && score > initialBestScore
+                        val seq = buildList {
+                            add(VoiceOverRequestItem(statusClip, "result_status"))
+                            GplVoiceClip.starClip(stars)?.let { add(VoiceOverRequestItem(it, "result_stars")) }
+                            add(VoiceOverRequestItem(GplVoiceClip.COMMON_REWARD_EARNED, "result_reward"))
+                            if (isNewRecord) add(VoiceOverRequestItem(GplVoiceClip.COMMON_NEW_RECORD, "result_record"))
+                        }
+                        voiceOver?.enqueueSequence(arenaKey, seq)
                     }
                 }
             }
@@ -329,7 +435,10 @@ fun CocokkanKataScreen(
                                 Spacer(Modifier.height(4.dp))
                                 GplAnimatedScoreComboPill(score = score, combo = combo)
                             }
-                            OutlinedButton(onClick = { activeLevel = null }) { Text("Level") }
+                            OutlinedButton(
+                                onClick = { requestExit() },
+                                modifier = Modifier.minimumInteractiveComponentSize()
+                            ) { Text("Level") }
                         }
                         Spacer(Modifier.height(8.dp))
                         GplAnimatedProgressBar(
@@ -377,13 +486,7 @@ fun CocokkanKataScreen(
                 }
 
                 if (finished) {
-                    val passed = mistakes <= deck.size
-                    val stars = when {
-                        !passed -> 0
-                        mistakes == 0 -> 3
-                        mistakes <= 2 -> 2
-                        else -> 1
-                    }
+                    val (passed, stars) = calculateCocokkanKataOutcome(deck.size, mistakes, autoSolvedCount)
                     val xpReward = if (passed) 35 + stars * 15 else 15
                     val coinReward = if (passed) 12 + stars * 6 else 3
                     item {
@@ -402,7 +505,11 @@ fun CocokkanKataScreen(
                                 ) {
                                     Text(if (passed) "🎊" else "💪", style = MaterialTheme.typography.displaySmall)
                                     Text(
-                                        text = if (passed) "Semua Pasangan Cocok!" else "Terlalu Banyak Salah ($mistakes)",
+                                        text = when {
+                                            passed -> "Semua Pasangan Cocok!"
+                                            mistakes >= deck.size -> "Terlalu Banyak Salah ($mistakes)"
+                                            else -> "Gunakan Lebih Sedikit Auto-Match"
+                                        },
                                         style = MaterialTheme.typography.headlineSmall,
                                         color = gplColors.textPrimary
                                     )
@@ -425,6 +532,7 @@ fun CocokkanKataScreen(
                                                     seed = Random.nextInt()
                                                     activeLevel = level + 1
                                                 } else {
+                                                    voiceOver?.exitArena(arenaKey)
                                                     activeLevel = null
                                                 }
                                             },
@@ -482,7 +590,7 @@ fun CocokkanKataScreen(
                                     modifier = Modifier.weight(1f)
                                 ) {
                                     Text("Indonesia", style = MaterialTheme.typography.labelLarge, color = gplColors.brandAccent)
-                                    val displayRight = if (previewLeft > 0) deck.withIndex().toList() else rightShuffled
+                                    val displayRight = if (previewLeft > 0) indexedDeck else rightShuffled
                                     displayRight.forEachIndexed { visualIdx, indexedPair ->
                                         val pairIdx = indexedPair.index
                                         val pair = indexedPair.value
@@ -504,12 +612,19 @@ fun CocokkanKataScreen(
                                                         return@MatchTileCard
                                                     }
                                                     if (leftIdx == pairIdx) {
+                                                        val willFinish = matchedIndices.size + 1 >= deck.size
                                                         matchedIndices = matchedIndices + leftIdx
                                                         selectedLeftIdx = null
                                                         hintedIdx = null
                                                         combo++
                                                         score += 100 + combo * 25
                                                         onPlaySfx(if (combo >= 3) GplSfx.COMBO else GplSfx.CORRECT)
+                                                        if (!willFinish) {
+                                                            voiceOver?.trigger(
+                                                                arenaKey = arenaKey,
+                                                                clip = if (combo >= 3) GplVoiceClip.COMMON_PRAISE_COMBO else GplVoiceClip.correctVariant(matchedIndices.size)
+                                                            )
+                                                        }
                                                     } else {
                                                         mistakes++
                                                         combo = 0
@@ -517,6 +632,7 @@ fun CocokkanKataScreen(
                                                         wrongPair = leftIdx to pairIdx
                                                         selectedLeftIdx = null
                                                         onPlaySfx(GplSfx.WRONG)
+                                                        voiceOver?.trigger(arenaKey, GplVoiceClip.wrongVariant(mistakes))
                                                     }
                                                 }
                                             )
@@ -558,12 +674,14 @@ fun CocokkanKataScreen(
                                                 if (stillValid) {
                                                     hintedIdx = targetIdx
                                                     selectedLeftIdx = targetIdx
+                                                    voiceOver?.trigger(arenaKey, GplVoiceClip.COMMON_HINT_USED)
                                                 } else {
                                                     onEarnCoins(20, "Pengembalian Hint Cocokkan Kata")
                                                     notice = "Papan berubah saat memproses petunjuk. Koin dikembalikan."
                                                 }
                                             } else {
                                                 notice = "Koin tidak cukup (butuh 20 koin)."
+                                                voiceOver?.trigger(arenaKey, GplVoiceClip.COMMON_COINS_INSUFFICIENT)
                                             }
                                         }
                                     },
@@ -598,17 +716,23 @@ fun CocokkanKataScreen(
                                                     previewLeft == 0 &&
                                                     targetIdx !in matchedIndices
                                                 if (stillValid) {
+                                                    val willFinish = matchedIndices.size + 1 >= deck.size
                                                     matchedIndices = matchedIndices + targetIdx
                                                     selectedLeftIdx = null
                                                     hintedIdx = null
+                                                    autoSolvedCount++
                                                     score += 80
                                                     onPlaySfx(GplSfx.CORRECT)
+                                                    if (!willFinish) {
+                                                        voiceOver?.trigger(arenaKey, GplVoiceClip.CK_AUTO_MATCH)
+                                                    }
                                                 } else {
                                                     onEarnCoins(30, "Pengembalian Auto-Match Cocokkan Kata")
                                                     notice = "Papan berubah saat memproses bantuan. Koin dikembalikan."
                                                 }
                                             } else {
                                                 notice = "Koin tidak cukup (butuh 30 koin)."
+                                                voiceOver?.trigger(arenaKey, GplVoiceClip.COMMON_COINS_INSUFFICIENT)
                                             }
                                         }
                                     },
@@ -622,18 +746,25 @@ fun CocokkanKataScreen(
                                     Text("Auto (30)")
                                 }
                             }
-                            Spacer(Modifier.height(8.dp))
-                            GplRewardedCoinsButton(
-                                rewardSourceLabel = "Bonus Iklan Cocokkan Kata",
-                                onCoinsEarned = onEarnCoins,
-                                onStatusMessage = { notice = it }
-                            )
                         }
                     }
                 }
             }
 
             GplConfettiBurstOverlay(triggerKey = confettiTrigger)
+
+            if (showExitConfirm) {
+                GplExitRoundConfirmDialog(
+                    title = "Keluar dari Level $level?",
+                    message = "Kamu sudah mencocokkan ${matchedIndices.size}/${deck.size} pasangan. Jika keluar sekarang, progres ronde ini akan direset.",
+                    onConfirmLeave = {
+                        showExitConfirm = false
+                        voiceOver?.exitArena(arenaKey)
+                        activeLevel = null
+                    },
+                    onDismissStay = { showExitConfirm = false }
+                )
+            }
         }
 
         notice?.let { msg ->

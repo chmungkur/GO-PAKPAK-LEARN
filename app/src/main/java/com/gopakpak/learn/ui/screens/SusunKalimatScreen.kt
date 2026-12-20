@@ -35,7 +35,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -54,22 +56,22 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.gopakpak.learn.GPLAdsManager
 import com.gopakpak.learn.SusunKalimatData
 import com.gopakpak.learn.audio.GplSfx
+import com.gopakpak.learn.audio.GplVoiceClip
+import com.gopakpak.learn.audio.GplVoiceOverCoordinator
+import com.gopakpak.learn.audio.VoiceOverRequestItem
 import com.gopakpak.learn.data.local.GplRepository
 import com.gopakpak.learn.ui.components.CoinActionTransactionGuard
-import com.gopakpak.learn.ui.components.GplAdaptiveBannerSlot
 import com.gopakpak.learn.ui.components.GplAnimatedProgressBar
 import com.gopakpak.learn.ui.components.GplAnimatedScoreComboPill
 import com.gopakpak.learn.ui.components.GplCenteredContainer
 import com.gopakpak.learn.ui.components.GplConfettiBurstOverlay
+import com.gopakpak.learn.ui.components.GplExitRoundConfirmDialog
 import com.gopakpak.learn.ui.components.GplGameProgressSummaryPill
 import com.gopakpak.learn.ui.components.GplRewardBannerPill
-import com.gopakpak.learn.ui.components.GplRewardedCoinsButton
 import com.gopakpak.learn.ui.components.GplShakeContainer
 import com.gopakpak.learn.ui.components.GplStarRatingRow
-import com.gopakpak.learn.ui.components.findActivity
 import com.gopakpak.learn.ui.components.stringSetSaver
 import com.gopakpak.learn.ui.theme.LocalGplColors
 import com.gopakpak.learn.ui.viewmodel.GplUiState
@@ -79,6 +81,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.util.Locale
 
 private data class SentenceRoundItem(
     val maskedSentence: String,
@@ -88,6 +91,45 @@ private data class SentenceRoundItem(
     val options: List<String>
 )
 
+internal fun matchWordCasing(candidate: String, templateWord: String): String {
+    val trimmed = candidate.trim()
+    if (trimmed.isEmpty() || templateWord.isEmpty()) return trimmed
+    val letters = templateWord.filter { it.isLetter() }
+    return when {
+        letters.isNotEmpty() && letters.all { it.isUpperCase() } -> trimmed.uppercase(Locale.ROOT)
+        templateWord.firstOrNull()?.isUpperCase() == true -> {
+            trimmed.lowercase(Locale.ROOT).replaceFirstChar { ch ->
+                if (ch.isLowerCase()) ch.titlecase(Locale.ROOT) else ch.toString()
+            }
+        }
+        else -> trimmed.lowercase(Locale.ROOT)
+    }
+}
+
+internal fun calculateSusunKalimatOutcome(
+    totalRounds: Int,
+    correctCount: Int,
+    mistakes: Int,
+    autoFilledCount: Int
+): Pair<Boolean, Int> {
+    if (totalRounds <= 0) return false to 0
+    val minToPass = ((totalRounds + 1) / 2).coerceAtLeast(3).coerceAtMost(totalRounds)
+    val manualCorrect = (correctCount - autoFilledCount).coerceAtLeast(0)
+    val passed = manualCorrect >= minToPass
+    val rawStars = when {
+        !passed -> 0
+        correctCount >= totalRounds && mistakes <= 1 -> 3
+        correctCount >= (totalRounds - 2).coerceAtLeast(minToPass + 1) -> 2
+        else -> 1
+    }
+    val starCap = when {
+        autoFilledCount >= 2 -> 1
+        autoFilledCount == 1 -> 2
+        else -> 3
+    }
+    return passed to minOf(rawStars, starCap)
+}
+
 @Composable
 fun SusunKalimatScreen(
     uiState: GplUiState,
@@ -95,7 +137,8 @@ fun SusunKalimatScreen(
     onEarnCoins: (Int, String) -> Unit,
     onSpendCoins: suspend (Int, String) -> Boolean,
     onRecordResult: (level: Int, score: Int, stars: Int, correctCount: Int, mistakes: Int, passed: Boolean) -> Unit,
-    onExitToHub: () -> Unit
+    onExitToHub: () -> Unit,
+    voiceOver: GplVoiceOverCoordinator? = null
 ) {
     val gplColors = LocalGplColors.current
     val context = LocalContext.current
@@ -111,7 +154,6 @@ fun SusunKalimatScreen(
             }
         }
     }
-    val activity = context.findActivity()
     val scope = rememberCoroutineScope()
 
     val gameSummary = uiState.gameSummaries["susun_kalimat"]
@@ -122,6 +164,12 @@ fun SusunKalimatScreen(
 
     BackHandler(enabled = activeLevel != null) {
         activeLevel = null
+    }
+
+    LaunchedEffect(activeLevel, voiceOver) {
+        if (activeLevel == null) {
+            voiceOver?.exitAllArenas()
+        }
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -245,12 +293,6 @@ fun SusunKalimatScreen(
                         }
                     }
                 }
-
-                item {
-                    GplCenteredContainer {
-                        GplAdaptiveBannerSlot(placement = GPLAdsManager.BannerPlacement.GAME)
-                    }
-                }
             }
         } else if (sentenceDataResult == null) {
             Box(
@@ -271,8 +313,8 @@ fun SusunKalimatScreen(
             val level = activeLevel!!
             val count = 4 + level
             val sentenceQuestions = sentenceDataResult?.getOrNull().orEmpty()
-            val rounds: List<SentenceRoundItem> = remember(level, seed, sentenceQuestions) {
-                val wordPool = sentenceQuestions
+            val wordPool = remember(sentenceQuestions) {
+                sentenceQuestions
                     .flatMap { question ->
                         question.sentence.trim().split(Regex("\\s+"))
                     }
@@ -281,7 +323,8 @@ fun SusunKalimatScreen(
                     }
                     .filter { it.length >= 2 }
                     .distinctBy { it.lowercase() }
-
+            }
+            val rounds: List<SentenceRoundItem> = remember(level, seed, sentenceQuestions, wordPool) {
                 sentenceQuestions
                     .shuffled(kotlin.random.Random(seed))
                     .take((4 + level).coerceAtMost(sentenceQuestions.size))
@@ -306,7 +349,9 @@ fun SusunKalimatScreen(
                         }.joinToString(" ")
 
                         val distractors = wordPool
+                            .map { matchWordCasing(it, targetWord) }
                             .filter { !it.equals(targetWord, true) }
+                            .distinctBy { it.lowercase(Locale.ROOT) }
                             .shuffled(kotlin.random.Random(seed + questionIndex + 1000))
                             .take(3)
 
@@ -325,6 +370,7 @@ fun SusunKalimatScreen(
             var score by rememberSaveable(level, seed) { mutableIntStateOf(0) }
             var correctCount by rememberSaveable(level, seed) { mutableIntStateOf(0) }
             var mistakes by rememberSaveable(level, seed) { mutableIntStateOf(0) }
+            var autoFilledCount by rememberSaveable(level, seed) { mutableIntStateOf(0) }
             var combo by rememberSaveable(level, seed) { mutableIntStateOf(0) }
             var finished by rememberSaveable(level, seed) { mutableStateOf(false) }
             var resultRecorded by rememberSaveable(level, seed) { mutableStateOf(false) }
@@ -337,25 +383,69 @@ fun SusunKalimatScreen(
             }
             val actionGuard = remember(level, seed, index) { CoinActionTransactionGuard() }
             val actionInFlight by actionGuard.isInFlight.collectAsState()
+            var showExitConfirm by rememberSaveable(level, seed) { mutableStateOf(false) }
+
+            val arenaKey = "sk:$level:$seed"
+            val initialBestScore = remember(arenaKey) { gameSummary?.bestScore ?: 0 }
+
+            DisposableEffect(arenaKey, voiceOver) {
+                voiceOver?.enterArena(arenaKey, finished)
+                onDispose { voiceOver?.suspendArena(arenaKey) }
+            }
+            LaunchedEffect(arenaKey, finished, voiceOver) {
+                voiceOver?.updateArenaFinished(arenaKey, finished)
+            }
+            LaunchedEffect(arenaKey, rounds.size, finished, voiceOver) {
+                if (rounds.isNotEmpty() && !finished) {
+                    voiceOver?.trigger(arenaKey, GplVoiceClip.SK_START, dedupKey = "start")
+                }
+            }
+
+            val hasActiveProgress = !finished && rounds.isNotEmpty() && (
+                index > 0 ||
+                    correctCount > 0 ||
+                    mistakes > 0 ||
+                    autoFilledCount > 0 ||
+                    chosenWord != null ||
+                    hiddenOptions.isNotEmpty()
+            )
+            fun requestExit() {
+                if (hasActiveProgress) {
+                    showExitConfirm = true
+                } else {
+                    voiceOver?.exitArena(arenaKey)
+                    activeLevel = null
+                }
+            }
+
+            BackHandler(enabled = true) {
+                if (showExitConfirm) {
+                    showExitConfirm = false
+                } else {
+                    requestExit()
+                }
+            }
 
             LaunchedEffect(finished, level, seed) {
                 if (finished && rounds.isNotEmpty() && !resultRecorded) {
                     resultRecorded = true
-                    val minToPass = ((rounds.size + 1) / 2).coerceAtLeast(3)
-                    val passed = correctCount >= minToPass
-                    val stars = when {
-                        !passed -> 0
-                        correctCount >= rounds.size && mistakes <= 1 -> 3
-                        correctCount >= (rounds.size - 2).coerceAtLeast(minToPass + 1) -> 2
-                        else -> 1
-                    }
+                    val (passed, stars) = calculateSusunKalimatOutcome(
+                        totalRounds = rounds.size,
+                        correctCount = correctCount,
+                        mistakes = mistakes,
+                        autoFilledCount = autoFilledCount
+                    )
                     if (passed) confettiTrigger++
                     onPlaySfx(if (passed) GplSfx.LEVEL_WIN else GplSfx.WRONG)
                     onRecordResult(level, score, stars, correctCount, mistakes, passed)
-                    if (passed && level >= 2 && activity != null) {
-                        delay(900)
-                        GPLAdsManager.showInterstitialIfReady(activity)
+                    val isNewRecord = passed && initialBestScore > 0 && score > initialBestScore
+                    val seq = buildList {
+                        add(VoiceOverRequestItem(if (passed) GplVoiceClip.COMMON_LEVEL_COMPLETE else GplVoiceClip.COMMON_LEVEL_FAILED, "result_status"))
+                        GplVoiceClip.starClip(stars)?.let { add(VoiceOverRequestItem(it, "result_stars")) }
+                        add(VoiceOverRequestItem(GplVoiceClip.COMMON_REWARD_EARNED, "result_reward"))
+                        if (isNewRecord) add(VoiceOverRequestItem(GplVoiceClip.COMMON_NEW_RECORD, "result_record"))
                     }
+                    voiceOver?.enqueueSequence(arenaKey, seq)
                 }
             }
 
@@ -389,7 +479,10 @@ fun SusunKalimatScreen(
                                 Spacer(Modifier.height(4.dp))
                                 GplAnimatedScoreComboPill(score = score, combo = combo)
                             }
-                            OutlinedButton(onClick = { activeLevel = null }) { Text("Level") }
+                            OutlinedButton(
+                                onClick = { requestExit() },
+                                modifier = Modifier.minimumInteractiveComponentSize()
+                            ) { Text("Level") }
                         }
                         Spacer(Modifier.height(8.dp))
                         GplAnimatedProgressBar(
@@ -399,14 +492,12 @@ fun SusunKalimatScreen(
                 }
 
                 if (finished || rounds.isEmpty()) {
-                    val minToPass = ((rounds.size + 1) / 2).coerceAtLeast(3)
-                    val passed = rounds.isNotEmpty() && correctCount >= minToPass
-                    val stars = when {
-                        !passed -> 0
-                        correctCount >= rounds.size && mistakes <= 1 -> 3
-                        correctCount >= (rounds.size - 2).coerceAtLeast(minToPass + 1) -> 2
-                        else -> 1
-                    }
+                    val (passed, stars) = calculateSusunKalimatOutcome(
+                        totalRounds = rounds.size,
+                        correctCount = correctCount,
+                        mistakes = mistakes,
+                        autoFilledCount = autoFilledCount
+                    )
                     val xpReward = if (passed) 40 + stars * 15 else 15
                     val coinReward = if (passed) 12 + stars * 6 else 3
                     item {
@@ -448,6 +539,7 @@ fun SusunKalimatScreen(
                                                     seed = kotlin.random.Random.nextInt()
                                                     activeLevel = level + 1
                                                 } else {
+                                                    voiceOver?.exitArena(arenaKey)
                                                     activeLevel = null
                                                 }
                                             },
@@ -551,11 +643,16 @@ fun SusunKalimatScreen(
                                                             correctCount++
                                                             score += 100 + combo * 20
                                                             onPlaySfx(if (combo >= 3) GplSfx.COMBO else GplSfx.CORRECT)
+                                                            voiceOver?.trigger(
+                                                                arenaKey = arenaKey,
+                                                                clip = if (combo >= 3) GplVoiceClip.COMMON_PRAISE_COMBO else GplVoiceClip.correctVariant(index + score)
+                                                            )
                                                         } else {
                                                             combo = 0
                                                             mistakes++
                                                             shakeTrigger++
                                                             onPlaySfx(GplSfx.WRONG)
+                                                            voiceOver?.trigger(arenaKey, GplVoiceClip.wrongVariant(index + mistakes))
                                                         }
                                                     }
                                                     .testTag("sk_option_$optIdx")
@@ -605,12 +702,14 @@ fun SusunKalimatScreen(
                                                                 if (stillValid) {
                                                                     hiddenOptions = hiddenOptions + wrongs.take(2)
                                                                     onPlaySfx(GplSfx.TAP)
+                                                                    voiceOver?.trigger(arenaKey, GplVoiceClip.COMMON_HINT_USED, dedupKey = "sk_hint_r$snapIndex")
                                                                 } else {
                                                                     onEarnCoins(15, "Pengembalian Hint Susun Kalimat")
                                                                     notice = "Soal berubah saat memproses petunjuk. Koin dikembalikan."
                                                                 }
                                                             } else {
                                                                 notice = "Koin tidak cukup (butuh 15 koin)."
+                                                                voiceOver?.trigger(arenaKey, GplVoiceClip.COMMON_COINS_INSUFFICIENT)
                                                             }
                                                         }
                                                     },
@@ -646,14 +745,17 @@ fun SusunKalimatScreen(
                                                                 if (stillValid) {
                                                                     chosenWord = snapAnswer
                                                                     correctCount++
+                                                                    autoFilledCount++
                                                                     score += 75
                                                                     onPlaySfx(GplSfx.CORRECT)
+                                                                    voiceOver?.trigger(arenaKey, GplVoiceClip.SK_AUTO_FILL)
                                                                 } else {
                                                                     onEarnCoins(25, "Pengembalian Auto-Isi Susun Kalimat")
                                                                     notice = "Soal berubah saat memproses bantuan. Koin dikembalikan."
                                                                 }
                                                             } else {
                                                                 notice = "Koin tidak cukup (butuh 25 koin)."
+                                                                voiceOver?.trigger(arenaKey, GplVoiceClip.COMMON_COINS_INSUFFICIENT)
                                                             }
                                                         }
                                                     },
@@ -667,12 +769,6 @@ fun SusunKalimatScreen(
                                                     Text("Isi (25)")
                                                 }
                                             }
-                                            Spacer(Modifier.height(8.dp))
-                                            GplRewardedCoinsButton(
-                                                rewardSourceLabel = "Bonus Iklan Susun Kalimat",
-                                                onCoinsEarned = onEarnCoins,
-                                                onStatusMessage = { notice = it }
-                                            )
                                         } else {
                                             val isAnswerRight = chosenWord.equals(item.answerWord, ignoreCase = true)
                                             val feedbackColor = if (isAnswerRight) gplColors.success else gplColors.error
@@ -708,7 +804,12 @@ fun SusunKalimatScreen(
                                                 Spacer(Modifier.height(10.dp))
                                                 Button(
                                                     onClick = {
-                                                        if (index + 1 >= rounds.size) finished = true else index++
+                                                        if (index + 1 >= rounds.size) {
+                                                            finished = true
+                                                        } else {
+                                                            voiceOver?.trigger(arenaKey, GplVoiceClip.COMMON_NEXT_CHALLENGE)
+                                                            index++
+                                                        }
                                                     },
                                                     colors = ButtonDefaults.buttonColors(
                                                         containerColor = gplColors.actionContainer,
@@ -732,6 +833,19 @@ fun SusunKalimatScreen(
             }
 
             GplConfettiBurstOverlay(triggerKey = confettiTrigger)
+
+            if (showExitConfirm) {
+                GplExitRoundConfirmDialog(
+                    title = "Keluar dari Level $level?",
+                    message = "Kamu sudah mengerjakan kalimat ${index + 1}/${rounds.size}. Jika keluar sekarang, progres ronde ini akan direset.",
+                    onConfirmLeave = {
+                        showExitConfirm = false
+                        voiceOver?.exitArena(arenaKey)
+                        activeLevel = null
+                    },
+                    onDismissStay = { showExitConfirm = false }
+                )
+            }
         }
 
         notice?.let { msg ->

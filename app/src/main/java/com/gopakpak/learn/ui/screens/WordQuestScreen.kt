@@ -52,7 +52,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -81,27 +83,30 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.gopakpak.learn.GPLAdsManager
 import com.gopakpak.learn.PakpakWordQuestEngine
 import com.gopakpak.learn.PakpakWordQuestProgress
 import com.gopakpak.learn.QuestMasterChoiceQuestion
 import com.gopakpak.learn.QuestRound
 import com.gopakpak.learn.QuestWorld
 import com.gopakpak.learn.audio.GplSfx
+import com.gopakpak.learn.audio.GplVoiceClip
+import com.gopakpak.learn.audio.GplVoiceOverCoordinator
+import com.gopakpak.learn.audio.VoiceOverRequestItem
 import com.gopakpak.learn.ui.components.CoinActionTransactionGuard
-import com.gopakpak.learn.ui.components.GplAdaptiveBannerSlot
 import com.gopakpak.learn.ui.components.GplAnimatedProgressBar
 import com.gopakpak.learn.ui.components.GplAnimatedScoreComboPill
 import com.gopakpak.learn.ui.components.GplCenteredContainer
 import com.gopakpak.learn.ui.components.GplConfettiBurstOverlay
+import com.gopakpak.learn.ui.components.GplExitRoundConfirmDialog
 import com.gopakpak.learn.ui.components.GplRewardBannerPill
-import com.gopakpak.learn.ui.components.GplRewardedCoinsButton
 import com.gopakpak.learn.ui.components.GplShakeContainer
 import com.gopakpak.learn.ui.components.GplStarRatingRow
 import com.gopakpak.learn.ui.components.GplStatBadgeCard
-import com.gopakpak.learn.ui.components.findActivity
+import com.gopakpak.learn.ui.components.MutableLongBookmark
 import com.gopakpak.learn.ui.components.intListSaver
 import com.gopakpak.learn.ui.components.intSetSaver
+import com.gopakpak.learn.ui.components.longBookmarkSaver
+import com.gopakpak.learn.ui.components.rememberIsForeground
 import com.gopakpak.learn.ui.theme.LocalGplColors
 import com.gopakpak.learn.ui.viewmodel.GplUiState
 import kotlinx.coroutines.Dispatchers
@@ -133,11 +138,11 @@ fun WordQuestScreen(
         mistakes: Int,
         passed: Boolean
     ) -> Unit,
-    onExitToHub: () -> Unit
+    onExitToHub: () -> Unit,
+    voiceOver: GplVoiceOverCoordinator? = null
 ) {
     val gplColors = LocalGplColors.current
     val context = LocalContext.current
-    val activity = context.findActivity()
 
     var mode by rememberSaveable(
         stateSaver = Saver(
@@ -164,6 +169,12 @@ fun WordQuestScreen(
         }
     }
 
+    LaunchedEffect(mode, voiceOver) {
+        if (mode != WordQuestViewMode.ARENA) {
+            voiceOver?.exitAllArenas()
+        }
+    }
+
     fun isWorldUnlocked(world: QuestWorld): Boolean {
         if (world == QuestWorld.INTRODUCTION) return true
         val prev = QuestWorld.entries[world.id - 2]
@@ -178,37 +189,42 @@ fun WordQuestScreen(
         return roomPrev || PakpakWordQuestProgress.isLevelUnlocked(context, world, level)
     }
 
-    val totalCompleted = remember(uiState.wordQuestLevels, mode) {
-        QuestWorld.entries.sumOf { w ->
-            (1..w.levelCount).count { lv ->
-                uiState.wordQuestLevels["w${w.id}_l$lv"]?.completed == true ||
+    val mapSummary = remember(uiState.wordQuestLevels) {
+        val unlockedFlags = mutableListOf<Boolean>()
+        val completedCounts = mutableListOf<Int>()
+        val starsList = mutableListOf<Int>()
+        var sumCompleted = 0
+        var sumStars = 0
+        for (w in QuestWorld.entries) {
+            unlockedFlags.add(isWorldUnlocked(w))
+            var wCompleted = 0
+            var wStars = 0
+            for (lv in 1..w.levelCount) {
+                val roomEntry = uiState.wordQuestLevels["w${w.id}_l$lv"]
+                val isDone = roomEntry?.completed == true ||
                     PakpakWordQuestProgress.isLevelCompleted(context, w, lv)
-            }
-        }
-    }
-    val totalStars = remember(uiState.wordQuestLevels, mode) {
-        uiState.wordQuestLevels.values.sumOf { it.bestStars }
-            .coerceAtLeast(PakpakWordQuestProgress.totalStars(context))
-    }
-    val worldUnlockedFlags = remember(uiState.wordQuestLevels, mode) {
-        QuestWorld.entries.map { isWorldUnlocked(it) }
-    }
-    val worldCompletedCounts = remember(uiState.wordQuestLevels, mode) {
-        QuestWorld.entries.map { w ->
-            (1..w.levelCount).count { lv ->
-                uiState.wordQuestLevels["w${w.id}_l$lv"]?.completed == true ||
-                    PakpakWordQuestProgress.isLevelCompleted(context, w, lv)
-            }
-        }
-    }
-    val worldStarsList = remember(uiState.wordQuestLevels, mode) {
-        QuestWorld.entries.map { w ->
-            (1..w.levelCount).sumOf { lv ->
-                uiState.wordQuestLevels["w${w.id}_l$lv"]?.bestStars
+                if (isDone) wCompleted++
+                wStars += roomEntry?.bestStars
                     ?: PakpakWordQuestProgress.getLevelProgress(context, w, lv).bestStars
             }
+            completedCounts.add(wCompleted)
+            starsList.add(wStars)
+            sumCompleted += wCompleted
+            sumStars += wStars
         }
+        WordQuestMapSummary(
+            totalCompleted = sumCompleted,
+            totalStars = maxOf(sumStars, PakpakWordQuestProgress.totalStars(context)),
+            worldUnlockedFlags = unlockedFlags,
+            worldCompletedCounts = completedCounts,
+            worldStarsList = starsList
+        )
     }
+    val totalCompleted = mapSummary.totalCompleted
+    val totalStars = mapSummary.totalStars
+    val worldUnlockedFlags = mapSummary.worldUnlockedFlags
+    val worldCompletedCounts = mapSummary.worldCompletedCounts
+    val worldStarsList = mapSummary.worldStarsList
 
     Column(modifier = Modifier.fillMaxSize()) {
         if (mode != WordQuestViewMode.ARENA) {
@@ -357,11 +373,6 @@ fun WordQuestScreen(
                             }
                         }
 
-                        item {
-                            GplCenteredContainer {
-                                GplAdaptiveBannerSlot(placement = GPLAdsManager.BannerPlacement.GAME)
-                            }
-                        }
                     }
                 }
 
@@ -534,6 +545,7 @@ fun WordQuestScreen(
                     WordQuestArena(
                         world = selectedWorld,
                         level = selectedLevel,
+                        prevBestScore = uiState.gameSummaries["wordquest"]?.bestScore ?: 0,
                         onPlaySfx = onPlaySfx,
                         onEarnCoins = onEarnCoins,
                         onSpendCoins = onSpendCoins,
@@ -554,7 +566,8 @@ fun WordQuestScreen(
                                 }
                             }
                         },
-                        onBackToLevels = { mode = WordQuestViewMode.LEVELS }
+                        onBackToLevels = { mode = WordQuestViewMode.LEVELS },
+                        voiceOver = voiceOver
                     )
                 }
             }
@@ -641,19 +654,22 @@ private fun WorldTrailCanvas(
 private fun WordQuestArena(
     world: QuestWorld,
     level: Int,
+    prevBestScore: Int,
     onPlaySfx: (GplSfx) -> Unit,
     onEarnCoins: (Int, String) -> Unit,
     onSpendCoins: suspend (Int, String) -> Boolean,
     onStatusNotice: (String) -> Unit,
     onComplete: (stars: Int, score: Int, correctCount: Int, mistakes: Int, passed: Boolean) -> Unit,
     onNextLevel: () -> Unit,
-    onBackToLevels: () -> Unit
+    onBackToLevels: () -> Unit,
+    voiceOver: GplVoiceOverCoordinator? = null
 ) {
     val gplColors = LocalGplColors.current
     val context = LocalContext.current
-    val activity = context.findActivity()
     val scope = rememberCoroutineScope()
     var replaySeed by rememberSaveable(world.id, level) { mutableIntStateOf(kotlin.random.Random.nextInt()) }
+    val arenaKey = "wq:${world.id}:$level:$replaySeed"
+    val initialBestScore = remember(arenaKey) { prevBestScore }
 
     val isMasterChoice = world == QuestWorld.WORD_MASTER
     val isAsyncWorld = isMasterChoice || world == QuestWorld.PAKPAK_CULTURE
@@ -707,13 +723,21 @@ private fun WordQuestArena(
         } else if (world == QuestWorld.PAKPAK_CULTURE) {
             asyncTileRounds = withContext(Dispatchers.Default) {
                 runCatching {
-                    PakpakWordQuestEngine.createWorldLevelSession(
-                        context = context,
-                        level = level.coerceIn(1, 9),
-                        world = world,
-                        roundCount = 5,
-                        random = kotlin.random.Random(replaySeed + 300)
-                    )
+                    if (level == 10) {
+                        PakpakWordQuestEngine.createCultureMasterSession(
+                            context = context,
+                            roundCount = 5,
+                            random = kotlin.random.Random(replaySeed + 300)
+                        )
+                    } else {
+                        PakpakWordQuestEngine.createWorldLevelSession(
+                            context = context,
+                            level = level.coerceIn(1, 9),
+                            world = world,
+                            roundCount = 5,
+                            random = kotlin.random.Random(replaySeed + 300)
+                        )
+                    }
                 }.getOrDefault(emptyList())
             }
         }
@@ -749,23 +773,23 @@ private fun WordQuestArena(
     }
     var hintedAnswerIndices by rememberSaveable(world.id, level, replaySeed, roundIndex, stateSaver = intSetSaver()) {
         mutableStateOf(
-            currentAnswerText.indices
-                .filter {
-                    currentAnswerText[it].isLetter() &&
-                    it != currentAnswerText.indexOfFirst { char -> char.isLetter() }
-                }
-                .shuffled(kotlin.random.Random(replaySeed + roundIndex * 31))
-                .take(automaticHintCount)
-                .toSet()
+            if (currentAnswerText.isEmpty() || automaticHintCount <= 0) {
+                emptySet()
+            } else {
+                val firstLetter = currentAnswerText.indexOfFirst { char -> char.isLetter() }
+                currentAnswerText.indices
+                    .filter { currentAnswerText[it].isLetter() && it != firstLetter }
+                    .shuffled(kotlin.random.Random(replaySeed + roundIndex * 31))
+                    .take(automaticHintCount)
+                    .toSet()
+            }
         )
     }
     LaunchedEffect(currentAnswerText, roundIndex, replaySeed) {
         if (currentAnswerText.isNotEmpty() && hintedAnswerIndices.isEmpty() && automaticHintCount > 0) {
+            val firstLetter = currentAnswerText.indexOfFirst { char -> char.isLetter() }
             hintedAnswerIndices = currentAnswerText.indices
-                .filter {
-                    currentAnswerText[it].isLetter() &&
-                        it != currentAnswerText.indexOfFirst { char -> char.isLetter() }
-                }
+                .filter { currentAnswerText[it].isLetter() && it != firstLetter }
                 .shuffled(kotlin.random.Random(replaySeed + roundIndex * 31))
                 .take(automaticHintCount)
                 .toSet()
@@ -778,25 +802,98 @@ private fun WordQuestArena(
     var hintMessage by rememberSaveable(world.id, level, replaySeed, roundIndex) { mutableStateOf<String?>(null) }
     val hintGuard = remember(world.id, level, replaySeed, roundIndex) { CoinActionTransactionGuard() }
     val hintInFlight by hintGuard.isInFlight.collectAsState()
-    var masterTimeLeft by rememberSaveable(world.id, level, replaySeed, roundIndex) { mutableIntStateOf(12) }
+    val isForeground = rememberIsForeground()
+    val masterRemainingBookmark = rememberSaveable(world.id, level, replaySeed, roundIndex, saver = longBookmarkSaver()) {
+        MutableLongBookmark(12_000L)
+    }
+    var masterTimeLeft by rememberSaveable(world.id, level, replaySeed, roundIndex) {
+        mutableIntStateOf(12)
+    }
     var masterLives by rememberSaveable(world.id, level, replaySeed) { mutableIntStateOf(3) }
     var confettiTrigger by remember(world.id, level, replaySeed) { mutableIntStateOf(0) }
     var shakeTrigger by remember(world.id, level, replaySeed) { mutableIntStateOf(0) }
+    var showExitConfirm by rememberSaveable(world.id, level, replaySeed) { mutableStateOf(false) }
+    var timeLowAnnounced by rememberSaveable(world.id, level, replaySeed, roundIndex) { mutableStateOf(false) }
 
-    LaunchedEffect(isMasterChoice, roundIndex, replaySeed, chosenMasterOption, finished) {
-        if (isMasterChoice && !finished && totalRounds > 0 && chosenMasterOption == null) {
-            while (masterTimeLeft > 0 && chosenMasterOption == null) {
-                delay(1000)
-                masterTimeLeft--
+    DisposableEffect(arenaKey, voiceOver) {
+        voiceOver?.enterArena(arenaKey, finished)
+        onDispose { voiceOver?.suspendArena(arenaKey) }
+    }
+    LaunchedEffect(arenaKey, finished, voiceOver) {
+        voiceOver?.updateArenaFinished(arenaKey, finished)
+    }
+    LaunchedEffect(arenaKey, isSessionLoading, totalRounds, finished, voiceOver) {
+        if (!isSessionLoading && totalRounds > 0 && !finished) {
+            voiceOver?.trigger(
+                arenaKey = arenaKey,
+                clip = if (isMasterChoice) GplVoiceClip.WQ_START_MASTER else GplVoiceClip.WQ_START_TILES,
+                dedupKey = "start"
+            )
+        }
+    }
+
+    val hasActiveProgress = !finished && totalRounds > 0 && (
+        roundIndex > 0 ||
+            correctCount > 0 ||
+            mistakes > 0 ||
+            selectedTileIds.isNotEmpty() ||
+            chosenMasterOption != null ||
+            hintUsedThisRound ||
+            freeHintUsed
+    )
+    fun requestExitToLevels() {
+        if (hasActiveProgress) {
+            showExitConfirm = true
+        } else {
+            voiceOver?.exitArena(arenaKey)
+            onBackToLevels()
+        }
+    }
+
+    BackHandler(enabled = true) {
+        if (showExitConfirm) {
+            showExitConfirm = false
+        } else {
+            requestExitToLevels()
+        }
+    }
+
+    LaunchedEffect(isMasterChoice, roundIndex, replaySeed, chosenMasterOption, finished, isForeground, totalRounds, showExitConfirm) {
+        if (isMasterChoice && !finished && totalRounds > 0 && chosenMasterOption == null && isForeground && !showExitConfirm) {
+            val stepMs = 200L
+            while (masterRemainingBookmark.value > 0L && chosenMasterOption == null) {
+                delay(stepMs)
+                if (chosenMasterOption == null) {
+                    val rem = (masterRemainingBookmark.value - stepMs).coerceAtLeast(0L)
+                    masterRemainingBookmark.value = rem
+                    val sec = if (rem <= 0L) 0 else ((rem + 999L) / 1000L).toInt().coerceIn(0, 12)
+                    if (sec != masterTimeLeft) {
+                        masterTimeLeft = sec
+                    }
+                    if (sec in 1..4 && !timeLowAnnounced) {
+                        timeLowAnnounced = true
+                        voiceOver?.trigger(
+                            arenaKey = arenaKey,
+                            clip = GplVoiceClip.WQ_TIME_LOW,
+                            dedupKey = "wq_time_low_r$roundIndex"
+                        )
+                    }
+                }
             }
-            if (masterTimeLeft == 0 && chosenMasterOption == null && roundIndex < masterQuestions.size) {
+            if (masterRemainingBookmark.value <= 0L && chosenMasterOption == null && roundIndex < masterQuestions.size) {
                 val timedOutQ = masterQuestions[roundIndex]
                 chosenMasterOption = "__TIMEOUT__"
                 combo = 0
                 mistakes++
                 shakeTrigger++
-                masterLives = (masterLives - 1).coerceAtLeast(0)
+                val nextLives = (masterLives - 1).coerceAtLeast(0)
+                masterLives = nextLives
                 onPlaySfx(GplSfx.WRONG)
+                if (nextLives <= 0) {
+                    voiceOver?.trigger(arenaKey, GplVoiceClip.WQ_LIVES_EMPTY, dedupKey = "wq_lives_empty")
+                } else {
+                    voiceOver?.trigger(arenaKey, GplVoiceClip.WQ_TIMEOUT, dedupKey = "wq_timeout_r$roundIndex")
+                }
                 roundFeedback = "Waktu habis! Jawaban benar: ${timedOutQ.answerText}"
             }
         }
@@ -816,10 +913,14 @@ private fun WordQuestArena(
             if (passed) confettiTrigger++
             onPlaySfx(if (passed) GplSfx.LEVEL_WIN else GplSfx.WRONG)
             onComplete(stars, score, correctCount, mistakes, passed)
-            if (passed && level >= 2 && activity != null) {
-                delay(900)
-                GPLAdsManager.showInterstitialIfReady(activity)
+            val isNewRecord = passed && initialBestScore > 0 && score > initialBestScore
+            val seq = buildList {
+                add(VoiceOverRequestItem(if (passed) GplVoiceClip.COMMON_LEVEL_COMPLETE else GplVoiceClip.COMMON_LEVEL_FAILED, "result_status"))
+                GplVoiceClip.starClip(stars)?.let { add(VoiceOverRequestItem(it, "result_stars")) }
+                add(VoiceOverRequestItem(GplVoiceClip.COMMON_REWARD_EARNED, "result_reward"))
+                if (isNewRecord) add(VoiceOverRequestItem(GplVoiceClip.COMMON_NEW_RECORD, "result_record"))
             }
+            voiceOver?.enqueueSequence(arenaKey, seq)
         }
     }
 
@@ -850,7 +951,10 @@ private fun WordQuestArena(
                         style = MaterialTheme.typography.titleMedium,
                         color = gplColors.textPrimary
                     )
-                    OutlinedButton(onClick = onBackToLevels) {
+                    OutlinedButton(
+                        onClick = { requestExitToLevels() },
+                        modifier = Modifier.minimumInteractiveComponentSize()
+                    ) {
                         Text("Daftar Level")
                     }
                 }
@@ -883,7 +987,18 @@ private fun WordQuestArena(
                     }
                 }
             }
-        } else if (finished || totalRounds == 0) {
+        } else if (totalRounds == 0) {
+            item {
+                GplCenteredContainer {
+                    WordQuestEmptyErrorCard(
+                        worldTitle = world.title,
+                        level = level,
+                        onBackToLevels = onBackToLevels,
+                        onRetry = { replaySeed = kotlin.random.Random.nextInt() }
+                    )
+                }
+            }
+        } else if (finished) {
             val rawStars = when {
                 correctCount >= totalRounds && mistakes <= 1 -> 3
                 correctCount >= 4 -> 2
@@ -985,35 +1100,9 @@ private fun WordQuestArena(
 
                             if (isMasterChoice) {
                                 val q = masterQuestions[roundIndex]
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(
-                                        text = "❤️".repeat(masterLives) + "🤍".repeat((3 - masterLives).coerceAtLeast(0)),
-                                        style = MaterialTheme.typography.titleSmall,
-                                        modifier = Modifier.semantics {
-                                            contentDescription = "Sisa $masterLives dari 3 nyawa"
-                                        }
-                                    )
-                                    Surface(
-                                        shape = RoundedCornerShape(10.dp),
-                                        color = if (masterTimeLeft <= 4) gplColors.error.copy(alpha = 0.16f) else gplColors.goldSoft
-                                    ) {
-                                        Text(
-                                            text = "⏱️ ${masterTimeLeft} dtk",
-                                            style = MaterialTheme.typography.labelLarge,
-                                            color = if (masterTimeLeft <= 4) gplColors.error else gplColors.onGoldSoft,
-                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                                        )
-                                    }
-                                }
-                                Spacer(Modifier.height(6.dp))
-                                GplAnimatedProgressBar(
-                                    progress = masterTimeLeft / 12f,
-                                    height = 6.dp,
-                                    fillColor = if (masterTimeLeft <= 4) gplColors.error else gplColors.success
+                                MasterChoiceTimerSection(
+                                    masterLives = masterLives,
+                                    timeLeftProvider = { masterTimeLeft }
                                 )
                                 Spacer(Modifier.height(12.dp))
                                 Text(
@@ -1065,13 +1154,23 @@ private fun WordQuestArena(
                                                     val speedBonus = masterTimeLeft * 5
                                                     score += 100 + combo * 20 + speedBonus
                                                     onPlaySfx(if (combo >= 3) GplSfx.COMBO else GplSfx.CORRECT)
+                                                    voiceOver?.trigger(
+                                                        arenaKey = arenaKey,
+                                                        clip = if (combo >= 3) GplVoiceClip.COMMON_PRAISE_COMBO else GplVoiceClip.correctVariant(roundIndex + score)
+                                                    )
                                                     roundFeedback = "Benar! +$speedBonus bonus cepat • ${q.word.pakpak} = ${q.word.indonesia}"
                                                 } else {
                                                     combo = 0
                                                     mistakes++
                                                     shakeTrigger++
-                                                    masterLives = (masterLives - 1).coerceAtLeast(0)
+                                                    val nextLives = (masterLives - 1).coerceAtLeast(0)
+                                                    masterLives = nextLives
                                                     onPlaySfx(GplSfx.WRONG)
+                                                    if (nextLives <= 0) {
+                                                        voiceOver?.trigger(arenaKey, GplVoiceClip.WQ_LIVES_EMPTY, dedupKey = "wq_lives_empty")
+                                                    } else {
+                                                        voiceOver?.trigger(arenaKey, GplVoiceClip.wrongVariant(roundIndex + mistakes))
+                                                    }
                                                     roundFeedback = "Kurang tepat. Jawaban: ${q.answerText}"
                                                 }
                                             }
@@ -1312,6 +1411,7 @@ private fun WordQuestArena(
                                                     val ok = cost == 0 || onSpendCoins(cost, "Petunjuk Susun Kata")
                                                     if (!ok) {
                                                         hintMessage = "Koin belum cukup (butuh 15 koin)."
+                                                        voiceOver?.trigger(arenaKey, GplVoiceClip.COMMON_COINS_INSUFFICIENT)
                                                         return@launchExclusive
                                                     }
                                                     val stillValid = !finished &&
@@ -1330,6 +1430,7 @@ private fun WordQuestArena(
                                                     }
                                                     freeHintUsed = true
                                                     hintUsedThisRound = true
+                                                    voiceOver?.trigger(arenaKey, GplVoiceClip.COMMON_HINT_USED, dedupKey = "wq_hint_r$snapRoundIdx")
                                                     val expected = snapAnswerText.uppercase()
                                                     val firstChar = expected.firstOrNull() ?: '?'
                                                     hintMessage = "Petunjuk: Diawali huruf '$firstChar' (${expected.length} karakter)."
@@ -1360,12 +1461,17 @@ private fun WordQuestArena(
                                                 correctCount++
                                                 score += 100 + combo * 20
                                                 onPlaySfx(if (combo >= 3) GplSfx.COMBO else GplSfx.CORRECT)
+                                                voiceOver?.trigger(
+                                                    arenaKey = arenaKey,
+                                                    clip = if (combo >= 3) GplVoiceClip.COMMON_PRAISE_COMBO else GplVoiceClip.correctVariant(roundIndex + score)
+                                                )
                                                 roundFeedback = "Tepat! ${round.word.pakpak} = ${round.word.indonesia}"
                                             } else {
                                                 combo = 0
                                                 mistakes++
                                                 shakeTrigger++
                                                 onPlaySfx(GplSfx.WRONG)
+                                                voiceOver?.trigger(arenaKey, GplVoiceClip.wrongVariant(roundIndex + mistakes))
                                                 roundFeedback = "Belum tepat. Jawaban benar: ${round.answerText}"
                                             }
                                         },
@@ -1413,6 +1519,7 @@ private fun WordQuestArena(
                                             if (outOfLives || roundIndex + 1 >= totalRounds) {
                                                 finished = true
                                             } else {
+                                                voiceOver?.trigger(arenaKey, GplVoiceClip.COMMON_NEXT_CHALLENGE)
                                                 roundIndex++
                                             }
                                         },
@@ -1441,18 +1548,132 @@ private fun WordQuestArena(
                 }
             }
 
-                item {
-                    GplCenteredContainer {
-                        GplRewardedCoinsButton(
-                            rewardSourceLabel = "Bonus Iklan Susun Kata",
-                            onCoinsEarned = onEarnCoins,
-                            onStatusMessage = onStatusNotice
-                        )
-                    }
-                }
         }
         }
 
         GplConfettiBurstOverlay(triggerKey = confettiTrigger)
+
+        if (showExitConfirm) {
+            GplExitRoundConfirmDialog(
+                title = "Keluar dari Level $level?",
+                message = "Kamu sudah memulai ronde ${roundIndex + 1}/$totalRounds. Jika keluar sekarang, progres level ini akan direset.",
+                onConfirmLeave = {
+                    showExitConfirm = false
+                    voiceOver?.exitArena(arenaKey)
+                    onBackToLevels()
+                },
+                onDismissStay = { showExitConfirm = false }
+            )
+        }
+    }
+}
+
+@Composable
+internal fun WordQuestEmptyErrorCard(
+    worldTitle: String,
+    level: Int,
+    onBackToLevels: () -> Unit,
+    onRetry: () -> Unit
+) {
+    val gplColors = LocalGplColors.current
+    Card(
+        shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.cardColors(containerColor = gplColors.surface),
+        border = BorderStroke(1.2.dp, gplColors.border),
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("wq_empty_error_card")
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(24.dp)
+        ) {
+            Text("⚠️", style = MaterialTheme.typography.displaySmall)
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = "Soal Tidak Tersedia",
+                style = MaterialTheme.typography.headlineSmall,
+                color = gplColors.textPrimary
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = "Data soal $worldTitle Level $level belum dapat dimuat. Silakan muat ulang atau kembali ke daftar level.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = gplColors.textSecondary,
+                textAlign = TextAlign.Center
+            )
+            Spacer(Modifier.height(16.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                OutlinedButton(
+                    onClick = onBackToLevels,
+                    modifier = Modifier.weight(1f).height(48.dp)
+                ) {
+                    Text("Daftar Level")
+                }
+                Button(
+                    onClick = onRetry,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = gplColors.actionContainer,
+                        contentColor = gplColors.onActionContainer
+                    ),
+                    modifier = Modifier.weight(1f).height(48.dp)
+                ) {
+                    Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text("Muat Ulang")
+                }
+            }
+        }
+    }
+}
+
+private data class WordQuestMapSummary(
+    val totalCompleted: Int,
+    val totalStars: Int,
+    val worldUnlockedFlags: List<Boolean>,
+    val worldCompletedCounts: List<Int>,
+    val worldStarsList: List<Int>
+)
+
+@Composable
+private fun MasterChoiceTimerSection(
+    masterLives: Int,
+    timeLeftProvider: () -> Int
+) {
+    val gplColors = LocalGplColors.current
+    val timeLeft = timeLeftProvider()
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "❤️".repeat(masterLives) + "🤍".repeat((3 - masterLives).coerceAtLeast(0)),
+                style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.semantics {
+                    contentDescription = "Sisa $masterLives dari 3 nyawa"
+                }
+            )
+            Surface(
+                shape = RoundedCornerShape(10.dp),
+                color = if (timeLeft <= 4) gplColors.error.copy(alpha = 0.16f) else gplColors.goldSoft
+            ) {
+                Text(
+                    text = "⏱️ $timeLeft dtk",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (timeLeft <= 4) gplColors.error else gplColors.onGoldSoft,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                )
+            }
+        }
+        Spacer(Modifier.height(6.dp))
+        GplAnimatedProgressBar(
+            progress = (timeLeft / 12f).coerceIn(0f, 1f),
+            height = 6.dp,
+            fillColor = if (timeLeft <= 4) gplColors.error else gplColors.success
+        )
     }
 }

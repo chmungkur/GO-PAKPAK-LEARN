@@ -72,7 +72,6 @@ class GplGamesInteractionUiTest {
                     onRecordWordQuestResult = { _, _, _, _, _, _, _ -> },
                     onRecordCocokkanKataResult = { _, _, _, _, _, _ -> },
                     onRecordSusunKalimatResult = { _, _, _, _, _, _ -> },
-                    onUnlockBonusGame = { _, _ -> },
                     onRecordBonusGameResult = { _, _, _, _, _, _, _, _, _, _, _ -> },
                     onRecordQuizSession = { _, _, _, _ -> },
                     onClearHistory = {},
@@ -300,8 +299,9 @@ class GplGamesInteractionUiTest {
             .assertTextContains("Hint Terpakai")
             .assertIsNotEnabled()
 
-        // Back out to GameHub -> WordQuest hint 1x guard
+        // Back out to GameHub -> WordQuest hint 1x guard (confirm exit after active hint spend)
         composeRule.onNodeWithTag("top_back_button").performClick()
+        composeRule.onNodeWithTag("gpl_exit_confirm_leave").performClick()
         composeRule.onNodeWithTag("top_back_button").performClick()
         composeRule.onNodeWithTag("game_play_wordquest").performScrollTo().performClick()
         composeRule.onNodeWithTag("wq_world_1").performScrollTo().performClick()
@@ -345,7 +345,7 @@ class GplGamesInteractionUiTest {
     }
 
     @Test
-    fun puzzleGambarDisablesRepeatedHintUntilTileMovedAndShowsRewardedCoinsButton() {
+    fun puzzleGambarDisablesRepeatedHintUntilTileMoved() {
         var spendCount = 0
         launchShell(
             onSpendCoinsSpy = { _, _ ->
@@ -381,7 +381,6 @@ class GplGamesInteractionUiTest {
             }
         }
         composeRule.onNodeWithTag("pz_hint_btn").performScrollTo().assertIsEnabled()
-        composeRule.onNodeWithTag("rewarded_ad_coins_button").assertDoesNotExist()
     }
 
     @Test

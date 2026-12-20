@@ -28,16 +28,18 @@ class MainActivity : ComponentActivity() {
         lifecycle.addObserver(
             LifecycleEventObserver { _, event ->
                 when (event) {
-                    Lifecycle.Event.ON_START -> viewModel.audio.onForegroundChanged(true)
-                    Lifecycle.Event.ON_STOP -> viewModel.audio.onForegroundChanged(false)
+                    Lifecycle.Event.ON_START -> viewModel.audio.onForegroundChanged(
+                        foreground = true,
+                        fromConfigChange = isChangingConfigurations
+                    )
+                    Lifecycle.Event.ON_STOP -> viewModel.audio.onForegroundChanged(
+                        foreground = false,
+                        fromConfigChange = isChangingConfigurations
+                    )
                     else -> Unit
                 }
             }
         )
-
-        GPLAdsManager.requestConsentAndInitialize(this) {
-            GPLAdsManager.preloadFullscreenAds(applicationContext)
-        }
 
         setContent {
             val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -81,7 +83,6 @@ class MainActivity : ComponentActivity() {
                     onRecordWordQuestResult = viewModel::recordWordQuestResult,
                     onRecordCocokkanKataResult = viewModel::recordCocokkanKataResult,
                     onRecordSusunKalimatResult = viewModel::recordSusunKalimatResult,
-                    onUnlockBonusGame = viewModel::unlockBonusGame,
                     onRecordBonusGameResult = viewModel::recordBonusGameResult,
                     onRecordQuizSession = viewModel::recordQuizSession,
                     onClearHistory = viewModel::clearLearningHistory,
@@ -90,7 +91,10 @@ class MainActivity : ComponentActivity() {
                     onDismissOnboarding = viewModel::dismissOnboarding,
                     onSaveCustomPuzzlePhoto = viewModel::saveCustomPuzzlePhoto,
                     onRecordCustomPuzzleSession = viewModel::recordCustomPuzzleSession,
-                    onDeleteCustomPuzzlePhoto = viewModel::deleteCustomPuzzlePhoto
+                    onDeleteCustomPuzzlePhoto = viewModel::deleteCustomPuzzlePhoto,
+                    voiceOverCoordinator = viewModel.voiceOverCoordinator,
+                    onSetVoiceOverEnabled = viewModel::setVoiceOverEnabled,
+                    onSetVoiceOverVolume = viewModel::setVoiceOverVolume
                 )
             }
         }

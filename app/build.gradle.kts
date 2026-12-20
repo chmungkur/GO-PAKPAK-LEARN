@@ -39,7 +39,6 @@ android {
         targetSdk = 36
         versionCode = 6
         versionName = "1.5.2"
-        buildConfigField("Boolean", "ADMOB_ADS_ENABLED", "false")
     }
 
     signingConfigs {
@@ -63,21 +62,6 @@ android {
         getByName("debug") {
             signingConfig = signingConfigs.getByName("debugConfig")
             applicationIdSuffix = ".debug"
-            buildConfigField("Boolean", "ADMOB_SCREENSHOT_MODE", "false")
-            manifestPlaceholders["ADMOB_APP_ID"] =
-                "ca-app-pub-3940256099942544~3347511713"
-            buildConfigField("String", "ADMOB_APP_ID", "\"ca-app-pub-3940256099942544~3347511713\"")
-            buildConfigField("String", "ADMOB_BANNER_ID", "\"ca-app-pub-3940256099942544/9214589741\"")
-            buildConfigField("String", "ADMOB_BANNER_MAIN_ID", "\"ca-app-pub-3940256099942544/9214589741\"")
-            buildConfigField("String", "ADMOB_BANNER_PELAJARAN_DASAR_ID", "\"ca-app-pub-3940256099942544/9214589741\"")
-            buildConfigField("String", "ADMOB_BANNER_PERCAKAPAN_ID", "\"ca-app-pub-3940256099942544/9214589741\"")
-            buildConfigField("String", "ADMOB_BANNER_KUIS_ID", "\"ca-app-pub-3940256099942544/9214589741\"")
-            buildConfigField("String", "ADMOB_BANNER_TEBAK_ARTI_ID", "\"ca-app-pub-3940256099942544/9214589741\"")
-            buildConfigField("String", "ADMOB_BANNER_BACA_TULIS_ID", "\"ca-app-pub-3940256099942544/9214589741\"")
-            buildConfigField("String", "ADMOB_BANNER_GAME_ID", "\"ca-app-pub-3940256099942544/9214589741\"")
-            buildConfigField("String", "ADMOB_INTERSTITIAL_ID", "\"ca-app-pub-3940256099942544/1033173712\"")
-            buildConfigField("String", "ADMOB_REWARDED_ID", "\"ca-app-pub-3940256099942544/5224354917\"")
-            buildConfigField("String", "ADMOB_NATIVE_ID", "\"ca-app-pub-3940256099942544/2247696110\"")
         }
 
         getByName("release") {
@@ -87,22 +71,7 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            buildConfigField("Boolean", "ADMOB_SCREENSHOT_MODE", "false")
             signingConfigs.findByName("release")?.let { signingConfig = it }
-            manifestPlaceholders["ADMOB_APP_ID"] =
-                "ca-app-pub-4431273557001325~9136978129"
-            buildConfigField("String", "ADMOB_APP_ID", "\"ca-app-pub-4431273557001325~9136978129\"")
-            buildConfigField("String", "ADMOB_BANNER_ID", "\"ca-app-pub-4431273557001325/4436324943\"")
-            buildConfigField("String", "ADMOB_BANNER_MAIN_ID", "\"ca-app-pub-4431273557001325/4436324943\"")
-            buildConfigField("String", "ADMOB_BANNER_PELAJARAN_DASAR_ID", "\"ca-app-pub-4431273557001325/3707736635\"")
-            buildConfigField("String", "ADMOB_BANNER_PERCAKAPAN_ID", "\"ca-app-pub-4431273557001325/7849006676\"")
-            buildConfigField("String", "ADMOB_BANNER_KUIS_ID", "\"ca-app-pub-4431273557001325/6086487964\"")
-            buildConfigField("String", "ADMOB_BANNER_TEBAK_ARTI_ID", "\"ca-app-pub-4431273557001325/8483431494\"")
-            buildConfigField("String", "ADMOB_BANNER_BACA_TULIS_ID", "\"ca-app-pub-4431273557001325/1291337185\"")
-            buildConfigField("String", "ADMOB_BANNER_GAME_ID", "\"ca-app-pub-4431273557001325/1043925173\"")
-            buildConfigField("String", "ADMOB_INTERSTITIAL_ID", "\"ca-app-pub-4431273557001325/6064092223\"")
-            buildConfigField("String", "ADMOB_REWARDED_ID", "\"ca-app-pub-4431273557001325/7407149392\"")
-            buildConfigField("String", "ADMOB_NATIVE_ID", "\"ca-app-pub-4431273557001325/7866064377\"")
         }
     }
 
@@ -144,9 +113,6 @@ dependencies {
     implementation("androidx.room:room-runtime:2.8.5")
     implementation("androidx.room:room-ktx:2.8.5")
     ksp("androidx.room:room-compiler:2.8.5")
-
-    implementation("com.google.android.libraries.ads.mobile.sdk:ads-mobile-sdk:1.7.0")
-    implementation("com.google.android.ump:user-messaging-platform:4.0.0")
 
     debugImplementation("androidx.compose.ui:ui-tooling")
     debugImplementation("androidx.compose.ui:ui-test-manifest")

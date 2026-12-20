@@ -83,6 +83,12 @@ interface HistoryDao {
     @Query("SELECT EXISTS(SELECT 1 FROM learning_history WHERE type = :type AND title = :title AND detail LIKE :detailPattern)")
     suspend fun existsMatching(type: String, title: String, detailPattern: String): Boolean
 
+    @Query("SELECT COUNT(*) FROM learning_history WHERE type = :type AND detail LIKE :detailPattern")
+    suspend fun countMatching(type: String, detailPattern: String): Int
+
+    @Query("SELECT COUNT(*) FROM learning_history")
+    suspend fun count(): Int
+
     @Query("DELETE FROM learning_history")
     suspend fun clearAll()
 }
@@ -97,6 +103,9 @@ interface CoinTransactionDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAll(items: List<CoinTransactionEntity>)
+
+    @Query("SELECT COUNT(*) FROM coin_transactions")
+    suspend fun count(): Int
 
     @Query("DELETE FROM coin_transactions")
     suspend fun clearAll()
@@ -184,6 +193,9 @@ interface CompletedContentDao {
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertIgnore(item: CompletedContentEntity)
+
+    @Query("SELECT COUNT(*) FROM completed_content WHERE contentKey LIKE :prefix")
+    suspend fun countByPrefix(prefix: String): Int
 
     @Query("DELETE FROM completed_content WHERE contentKey LIKE :prefix")
     suspend fun deleteByPrefix(prefix: String)

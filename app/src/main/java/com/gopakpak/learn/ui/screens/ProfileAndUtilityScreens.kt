@@ -34,6 +34,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Bookmark
@@ -865,7 +866,9 @@ fun SettingsScreen(
     onSetBgmVolume: (Float) -> Unit,
     onSetFontScalePreset: (Int) -> Unit,
     onSetRemindersEnabled: (Boolean) -> Unit,
-    onResetGameProgress: (String) -> Unit
+    onResetGameProgress: (String) -> Unit,
+    onSetVoiceOverEnabled: (Boolean) -> Unit = {},
+    onSetVoiceOverVolume: (Float) -> Unit = {}
 ) {
     val gplColors = LocalGplColors.current
     val settings = uiState.settings
@@ -913,13 +916,14 @@ fun SettingsScreen(
         }
     }
 
-    LazyColumn(
-        contentPadding = PaddingValues(16.dp),
+    Column(
         verticalArrangement = Arrangement.spacedBy(12.dp),
-        modifier = Modifier.fillMaxSize()
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp)
     ) {
-        item {
-            GplCenteredContainer {
+        GplCenteredContainer {
                 Card(
                     shape = RoundedCornerShape(18.dp),
                     colors = CardDefaults.cardColors(containerColor = gplColors.surface),
@@ -971,10 +975,8 @@ fun SettingsScreen(
                     }
                 }
             }
-        }
 
-        item {
-            GplCenteredContainer {
+        GplCenteredContainer {
                 Card(
                     shape = RoundedCornerShape(18.dp),
                     colors = CardDefaults.cardColors(containerColor = gplColors.surface),
@@ -1031,13 +1033,34 @@ fun SettingsScreen(
                             enabled = settings.soundEnabled && settings.bgmEnabled,
                             colors = SliderDefaults.colors(thumbColor = gplColors.gold, activeTrackColor = gplColors.gold)
                         )
+
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("Narator Suara (Voice Over)", style = MaterialTheme.typography.titleSmall, color = gplColors.textPrimary)
+                                Text("Panduan dan respons suara interaktif di 7 arena game (terpisah dari SFX)", style = MaterialTheme.typography.bodySmall, color = gplColors.textSecondary)
+                            }
+                            Switch(
+                                checked = uiState.voiceOverEnabled,
+                                onCheckedChange = onSetVoiceOverEnabled,
+                                modifier = Modifier.testTag("settings_vo_switch")
+                            )
+                        }
+                        Slider(
+                            value = uiState.voiceOverVolume,
+                            onValueChange = onSetVoiceOverVolume,
+                            enabled = uiState.voiceOverEnabled,
+                            colors = SliderDefaults.colors(thumbColor = gplColors.gold, activeTrackColor = gplColors.gold),
+                            modifier = Modifier.testTag("settings_vo_slider")
+                        )
                     }
                 }
             }
-        }
 
-        item {
-            GplCenteredContainer {
+        GplCenteredContainer {
                 Card(
                     shape = RoundedCornerShape(18.dp),
                     colors = CardDefaults.cardColors(containerColor = gplColors.surface),
@@ -1119,10 +1142,8 @@ fun SettingsScreen(
                     }
                 }
             }
-        }
 
-        item {
-            GplCenteredContainer {
+        GplCenteredContainer {
                 Card(
                     shape = RoundedCornerShape(18.dp),
                     colors = CardDefaults.cardColors(containerColor = gplColors.surface),
@@ -1150,7 +1171,6 @@ fun SettingsScreen(
                     }
                 }
             }
-        }
     }
 
     val resetTarget = resetTargetId?.let { id -> gameResetOptions.find { it.first == id } }

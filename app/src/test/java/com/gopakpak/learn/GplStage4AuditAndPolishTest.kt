@@ -1,6 +1,5 @@
 package com.gopakpak.learn
 
-import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -10,20 +9,15 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
-import androidx.test.core.app.ApplicationProvider
 import com.gopakpak.learn.data.local.GameSummaryEntity
 import com.gopakpak.learn.data.local.LearnerProfileEntity
 import com.gopakpak.learn.data.local.UserSettingsEntity
 import com.gopakpak.learn.ui.GplAppShell
-import com.gopakpak.learn.ui.components.GplRewardedCoinsButton
 import com.gopakpak.learn.ui.components.GplStarRatingRow
 import com.gopakpak.learn.ui.screens.QuizArenaScreen
 import com.gopakpak.learn.ui.screens.ReadingWritingScreen
 import com.gopakpak.learn.ui.theme.GplAppTheme
 import com.gopakpak.learn.ui.viewmodel.GplUiState
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -76,7 +70,6 @@ class GplStage4AuditAndPolishTest {
                     onRecordWordQuestResult = { _, _, _, _, _, _, _ -> },
                     onRecordCocokkanKataResult = { _, _, _, _, _, _ -> },
                     onRecordSusunKalimatResult = { _, _, _, _, _, _ -> },
-                    onUnlockBonusGame = { _, _ -> },
                     onRecordBonusGameResult = { _, _, _, _, _, _, _, _, _, _, _ -> },
                     onRecordQuizSession = { _, _, _, _ -> },
                     onClearHistory = {},
@@ -180,53 +173,13 @@ class GplStage4AuditAndPolishTest {
     }
 
     @Test
-    fun starRatingAccessibilityAndRewardLimitManagerEnforceContract() {
-        val context = ApplicationProvider.getApplicationContext<Context>()
-        context.getSharedPreferences("gpl_reward_limits_v1", Context.MODE_PRIVATE)
-            .edit()
-            .clear()
-            .commit()
-
-        assertTrue(GPLRewardLimitManager.canReceiveReward(context))
-        assertTrue(GPLRewardLimitManager.recordSuccessfulReward(context))
-        assertEquals(1, GPLRewardLimitManager.rewardCount(context))
-        assertTrue(GPLRewardLimitManager.cooldownRemaining(context) > 0L)
-        assertFalse(GPLRewardLimitManager.canReceiveReward(context))
-        assertFalse(GPLRewardLimitManager.recordSuccessfulReward(context))
-
+    fun starRatingAccessibilityDescribesStarsEarned() {
         composeRule.setContent {
             GplAppTheme(darkTheme = true) {
-                androidx.compose.foundation.layout.Column {
-                    GplStarRatingRow(stars = 2)
-                    GplRewardedCoinsButton(
-                        rewardSourceLabel = "Tes",
-                        onCoinsEarned = { _, _ -> },
-                        onStatusMessage = {}
-                    )
-                }
+                GplStarRatingRow(stars = 2)
             }
         }
 
         composeRule.onNodeWithContentDescription("Perolehan 2 dari 3 bintang").assertIsDisplayed()
-        composeRule.onNodeWithTag("rewarded_ad_coins_button").assertDoesNotExist()
-    }
-
-    @Test
-    fun rewardedCoinsButtonAppearsWhenAdsOverrideEnabled() {
-        GPLAdsManager.testAdsEnabledOverride = true
-        try {
-            composeRule.setContent {
-                GplAppTheme(darkTheme = true) {
-                    GplRewardedCoinsButton(
-                        rewardSourceLabel = "Tes Aktif",
-                        onCoinsEarned = { _, _ -> },
-                        onStatusMessage = {}
-                    )
-                }
-            }
-            composeRule.onNodeWithTag("rewarded_ad_coins_button").assertIsDisplayed()
-        } finally {
-            GPLAdsManager.testAdsEnabledOverride = null
-        }
     }
 }

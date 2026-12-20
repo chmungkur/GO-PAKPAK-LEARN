@@ -36,7 +36,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -50,27 +52,27 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.unit.dp
-import com.gopakpak.learn.GPLAdsManager
 import com.gopakpak.learn.audio.GplSfx
+import com.gopakpak.learn.audio.GplVoiceClip
+import com.gopakpak.learn.audio.GplVoiceOverCoordinator
+import com.gopakpak.learn.audio.VoiceOverRequestItem
 import com.gopakpak.learn.data.local.GplRepository
 import com.gopakpak.learn.ui.components.CoinActionTransactionGuard
-import com.gopakpak.learn.ui.components.GplAdaptiveBannerSlot
 import com.gopakpak.learn.ui.components.GplAnimatedProgressBar
 import com.gopakpak.learn.ui.components.GplAnimatedScoreComboPill
 import com.gopakpak.learn.ui.components.GplCenteredContainer
 import com.gopakpak.learn.ui.components.GplConfettiBurstOverlay
+import com.gopakpak.learn.ui.components.GplExitRoundConfirmDialog
 import com.gopakpak.learn.ui.components.GplGameProgressSummaryPill
+import com.gopakpak.learn.ui.components.GplNoticeToast
 import com.gopakpak.learn.ui.components.GplRewardBannerPill
-import com.gopakpak.learn.ui.components.GplRewardedCoinsButton
 import com.gopakpak.learn.ui.components.GplShakeContainer
 import com.gopakpak.learn.ui.components.GplStarRatingRow
-import com.gopakpak.learn.ui.components.findActivity
 import com.gopakpak.learn.ui.components.stringSetSaver
 import com.gopakpak.learn.ui.theme.LocalGplColors
 import com.gopakpak.learn.ui.viewmodel.GplUiState
@@ -221,11 +223,10 @@ fun TekaTekiScreen(
     onEarnCoins: (Int, String) -> Unit = { _, _ -> },
     onSpendCoins: suspend (Int, String) -> Boolean,
     onRecordResult: (level: Int, score: Int, stars: Int, correctCount: Int, mistakes: Int, passed: Boolean) -> Unit,
-    onExitToHub: () -> Unit
+    onExitToHub: () -> Unit,
+    voiceOver: GplVoiceOverCoordinator? = null
 ) {
     val gplColors = LocalGplColors.current
-    val context = LocalContext.current
-    val activity = context.findActivity()
     val scope = rememberCoroutineScope()
 
     val gameSummary = uiState.gameSummaries["teka_teki"]
@@ -236,6 +237,12 @@ fun TekaTekiScreen(
 
     BackHandler(enabled = activeLevel != null) {
         activeLevel = null
+    }
+
+    LaunchedEffect(activeLevel, voiceOver) {
+        if (activeLevel == null) {
+            voiceOver?.exitAllArenas()
+        }
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -344,12 +351,6 @@ fun TekaTekiScreen(
 
                 item {
                     GplCenteredContainer {
-                        GplAdaptiveBannerSlot(placement = GPLAdsManager.BannerPlacement.GAME)
-                    }
-                }
-
-                item {
-                    GplCenteredContainer {
                         GameDevelopmentNote()
                     }
                 }
@@ -385,24 +386,70 @@ fun TekaTekiScreen(
             }
             val hintGuard = remember(level, replaySeed, roundIdx) { CoinActionTransactionGuard() }
             val hintInFlight by hintGuard.isInFlight.collectAsState()
+            var showExitConfirm by rememberSaveable(level, replaySeed) { mutableStateOf(false) }
+
+            val arenaKey = "tt:$level:$replaySeed"
+            val initialBestScore = remember(arenaKey) { gameSummary?.bestScore ?: 0 }
+
+            DisposableEffect(arenaKey, voiceOver) {
+                voiceOver?.enterArena(arenaKey, finished)
+                onDispose { voiceOver?.suspendArena(arenaKey) }
+            }
+            LaunchedEffect(arenaKey, finished, voiceOver) {
+                voiceOver?.updateArenaFinished(arenaKey, finished)
+            }
+            LaunchedEffect(arenaKey, riddles.size, finished, voiceOver) {
+                if (riddles.isNotEmpty() && !finished) {
+                    voiceOver?.trigger(arenaKey, GplVoiceClip.TT_START, dedupKey = "start")
+                }
+            }
+
+            val hasActiveProgress = !finished && riddles.isNotEmpty() && (
+                roundIdx > 0 ||
+                    correctCount > 0 ||
+                    mistakes > 0 ||
+                    chosenOption != null ||
+                    clueTier > 1 ||
+                    hiddenOptions.isNotEmpty()
+            )
+            fun requestExit() {
+                if (hasActiveProgress) {
+                    showExitConfirm = true
+                } else {
+                    voiceOver?.exitArena(arenaKey)
+                    activeLevel = null
+                }
+            }
+
+            BackHandler(enabled = true) {
+                if (showExitConfirm) {
+                    showExitConfirm = false
+                } else {
+                    requestExit()
+                }
+            }
 
             LaunchedEffect(finished, level, replaySeed) {
                 if (finished && riddles.isNotEmpty() && !resultRecorded) {
                     resultRecorded = true
                     val passed = lives > 0 && correctCount >= 2
                     val stars = when {
+                        !passed -> 0
                         correctCount >= riddles.size && mistakes == 0 -> 3
                         correctCount >= 3 -> 2
-                        passed -> 1
-                        else -> 0
+                        else -> 1
                     }
                     if (passed) confettiTrigger++
                     onPlaySfx(if (passed) GplSfx.LEVEL_WIN else GplSfx.WRONG)
                     onRecordResult(level, score, stars, correctCount, mistakes, passed)
-                    if (passed && level >= 2 && activity != null) {
-                        delay(900)
-                        GPLAdsManager.showInterstitialIfReady(activity)
+                    val isNewRecord = passed && initialBestScore > 0 && score > initialBestScore
+                    val seq = buildList {
+                        add(VoiceOverRequestItem(if (passed) GplVoiceClip.COMMON_LEVEL_COMPLETE else GplVoiceClip.COMMON_LEVEL_FAILED, "result_status"))
+                        GplVoiceClip.starClip(stars)?.let { add(VoiceOverRequestItem(it, "result_stars")) }
+                        add(VoiceOverRequestItem(GplVoiceClip.COMMON_REWARD_EARNED, "result_reward"))
+                        if (isNewRecord) add(VoiceOverRequestItem(GplVoiceClip.COMMON_NEW_RECORD, "result_record"))
                     }
+                    voiceOver?.enqueueSequence(arenaKey, seq)
                 }
             }
 
@@ -436,7 +483,10 @@ fun TekaTekiScreen(
                                 Spacer(Modifier.height(4.dp))
                                 GplAnimatedScoreComboPill(score = score, combo = combo)
                             }
-                            OutlinedButton(onClick = { activeLevel = null }) { Text("Level") }
+                            OutlinedButton(
+                                onClick = { requestExit() },
+                                modifier = Modifier.minimumInteractiveComponentSize()
+                            ) { Text("Level") }
                         }
                         Spacer(Modifier.height(8.dp))
                         GplAnimatedProgressBar(
@@ -448,10 +498,10 @@ fun TekaTekiScreen(
                 if (finished || riddles.isEmpty()) {
                     val passed = lives > 0 && correctCount >= 2
                     val stars = when {
+                        !passed -> 0
                         correctCount >= riddles.size && mistakes == 0 -> 3
                         correctCount >= 3 -> 2
-                        passed -> 1
-                        else -> 0
+                        else -> 1
                     }
                     item {
                         GplCenteredContainer {
@@ -501,6 +551,7 @@ fun TekaTekiScreen(
                                                     replaySeed = kotlin.random.Random.nextInt()
                                                     activeLevel = level + 1
                                                 } else {
+                                                    voiceOver?.exitArena(arenaKey)
                                                     activeLevel = null
                                                 }
                                             },
@@ -575,6 +626,7 @@ fun TekaTekiScreen(
                                                         onClick = {
                                                             clueTier = 2
                                                             onPlaySfx(GplSfx.TAP)
+                                                            voiceOver?.trigger(arenaKey, GplVoiceClip.TT_CLUE_OPEN)
                                                         },
                                                         modifier = Modifier
                                                             .weight(1f)
@@ -604,6 +656,7 @@ fun TekaTekiScreen(
                                                                 val ok = cost == 0 || onSpendCoins(cost, "Petunjuk 3 Teka-Teki")
                                                                 if (!ok) {
                                                                     notice = "Koin tidak cukup (butuh 10 koin)."
+                                                                    voiceOver?.trigger(arenaKey, GplVoiceClip.COMMON_COINS_INSUFFICIENT)
                                                                     return@launchExclusive
                                                                 }
                                                                 val stillValid = activeLevel == snapLevel &&
@@ -615,6 +668,7 @@ fun TekaTekiScreen(
                                                                 if (stillValid) {
                                                                     clueTier = 3
                                                                     onPlaySfx(GplSfx.TAP)
+                                                                    voiceOver?.trigger(arenaKey, GplVoiceClip.TT_CLUE_OPEN)
                                                                 } else if (cost > 0) {
                                                                     onEarnCoins(cost, "Pengembalian Petunjuk Teka-Teki")
                                                                     notice = "Soal berubah saat memproses petunjuk. Koin dikembalikan."
@@ -669,12 +723,22 @@ fun TekaTekiScreen(
                                                             val clueBonus = (4 - clueTier) * 25
                                                             score += 100 + combo * 20 + clueBonus
                                                             onPlaySfx(if (combo >= 3) GplSfx.COMBO else GplSfx.CORRECT)
+                                                            voiceOver?.trigger(
+                                                                arenaKey = arenaKey,
+                                                                clip = if (combo >= 3) GplVoiceClip.COMMON_PRAISE_COMBO else GplVoiceClip.correctVariant(roundIdx + score)
+                                                            )
                                                         } else {
                                                             combo = 0
                                                             mistakes++
-                                                            lives = (lives - 1).coerceAtLeast(0)
+                                                            val nextLives = (lives - 1).coerceAtLeast(0)
+                                                            lives = nextLives
                                                             shakeTrigger++
                                                             onPlaySfx(GplSfx.WRONG)
+                                                            if (nextLives <= 0) {
+                                                                voiceOver?.trigger(arenaKey, GplVoiceClip.TT_LIVES_EMPTY, dedupKey = "tt_lives_empty")
+                                                            } else {
+                                                                voiceOver?.trigger(arenaKey, GplVoiceClip.wrongVariant(roundIdx + mistakes))
+                                                            }
                                                         }
                                                     }
                                                     .testTag("tt_option_$idx")
@@ -723,12 +787,14 @@ fun TekaTekiScreen(
                                                             if (stillValid) {
                                                                 hiddenOptions = hiddenOptions + wrongs.take(2)
                                                                 onPlaySfx(GplSfx.TAP)
+                                                                voiceOver?.trigger(arenaKey, GplVoiceClip.COMMON_HINT_USED, dedupKey = "tt_hint_r$snapRoundIdx")
                                                             } else {
                                                                 onEarnCoins(15, "Pengembalian 50:50 Teka-Teki")
                                                                 notice = "Soal berubah saat memproses eliminasi. Koin dikembalikan."
                                                             }
                                                         } else {
                                                             notice = "Koin tidak cukup (butuh 15 koin)."
+                                                            voiceOver?.trigger(arenaKey, GplVoiceClip.COMMON_COINS_INSUFFICIENT)
                                                         }
                                                     }
                                                 },
@@ -741,12 +807,6 @@ fun TekaTekiScreen(
                                                 Spacer(Modifier.width(6.dp))
                                                 Text(if (elimUsed) "2 Jawaban Sudah Dieliminasi" else "Eliminasi 2 Jawaban Salah (15 Koin)")
                                             }
-                                            Spacer(Modifier.height(8.dp))
-                                            GplRewardedCoinsButton(
-                                                rewardSourceLabel = "Bonus Iklan Teka-Teki",
-                                                onCoinsEarned = onEarnCoins,
-                                                onStatusMessage = { notice = it }
-                                            )
                                         }
 
                                         AnimatedVisibility(visible = chosenOption != null) {
@@ -787,7 +847,12 @@ fun TekaTekiScreen(
                                                 Spacer(Modifier.height(10.dp))
                                                 Button(
                                                     onClick = {
-                                                        if (outOfLives || roundIdx + 1 >= riddles.size) finished = true else roundIdx++
+                                                        if (outOfLives || roundIdx + 1 >= riddles.size) {
+                                                            finished = true
+                                                        } else {
+                                                            voiceOver?.trigger(arenaKey, GplVoiceClip.COMMON_NEXT_CHALLENGE)
+                                                            roundIdx++
+                                                        }
                                                     },
                                                     colors = ButtonDefaults.buttonColors(
                                                         containerColor = gplColors.actionContainer,
@@ -811,30 +876,27 @@ fun TekaTekiScreen(
             }
 
             GplConfettiBurstOverlay(triggerKey = confettiTrigger)
-        }
 
-        notice?.let { msg ->
-            LaunchedEffect(msg) {
-                delay(2200)
-                notice = null
-            }
-            Surface(
-                shape = RoundedCornerShape(14.dp),
-                color = gplColors.toastContainer,
-                border = BorderStroke(1.dp, gplColors.gold.copy(alpha = 0.55f)),
-                shadowElevation = 6.dp,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(16.dp)
-            ) {
-                Text(
-                    text = msg,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Color.White,
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
+            if (showExitConfirm) {
+                GplExitRoundConfirmDialog(
+                    title = "Keluar dari Level $level?",
+                    message = "Kamu sudah berada di teka-teki ${roundIdx + 1}/${riddles.size}. Jika keluar sekarang, progres ronde ini akan direset.",
+                    onConfirmLeave = {
+                        showExitConfirm = false
+                        voiceOver?.exitArena(arenaKey)
+                        activeLevel = null
+                    },
+                    onDismissStay = { showExitConfirm = false }
                 )
             }
         }
+
+        GplNoticeToast(
+            message = notice,
+            testTag = "tt_notice_banner",
+            onDismiss = { notice = null },
+            modifier = Modifier.align(Alignment.BottomCenter)
+        )
     }
 }
 

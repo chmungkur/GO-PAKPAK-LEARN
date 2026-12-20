@@ -23,6 +23,7 @@ import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -42,6 +43,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.gopakpak.learn.BuildConfig
 import com.gopakpak.learn.audio.GplSfx
+import com.gopakpak.learn.audio.GplVoiceOverCoordinator
 import com.gopakpak.learn.data.content.PakpakContentRepository
 import com.gopakpak.learn.encyclopedia.model.EncyclopediaManifest
 import com.gopakpak.learn.encyclopedia.model.EncyclopediaSearchTarget
@@ -210,7 +212,6 @@ fun GplAppShell(
     onRecordWordQuestResult: (com.gopakpak.learn.QuestWorld, Int, Int, Int, Int, Int, Boolean) -> Unit,
     onRecordCocokkanKataResult: (Int, Int, Int, Int, Int, Boolean) -> Unit,
     onRecordSusunKalimatResult: (Int, Int, Int, Int, Int, Boolean) -> Unit,
-    onUnlockBonusGame: (String, Boolean) -> Unit = { _, _ -> },
     onRecordBonusGameResult: (
         gameId: String,
         level: Int,
@@ -243,7 +244,10 @@ fun GplAppShell(
     ) -> Pair<Boolean, Boolean> = { _, _, _, _, _, _, _, _, _ -> false to false },
     onDeleteCustomPuzzlePhoto: (String) -> Unit = {},
     navController: NavHostController = rememberNavController(),
-    encyclopediaViewModel: EncyclopediaViewModel? = null
+    encyclopediaViewModel: EncyclopediaViewModel? = null,
+    voiceOverCoordinator: GplVoiceOverCoordinator? = null,
+    onSetVoiceOverEnabled: (Boolean) -> Unit = {},
+    onSetVoiceOverVolume: (Float) -> Unit = {}
 ) {
     val gplColors = LocalGplColors.current
     val resolvedEncVm = encyclopediaViewModel ?: viewModel()
@@ -253,6 +257,22 @@ fun GplAppShell(
     val isTopLevel = currentDest.isTopLevel()
     val (barTitle, barSubtitle) = resolveTopBarTitles(navBackStackEntry, encyclopediaState.manifest)
     val backDispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
+
+    val isGameRoute = currentDest?.let { dest ->
+        dest.hasRoute<GplRoute.WordQuest>() ||
+            dest.hasRoute<GplRoute.CocokkanKata>() ||
+            dest.hasRoute<GplRoute.SusunKalimat>() ||
+            dest.hasRoute<GplRoute.TebakGambarBudaya>() ||
+            dest.hasRoute<GplRoute.PuzzleGambarPakpak>() ||
+            dest.hasRoute<GplRoute.PuzzleGambarSendiri>() ||
+            dest.hasRoute<GplRoute.TekaTekiPakpak>()
+    } == true
+
+    LaunchedEffect(isGameRoute, voiceOverCoordinator) {
+        if (!isGameRoute) {
+            voiceOverCoordinator?.exitAllArenas()
+        }
+    }
 
     val topDestinations = listOf(
         TopLevelDestination(
@@ -492,7 +512,6 @@ fun GplAppShell(
                                 onPlaySfx(GplSfx.TAP)
                                 navController.navigate(GplRoute.TekaTekiPakpak) { launchSingleTop = true }
                             },
-                            onUnlockBonusGame = onUnlockBonusGame,
                             onSpendCoins = onSpendCoins,
                             onOpenCustomPhotoPuzzle = {
                                 onPlaySfx(GplSfx.TAP)
@@ -602,7 +621,8 @@ fun GplAppShell(
                             onEarnCoins = onEarnCoins,
                             onSpendCoins = onSpendCoins,
                             onRecordResult = onRecordWordQuestResult,
-                            onExitToHub = { navController.popBackStack() }
+                            onExitToHub = { navController.popBackStack() },
+                            voiceOver = voiceOverCoordinator
                         )
                     }
 
@@ -613,7 +633,8 @@ fun GplAppShell(
                             onEarnCoins = onEarnCoins,
                             onSpendCoins = onSpendCoins,
                             onRecordResult = onRecordCocokkanKataResult,
-                            onExitToHub = { navController.popBackStack() }
+                            onExitToHub = { navController.popBackStack() },
+                            voiceOver = voiceOverCoordinator
                         )
                     }
 
@@ -624,7 +645,8 @@ fun GplAppShell(
                             onEarnCoins = onEarnCoins,
                             onSpendCoins = onSpendCoins,
                             onRecordResult = onRecordSusunKalimatResult,
-                            onExitToHub = { navController.popBackStack() }
+                            onExitToHub = { navController.popBackStack() },
+                            voiceOver = voiceOverCoordinator
                         )
                     }
 
@@ -649,7 +671,8 @@ fun GplAppShell(
                                     if (passed) "Skor $score • $stars bintang" else "Latihan skor $score"
                                 )
                             },
-                            onExitToHub = { navController.popBackStack() }
+                            onExitToHub = { navController.popBackStack() },
+                            voiceOver = voiceOverCoordinator
                         )
                     }
 
@@ -678,7 +701,8 @@ fun GplAppShell(
                             onOpenCustomPhotoPuzzle = {
                                 onPlaySfx(GplSfx.TAP)
                                 navController.navigate(GplRoute.PuzzleGambarSendiri) { launchSingleTop = true }
-                            }
+                            },
+                            voiceOver = voiceOverCoordinator
                         )
                     }
 
@@ -691,7 +715,8 @@ fun GplAppShell(
                             onSavePhoto = onSaveCustomPuzzlePhoto,
                             onRecordSession = onRecordCustomPuzzleSession,
                             onDeletePhoto = onDeleteCustomPuzzlePhoto,
-                            onExitToBuiltIn = { navController.popBackStack() }
+                            onExitToBuiltIn = { navController.popBackStack() },
+                            voiceOver = voiceOverCoordinator
                         )
                     }
 
@@ -716,7 +741,8 @@ fun GplAppShell(
                                     if (passed) "Skor $score • $stars bintang" else "Latihan skor $score"
                                 )
                             },
-                            onExitToHub = { navController.popBackStack() }
+                            onExitToHub = { navController.popBackStack() },
+                            voiceOver = voiceOverCoordinator
                         )
                     }
 
@@ -755,7 +781,9 @@ fun GplAppShell(
                             onSetBgmVolume = onSetBgmVolume,
                             onSetFontScalePreset = onSetFontScalePreset,
                             onSetRemindersEnabled = onSetRemindersEnabled,
-                            onResetGameProgress = onResetGameProgress
+                            onResetGameProgress = onResetGameProgress,
+                            onSetVoiceOverEnabled = onSetVoiceOverEnabled,
+                            onSetVoiceOverVolume = onSetVoiceOverVolume
                         )
                     }
 
