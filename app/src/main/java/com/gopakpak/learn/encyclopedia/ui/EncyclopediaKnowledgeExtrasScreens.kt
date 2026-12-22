@@ -395,8 +395,8 @@ fun EncyclopediaArchivesReferencesScreen(
                     item {
                         GplCenteredContainer {
                             EncyclopediaEditorialNoteCard(
-                                title = "Daftar Pustaka Resmi (Teks Biasa)",
-                                body = "Seluruh referensi ditampilkan sebagai bibliografi teks biasa bebas tautan untuk keterbacaan penuh saat offline.",
+                                title = "Pusat Referensi • Sumber: Google.com",
+                                body = "Pada halaman baca utama, sumber ditulis ringkas sebagai Sumber: Google.com. Arsip bibliografi teks biasa bebas tautan di bawah ini dipertahankan untuk dokumentasi offline.",
                                 isWarning = false
                             )
                         }

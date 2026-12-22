@@ -88,6 +88,7 @@ import com.gopakpak.learn.puzzle.PuzzleBitmapSlicer
 import com.gopakpak.learn.puzzle.PuzzleDifficultyPreset
 import com.gopakpak.learn.puzzle.PuzzleHintResult
 import com.gopakpak.learn.puzzle.PuzzleMoveDirection
+import com.gopakpak.learn.puzzle.PuzzleThumbnailCache
 import com.gopakpak.learn.puzzle.SlicedPuzzleAssets
 import com.gopakpak.learn.puzzle.SlidingPuzzleEngine
 import com.gopakpak.learn.ui.components.CoinActionTransactionGuard
@@ -247,8 +248,8 @@ fun PuzzleGambarScreen(
             }
             val listResources = LocalResources.current
             LazyColumn(
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier
                     .fillMaxSize()
                     .testTag("pz_level_list")
@@ -267,7 +268,7 @@ fun PuzzleGambarScreen(
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 12.dp, vertical = 10.dp)
+                                    .padding(horizontal = 12.dp, vertical = 8.dp)
                             ) {
                                 Text(
                                     text = "🧩 Puzzle Gambar Pakpak",
@@ -277,14 +278,14 @@ fun PuzzleGambarScreen(
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
-                                Spacer(Modifier.height(4.dp))
+                                Spacer(Modifier.height(2.dp))
                                 GplGameProgressSummaryPill(
                                     unlockedLevel = unlockedLevel,
                                     maxLevel = puzzleStages.size,
                                     bestScore = gameSummary?.bestScore ?: 0
                                 )
 
-                                Spacer(Modifier.height(8.dp))
+                                Spacer(Modifier.height(4.dp))
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -537,12 +538,17 @@ fun PuzzleGambarScreen(
                     } else {
                         selectedCols * selectedRows
                     }
-                    val thumbBitmap by produceState<ImageBitmap?>(initialValue = null, stage.imageRes) {
-                        value = PuzzleBitmapSlicer.loadDrawableThumbnail(
-                            resources = listResources,
-                            imageRes = stage.imageRes,
-                            targetPx = 192
-                        )
+                    val thumbBitmap by produceState<ImageBitmap?>(
+                        initialValue = PuzzleThumbnailCache.get("res:${stage.imageRes}:192"),
+                        key1 = stage.imageRes
+                    ) {
+                        if (value == null) {
+                            value = PuzzleBitmapSlicer.loadDrawableThumbnail(
+                                resources = listResources,
+                                imageRes = stage.imageRes,
+                                targetPx = 192
+                            )
+                        }
                     }
                     GplCenteredContainer {
                         Card(
@@ -574,9 +580,10 @@ fun PuzzleGambarScreen(
                                     .fillMaxWidth()
                                     .padding(14.dp)
                             ) {
-                                if (thumbBitmap != null) {
+                                val localThumb = thumbBitmap
+                                if (localThumb != null) {
                                     Image(
-                                        bitmap = thumbBitmap!!,
+                                        bitmap = localThumb,
                                         contentDescription = stage.title,
                                         contentScale = ContentScale.Crop,
                                         modifier = Modifier

@@ -265,7 +265,7 @@ object PakpakWordQuestEngine {
 
         while (selected.size < roundCount) {
             var available = source.filter { word ->
-                val id = word.id!!
+                val id = word.id ?: return@filter false
                 id !in usedIds && id !in selectedIds
             }
 
@@ -299,9 +299,10 @@ object PakpakWordQuestEngine {
             }
 
             val chosen = candidates.shuffled(random).first()
+            val chosenId = chosen.id ?: continue
             selected.add(chosen)
-            selectedIds.add(chosen.id!!)
-            usedIds.add(chosen.id)
+            selectedIds.add(chosenId)
+            usedIds.add(chosenId)
         }
 
         PakpakWordQuestProgress.saveUsedCultureQuestionIds(

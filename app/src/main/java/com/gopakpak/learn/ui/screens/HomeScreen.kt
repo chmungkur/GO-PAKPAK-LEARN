@@ -3,7 +3,6 @@ package com.gopakpak.learn.ui.screens
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -54,7 +53,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
+import com.gopakpak.learn.ui.components.AsyncSampledDrawableImage
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -193,11 +192,12 @@ fun HomeScreen(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Box(modifier = Modifier.fillMaxWidth()) {
-                        Image(
-                            painter = painterResource(id = R.drawable.img_hero_pakpak),
+                        AsyncSampledDrawableImage(
+                            imageRes = R.drawable.img_hero_pakpak,
                             contentDescription = "Ilustrasi Sapo Jojong Pakpak",
                             contentScale = ContentScale.Crop,
                             alpha = 0.28f,
+                            maxTargetPx = 768,
                             modifier = Modifier.matchParentSize()
                         )
                         Box(

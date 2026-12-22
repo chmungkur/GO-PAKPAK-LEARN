@@ -181,7 +181,7 @@ fun CocokkanKataScreen(
                     }
                 }
 
-                items(10) { idx ->
+                items(10, key = { it + 1 }) { idx ->
                     val level = idx + 1
                     val pairCount = when (level) {
                         1 -> 4
@@ -254,7 +254,7 @@ fun CocokkanKataScreen(
                 }
             }
         } else {
-            val level = activeLevel!!
+            val level = activeLevel ?: return@Box
             val pairCount = when (level) {
                 1 -> 4
                 2 -> 5

@@ -1,35 +1,23 @@
 # GO PAKPAK LEARN 1.5.2 R8 / ProGuard Configuration
-# SDK consumer rules are supplied by dependencies.
+#
+# AGP 8.13.2 runs R8 Full Mode by default with `proguard-android-optimize.txt`.
+# Consumer rules supplied automatically by dependencies and AAPT2 already keep:
+# - RoomDatabase subclass constructors (`* extends androidx.room.RoomDatabase { void <init>(); }`)
+#   and MultiInstanceInvalidationService (from room-runtime).
+# - Kotlinx Serialization `@Serializable` Companion fields, `serializer()` methods,
+#   `INSTANCE.serializer()`, and `$$serializer.descriptor` (from kotlinx-serialization-core).
+# - AndroidManifest components: MainActivity, SplashActivity, StudyReminderReceiver,
+#   StudyReminderBootReceiver, and ProfileInstallReceiver (from AAPT2).
+#
+# Broad package-level keeps (`data.local.**`, `BuildConfig`, receivers) were removed
+# so R8 can shrink, inline, optimize, and obfuscate application code safely.
 
-# Room Entities & DAOs
--keep class com.gopakpak.learn.data.local.** { *; }
+# Keep InnerClasses metadata for safe Compose/Serialization/Navigation generic diagnostics.
+-keepattributes InnerClasses,Signature
 
-# Kotlinx Serialization (Type-safe Navigation routes & JSON)
--keepattributes *Annotation*, InnerClasses
--dontnote kotlinx.serialization.AnnotationsKt
--keepclassmembers class kotlinx.serialization.json.** {
-    *** Companion;
-}
--keepclasseswithmembers class kotlinx.serialization.json.** {
-    kotlinx.serialization.KSerializer serializer(...);
-}
--keep,includedescriptorclasses class com.gopakpak.learn.ui.navigation.**$$serializer { *; }
--keepclassmembers class com.gopakpak.learn.ui.navigation.** {
-    *** Companion;
-}
--keepclasseswithmembers class com.gopakpak.learn.ui.navigation.** {
-    kotlinx.serialization.KSerializer serializer(...);
-}
--keep,includedescriptorclasses class com.gopakpak.learn.encyclopedia.model.**$$serializer { *; }
--keepclassmembers class com.gopakpak.learn.encyclopedia.model.** {
-    *** Companion;
-}
--keepclasseswithmembers class com.gopakpak.learn.encyclopedia.model.** {
-    kotlinx.serialization.KSerializer serializer(...);
-}
+# Preserve line numbers and source file names for Play Console crash deobfuscation via mapping.txt.
+-keepattributes SourceFile,LineNumberTable
+-renamesourcefileattribute SourceFile
 
-# BuildConfig & BroadcastReceiver
--keep class com.gopakpak.learn.BuildConfig { *; }
--keep class com.gopakpak.learn.notifications.StudyReminderReceiver { *; }
--keep class com.gopakpak.learn.notifications.StudyReminderBootReceiver { *; }
-
+# Compact DEX string table by repackaging obfuscated classes safely when access modification is enabled.
+-repackageclasses

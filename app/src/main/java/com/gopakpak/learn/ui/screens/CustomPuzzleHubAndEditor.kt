@@ -422,9 +422,10 @@ internal fun CustomPuzzleHubAndEditor(
                                         .clip(RoundedCornerShape(14.dp))
                                         .background(gplColors.surfaceAlt)
                                 ) {
-                                    if (thumbBmp != null) {
+                                    val localThumb = thumbBmp
+                                    if (localThumb != null) {
                                         Image(
-                                            bitmap = thumbBmp!!,
+                                            bitmap = localThumb,
                                             contentDescription = photo.title,
                                             contentScale = ContentScale.Crop,
                                             modifier = Modifier.fillMaxSize()

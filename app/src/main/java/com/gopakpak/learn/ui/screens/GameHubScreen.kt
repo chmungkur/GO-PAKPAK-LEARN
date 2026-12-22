@@ -1,7 +1,6 @@
 package com.gopakpak.learn.ui.screens
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -39,9 +38,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.gopakpak.learn.R
+import com.gopakpak.learn.ui.components.AsyncSampledDrawableImage
 import com.gopakpak.learn.ui.components.GplCenteredContainer
 import com.gopakpak.learn.ui.components.GplSectionTitle
 import com.gopakpak.learn.ui.components.GplStatBadgeCard
@@ -135,11 +134,12 @@ fun GameHubScreen(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Box(modifier = Modifier.fillMaxWidth()) {
-                        Image(
-                            painter = painterResource(id = R.drawable.img_game_arena_banner),
+                        AsyncSampledDrawableImage(
+                            imageRes = R.drawable.img_game_arena_banner,
                             contentDescription = "Ilustrasi arena permainan Pakpak",
                             contentScale = ContentScale.Crop,
                             alpha = 0.28f,
+                            maxTargetPx = 768,
                             modifier = Modifier.matchParentSize()
                         )
                         Box(

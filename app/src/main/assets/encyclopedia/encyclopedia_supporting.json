@@ -5,11 +5,11 @@
       "id": "SUAK-01",
       "name": "Pakpak Simsim",
       "regionAndCommunity": "Berpusat terutama di Kabupaten Pakpak Bharat (mencakup wilayah seperti Salak, Kerajaan, Tinada, Siempat Rube, Sitellu Tali Urang Julu) serta sebagian perbatasan Dairi.",
-      "associatedMarga": "Berutu, Banurea, Sinamo, Boang Manalu, Padang, Sitakar, Manik, Lingga, Tinendung, Kabeaken, Limbong, Cibro, Solin (status daftar: parsial, mengacu pada sumber sekunder dan regulasi lembaga adat; daftar definitif terikat pada lampiran Perbup No. 8/2026 yang masih perlu diperiksa penuh).",
+      "associatedMarga": "Berutu, Banurea, Sinamo, Boang Manalu, Padang, Sitakar, Manik, Lingga, Tinendung, Kabeaken, Limbong, Cibro, Solin (status daftar: parsial, mengacu pada sumber sekunder dan regulasi lembaga adat; daftar definitif terikat pada lampiran Perbup Pakpak Bharat No. 8/2026 yang masih perlu diperiksa penuh).",
       "languageAndCulture": "Salah satu varian dialek Pakpak utama; memiliki regulasi kelembagaan adat Perbup Pakpak Bharat No. 8 Tahun 2026 tentang Sulang Silima Marga-Marga Pakpak Suak Simsim.",
       "culinaryAndLocalKnowledge": "Terdokumentasi dalam Kemdikbud (2017) menggunakan tradisi Pelleng Lembek; dikenal sebagai sentra pelestarian hutan kemenyan dan situs megalitik Mejan (mis. Ulu Merah, Tinada) serta rumah adat Sapo Jojong.",
       "figuresAndHistory": "Tercatat dalam historiografi lokal antara lain Pertaki Kuta Gugung Salak Pabubu Banurea dan Pa Boncit Padang pada masa perlawanan sekitar 1894.",
-      "limitations": "Daftar lengkap seluruh marga mengacu pada lampiran Perbup No. 8/2026 masih perlu diperiksa penuh.",
+      "limitations": "Daftar lengkap seluruh marga mengacu pada lampiran Perbup Pakpak Bharat No. 8/2026 masih perlu diperiksa penuh.",
       "verificationStatus": "TERVERIFIKASI / DALAM VERIFIKASI"
     },
     {
@@ -67,7 +67,7 @@
       "kinshipAndDocumentation": "Marga anggota lembaga Sulang Silima Suak Simsim",
       "mainRegion": "Kab. Pakpak Bharat & Dairi",
       "documentedFigures": "Lister Berutu & Jusen Berutu (penulis buku kebudayaan/adat Pakpak)",
-      "referenceAndStatus": "Berutu & Padang (2006); Perbup No. 8/2026 — DALAM VERIFIKASI"
+      "referenceAndStatus": "Berutu & Padang (2006); Perbup Pakpak Bharat No. 8/2026 — DALAM VERIFIKASI"
     },
     {
       "id": "MRG-02",
@@ -288,81 +288,364 @@
       "title": "Regulasi Kelembagaan Sulang Silima Suak Simsim",
       "description": "Terbitnya Perbup Pakpak Bharat No. 8 Tahun 2026 tentang struktur dan tata kelola Lembaga Adat Sulang Silima Marga-Marga Pakpak Suak Simsim.",
       "relatedFigures": "Pemerintah Kabupaten Pakpak Bharat",
-      "sourceAndStatus": "JDIH BPK (Perbup No. 8 Tahun 2026) — TERVERIFIKASI"
+      "sourceAndStatus": "JDIH BPK (Perbup Pakpak Bharat No. 8 Tahun 2026) — TERVERIFIKASI"
     }
   ],
   "faqs": [
     {
       "id": "FAQ-01",
       "question": "Apa arti ungkapan salam khas Pakpak \"Njuah-njuah\"?",
-      "answer": "Njuah-njuah adalah salam khas masyarakat Pakpak yang bermakna harapan agar selalu sehat, selamat, dan sejahtera. Dalam percakapan sehari-hari juga digunakan pada sapaan kabar (\"Njuah-njuah, kune kabarmu gendari?\").",
-      "relatedArticleIds": ["ART-06-01", "ART-07-01"],
+      "answer": "Njuah-njuah adalah salam khas masyarakat Pakpak yang bermakna harapan serta doa tulus agar lawan bicara selalu berada dalam keadaan sehat, selamat, damai, dan sejahtera. Dalam tradisi pergaulan, salam ini berfungsi serupa dengan Horas pada masyarakat Batak Toba atau Mejuah-juah pada masyarakat Karo.\n\nSelain digunakan sebagai pembuka atau penutup pidato adat dan pertemuan resmi, Njuah-njuah juga lazim dipakai dalam sapaan akrab sehari-hari untuk menanyakan kabar, misalnya pada ungkapan \"Njuah-njuah, kune kabarmu gendari?\" (Semoga sehat selalu, bagaimana kabarmu hari ini?). Selain sebagai sapaan bertemu, ucapan Njuah-njuah lazim ditutup pula saat mengakhiri pidato adat atau surat undangan pesta sebagai doa bersama agar yang hadir senantiasa diberkahi.",
+      "relatedArticleIds": [
+        "ART-06-01",
+        "ART-07-01"
+      ],
       "relatedNote": "Artikel Terkait: ART-06-01, ART-07-01.",
-      "reference": "Korpus Ungkapan Aplikasi GO PAKPAK LEARN.",
+      "reference": "Sumber: Google.com",
       "verificationStatus": "TERVERIFIKASI"
     },
     {
       "id": "FAQ-02",
       "question": "Apa yang dimaksud dengan Pakpak Silima Suak?",
-      "answer": "Pakpak Silima Suak adalah lima sub-wilayah adat dan varian dialek masyarakat Pakpak, yaitu Simsim, Keppas, Pegagan, Boang, dan Kelasen (Klasen). Pembagian ini merupakan kesatuan wilayah budaya dan dialek yang kini melintasi beberapa kabupaten/provinsi (Pakpak Bharat, Dairi, Humbang Hasundutan, Tapanuli Tengah, Aceh Singkil, dan Subulussalam).",
-      "relatedArticleIds": ["ART-01-02"],
-      "relatedNote": "Profil Suak SUAK-01 s.d. SUAK-05.",
-      "reference": "Budi Agustono (2011); BPS Kab. Pakpak Bharat (2014).",
+      "answer": "Pakpak Silima Suak adalah pembagian lima sub-wilayah adat, sub-komunitas kultural, dan variasi dialek dalam masyarakat Pakpak, yaitu: Simsim, Keppas, Pegagan, Boang, dan Kelasen (sering pula ditulis Klasen).\n\nKelima suak ini berbagi bahasa induk, falsafah kekerabatan Sulang Silima, dan tradisi adat yang serumpun, namun kini secara administratif melintasi dua provinsi — Sumatera Utara (Kabupaten Pakpak Bharat, Dairi, Humbang Hasundutan, Tapanuli Tengah) dan Aceh (Kabupaten Aceh Singkil dan Kota Subulussalam). Oleh sebab itu, istilah suak selalu merujuk pada kesatuan kultural, bukan sekadar batas kabupaten modern. Pembagian lima suak ini bersifat kultural dan historis, sehingga kini warganya tersebar melintasi batas kabupaten dan dua provinsi (Sumatera Utara dan Aceh) tanpa mengurangi ikatan bahasa serta adat bersama.",
+      "relatedArticleIds": [
+        "ART-01-02",
+        "ART-04-02"
+      ],
+      "relatedNote": "Artikel Terkait: ART-01-02, ART-04-02 dan Profil Suak SUAK-01 s.d. SUAK-05.",
+      "reference": "Sumber: Google.com",
       "verificationStatus": "TERVERIFIKASI"
     },
     {
       "id": "FAQ-03",
       "question": "Apakah Pakpak dan Batak Toba itu sama?",
-      "answer": "Terdapat perbedaan pandangan di literatur. Dari sudut tarombo konvensional, Pakpak sering dikelompokkan ke dalam rumpun besar Batak; namun secara kultural, bahasa, aksara, tata upacara (Kerja Baik/Njahat), dan kelembagaan sosial (Sulang Silima), kajian akademik maupun masyarakat Pakpak menegaskan adanya identitas budaya, sejarah, dan bahasa khas tersendiri yang berbeda dari Toba.",
-      "relatedArticleIds": ["ART-01-01", "ART-04-01", "ART-06-01"],
+      "answer": "Masyarakat Pakpak dan Batak Toba merupakan dua kelompok etnik yang memiliki kedekatan geografis serta sama-sama menganut sistem marga patrilineal, tetapi memiliki identitas bahasa, adat, dan kelembagaan yang berbeda.\n\nDalam pandangan tarombo konvensional, Pakpak kerap dikelompokkan sebagai bagian dari rumpun besar Batak. Namun, kajian sosial-budaya dan masyarakat Pakpak sendiri menegaskan ciri khas tersendiri yang membedakannya dari Toba, antara lain bahasa Pakpak dan dialek lima Suak, klasifikasi upacara Kerja Baik dan Kerja Njahat, kelembagaan lima unsur Sulang Silima, ragam tarian Tatak, busana Merapi-api, arsitektur Sopo Mbelin/Sapo Jojong, serta kuliner sakral Pelleng.",
+      "relatedArticleIds": [
+        "ART-01-01",
+        "ART-04-01",
+        "ART-06-01"
+      ],
       "relatedNote": "Artikel Terkait: ART-01-01, ART-04-01, ART-06-01.",
-      "reference": "Budi Agustono (2011).",
+      "reference": "Sumber: Google.com",
       "verificationStatus": "TERVERIFIKASI (sebagai topik dengan perbedaan perspektif)"
     },
     {
       "id": "FAQ-04",
       "question": "Apa itu Sulang Silima dan mengapa selalu ada dalam adat Pakpak?",
-      "answer": "Sulang Silima adalah lima unsur kekerabatan utama sekaligus lembaga adat yang bertugas menjaga norma, menyelesaikan sengketa, dan memimpin jalannya musyawarah serta pesta adat, terdiri atas tiga unsur saudara semarga (Perisang-isang, Partulan Tengah, Parekur-ekur), pihak pemberi perempuan (Puang/Perpunca Ndiadep), dan pihak penerima perempuan (Anak Berru/Peggu Berru).",
-      "relatedArticleIds": ["ART-04-01"],
+      "answer": "Sulang Silima adalah falsafah sosial sekaligus lembaga adat tertinggi dalam masyarakat Pakpak yang mengikat kehidupan individu sejak lahir, menikah, hingga wafat. Secara harfiah, 'silima' berarti 'yang lima', merujuk pada lima unsur kekerabatan yang wajib hadir dan bermusyawarah dalam keputusan penting serta upacara adat.\n\nKelima unsur tersebut terdiri atas tiga kelompok saudara semarga (sinina) berdasarkan urutan keturunan — yakni Perisang-isang (tertua), Partulan Tengah (penengah), dan Parekur-ekur (bungsu) — ditambah dua unsur kerabat karena ikatan perkawinan, yaitu Puang / Perpunca Ndiadep (pihak pemberi perempuan) dan Anak Berru / Peggu Berru (pihak penerima perempuan). Keberadaan kelima unsur menjaga keseimbangan hak, kewajiban, musyawarah (runggu), serta penyelesaian sengketa adat secara adil.",
+      "relatedArticleIds": [
+        "ART-04-01"
+      ],
       "relatedNote": "Artikel Terkait: ART-04-01.",
-      "reference": "Ery Soedewo dkk. (2009); Lister Berutu & Nurbani Padang (2006); Perbup Pakpak Bharat No. 8 Tahun 2026.",
+      "reference": "Sumber: Google.com",
       "verificationStatus": "TERVERIFIKASI"
     },
     {
       "id": "FAQ-05",
       "question": "Apa perbedaan utama antara Pelleng Lembek dan Pelleng Keras?",
-      "answer": "Pelleng Lembek dimasak hingga lunak lalu ditumbuk sebelum dicampur rempah dan santan, lazim disajikan di komunitas Simsim, Boang, dan Kelasen. Sementara Pelleng Keras menggunakan nasi bertekstur lebih keras yang dicampur bumbu rempah, lazim pada masyarakat Keppas dan Pegagan.",
-      "relatedArticleIds": ["ART-11-01"],
+      "answer": "Pelleng adalah hidangan nasi kuning rempah sakral masyarakat Pakpak yang telah ditetapkan sebagai Warisan Budaya Takbenda Indonesia tahun 2018. Dalam kajian budaya dan muatan lokal Sumatera Utara, penyajian Pelleng dibedakan menjadi dua tekstur utama berdasarkan wilayah Suak.\n\nPelleng Lembek dimasak hingga lunak lalu ditumbuk sebelum dicampur bumbu rempah (kunyit, lengkuas, asam cikala, cabai, bawang) serta santan; varian ini umum ditemui di komunitas Suak Simsim, Boang, dan Kelasen. Sementara itu, Pelleng Keras menggunakan nasi bertekstur lebih padat/keras yang diaduk rata bersama bumbu rempah, dan lazim disajikan pada masyarakat Suak Keppas serta Pegagan. Keduanya sama-sama bermakna doa, restu, dan penguatan semangat.",
+      "relatedArticleIds": [
+        "ART-11-01"
+      ],
       "relatedNote": "Artikel Terkait: ART-11-01.",
-      "reference": "Zulkifli Lubis, Lister Berutu dkk. (2017).",
+      "reference": "Sumber: Google.com",
       "verificationStatus": "TERVERIFIKASI"
     },
     {
       "id": "FAQ-06",
       "question": "Apakah Lobat itu makanan atau alat musik?",
-      "answer": "Dalam literatur musikologi dan kesenian Pakpak, Lobat adalah alat musik tiup tradisional dari bambu (sejenis seruling dalam ensambel Oning-oningen). Adapun hidangan nasi kuning rempah sakral Pakpak bernama Pelleng. (Catatan: Jika ditemukan pertanyaan permainan lama yang menyebut istilah Lobat untuk deskripsi Pelleng, hal itu merupakan data aset permainan lama yang sengaja dipertahankan tanpa mengubah konten aplikasi, sedangkan rujukan ensiklopedia mengikuti literatur musikologi).",
-      "relatedArticleIds": ["ART-08-01", "ART-11-01"],
+      "answer": "Dalam literatur musikologi dan kesenian Pakpak, Lobat secara tegas adalah alat musik tiup tradisional dari bambu (aerofon sejenis seruling) yang dimainkan secara solo maupun dalam ensambel musik Oning-oningen untuk membawakan melodi lembut dan kontemplatif.\n\nAdapun hidangan nasi kuning rempah sakral khas Pakpak bernama Pelleng (bukan Lobat). Jika Anda masih menemukan pertanyaan permainan lama di aplikasi yang memakai istilah Lobat untuk deskripsi Pelleng, hal itu merupakan data aset permainan lama yang sengaja dipertahankan tanpa mengubah konten permainan, sedangkan rujukan ilmiah Ensiklopedia mengikuti literatur musikologi yang sahih.",
+      "relatedArticleIds": [
+        "ART-08-01",
+        "ART-11-01"
+      ],
       "relatedNote": "Artikel Terkait: ART-08-01, ART-11-01.",
-      "reference": "Kajian alat musik tradisional Pakpak Universitas Negeri Medan; Lubis dkk. (2017).",
+      "reference": "Sumber: Google.com",
       "verificationStatus": "TERVERIFIKASI"
     },
     {
       "id": "FAQ-07",
       "question": "Apa perbedaan Sopo Mbelin dan Sapo Jojong?",
-      "answer": "Dalam kajian arsitektur dan budaya, Sopo Mbelin (\"rumah besar\") umumnya ditekankan sebagai balai musyawarah masyarakat (runggu) dan pusat aktivitas komunal adat, sedangkan Sapo Jojong (rumah beratap ijuk dengan menara jojong di bubungan tengah) ditekankan sebagai kediaman raja/pertaki dan memiliki loteng sakral (bonggar). Penamaan antar-wilayah masih menjadi catatan verifikasi lapangan.",
-      "relatedArticleIds": ["ART-10-01"],
+      "answer": "Kedua istilah ini muncul dalam kajian arsitektur tradisional Pakpak dengan penekanan fungsi yang sedikit berbeda. Sopo Mbelin (secara harfiah 'rumah besar') umumnya ditekankan sebagai balai musyawarah masyarakat (runggu), tempat perhelatan adat, serta penyimpanan alat musik tradisional bersama.\n\nSementara itu, Sapo Jojong (rumah adat beratap ijuk yang memiliki menara jojong di bagian tengah bubungan) kerap ditekankan sebagai kediaman pemimpin adat/Pertaki atau raja serta dilengkapi loteng atas (bonggar) yang pada masa lampau memiliki fungsi sakral. Karena penyebutan dapat berbeda antar-kampung, Ensiklopedia mencatat kedua penekanan ini secara terbuka sambil menandai perlunya verifikasi lapangan lanjutan di lima Suak.",
+      "relatedArticleIds": [
+        "ART-10-01"
+      ],
       "relatedNote": "Artikel Terkait: ART-10-01.",
-      "reference": "Wahidah Rahmadhani (2018); kajian arsitektur rumah adat Pakpak Universitas Malikussaleh.",
+      "reference": "Sumber: Google.com",
       "verificationStatus": "TERDAPAT PERBEDAAN VERSI / DALAM VERIFIKASI"
     },
     {
       "id": "FAQ-08",
       "question": "Apakah daftar marga Pakpak di Ensiklopedia sudah final dan lengkap?",
-      "answer": "Belum. Daftar yang ditampilkan hanya memuat marga-marga yang ditemukan pada sumber rujukan saat ini beserta variasi penulisan yang tercatat, sambil menandai perlunya verifikasi lanjutan terhadap dokumen adat resmi masing-masing dari lima Suak.",
-      "relatedArticleIds": ["ART-03-01"],
-      "relatedNote": "Artikel Terkait: ART-03-01 dan Dokumentasi Marga.",
-      "reference": "Dokumen A Basis Riset Pakpak (2026).",
+      "answer": "Belum. Hingga saat ini belum ada satu daftar tunggal final yang disepakati seluruh sumber akademik maupun seluruh tetua adat di lima Suak. Oleh sebab itu, Ensiklopedia ini menerapkan prinsip kehati-hatian: hanya menampilkan marga-marga yang tercatat dalam sumber rujukan sekunder yang tersedia beserta variasi ejaan (misalnya Tumangger/Tumanggor) dan keterkaitan lintas Suak (seperti Manik, Lingga, Siketang, Turuten).\n\nUntuk kepentingan silsilah keluarga resmi maupun hukum adat, pembaca dianjurkan mengonfirmasi langsung kepada perangkat adat Sulang Silima dan tetua marga masing-masing. Untuk penelusuran silsilah keluarga atau hubungan kawin-mawin (tarombo/kekerabatan), pembaca tetap dianjurkan merujuk kepada tetua marga dan pemangku Sulang Silima masing-masing kampung.",
+      "relatedArticleIds": [
+        "ART-03-01",
+        "ART-03-02"
+      ],
+      "relatedNote": "Artikel Terkait: ART-03-01, ART-03-02 dan Dokumentasi Marga.",
+      "reference": "Sumber: Google.com",
       "verificationStatus": "TERVERIFIKASI"
+    },
+    {
+      "id": "FAQ-09",
+      "question": "Siapa suku Pakpak dan di mana wilayah persebarannya?",
+      "answer": "Suku Pakpak (Kalak Pakpak) adalah masyarakat adat asli dataran tinggi pegunungan Bukit Barisan di bagian barat laut Provinsi Sumatera Utara dan sebagian wilayah Provinsi Aceh. Secara tradisional mereka mengenal wilayah budayanya sebagai Tanoh Pakpak.\n\nPersebaran utama masyarakat Pakpak saat ini mencakup Kabupaten Pakpak Bharat (ibu kota Salak), Kabupaten Dairi (ibu kota Sidikalang), sebagian Kabupaten Humbang Hasundutan (Parlilitan, Tarabintang, Pakkat), sebagian Kabupaten Tapanuli Tengah (Manduamas, Barus), serta Kabupaten Aceh Singkil dan Kota Subulussalam di Provinsi Aceh. Selain wilayah asal, komunitas perantau Pakpak juga tersebar luas di berbagai kota besar di Indonesia.",
+      "relatedArticleIds": [
+        "ART-01-02",
+        "ART-02-01",
+        "ART-04-02"
+      ],
+      "relatedNote": "Artikel Terkait: ART-01-02, ART-02-01, ART-04-02.",
+      "reference": "Sumber: Google.com",
+      "verificationStatus": "TERVERIFIKASI"
+    },
+    {
+      "id": "FAQ-10",
+      "question": "Bagaimana asal-usul suku Pakpak menurut berbagai sumber?",
+      "answer": "Tidak ada satu narasi tunggal yang disepakati seluruh sumber tentang asal-usul suku Pakpak. Literatur budaya dan sejarah umumnya mencatat tiga perspektif yang berbeda status pembuktiannya.\n\nPertama, perspektif tradisi lisan dan legenda yang mengisahkan pelayaran nenek moyang (Kada dan Lona) dari wilayah India Selatan (Indika Tondal) hingga mendarat di pesisir Barus/Muara Tapus lalu bergerak masuk ke pedalaman Dairi dan menurunkan Hyang serta Mpu Bada. Kedua, perspektif tarombo rumpun Batak yang mengaitkan Pakpak dengan keturunan dari kawasan Pusuk Buhit. Ketiga, kajian sejarah sosial-politik dan etnografi modern yang menekankan pembentukan identitas etnik Pakpak melalui dinamika sejarah, migrasi lokal, dan difusi budaya.",
+      "relatedArticleIds": [
+        "ART-01-01"
+      ],
+      "relatedNote": "Artikel Terkait: ART-01-01 dan Cerita Pakpak (STORY-05).",
+      "reference": "Sumber: Google.com",
+      "verificationStatus": "TERVERIFIKASI (multi-perspektif)"
+    },
+    {
+      "id": "FAQ-11",
+      "question": "Apa perbedaan wilayah, dialek, dan tradisi antar Lima Suak Pakpak?",
+      "answer": "Kelima Suak Pakpak — Simsim, Keppas, Pegagan, Boang, dan Kelasen — memiliki pusat permukiman dan nuansa budaya lokal masing-masing. Simsim berpusat di Pakpak Bharat (dikenal dengan sentra hutan kemenyan, batu Mejan, dan Pelleng Lembek). Keppas berada di sekitar Sidikalang/Dairi tengah-barat (Pelleng Keras). Pegagan berada di Dairi timur seperti Sumbul dan Tiga Lingga (Pelleng Keras).\n\nSementara itu, Boang berada di Aceh Singkil dan Subulussalam dengan sejarah interaksi erat bersama budaya Aceh (Pelleng Lembek), sedangkan Kelasen menempati sebagian Humbang Hasundutan dan Tapanuli Tengah (Pelleng Lembek). Dari sisi bahasa, penutur kelima suak tetap dapat saling memahami meski terdapat perbedaan intonasi, pelafalan, dan variasi kosakata tertentu.",
+      "relatedArticleIds": [
+        "ART-04-02",
+        "ART-06-01"
+      ],
+      "relatedNote": "Artikel Terkait: ART-04-02, ART-06-01.",
+      "reference": "Sumber: Google.com",
+      "verificationStatus": "TERVERIFIKASI / DALAM VERIFIKASI"
+    },
+    {
+      "id": "FAQ-12",
+      "question": "Apa saja contoh marga Pakpak dan bagaimana kaitannya dengan Lima Suak?",
+      "answer": "Beberapa contoh marga Pakpak yang terdokumentasi di literatur sekunder meliputi Berutu, Banurea, Padang, Bancin, Sinamo, Boang Manalu, Sitakar, Kabeaken, Limbong, Solin, dan Cibro (lazim dikaitkan dengan Simsim); Ujung, Angkat, Bintang, Capah, Kudadiri, Bako, Maha, Pasi, Berampu, dan Gajah (Keppas); Lingga, Maibang, Matanari, Siketang, Kaloko, dan Munte (Pegagan); Tumangger/Tumanggor, Tinambunan, Anak Ampun, Kesogihen, Maharaja, Meka, Berasa, Pinayungen, dan Mungkur (Kelasen); serta Sambo, Penarik, Saraan, dan Turuten (Boang).\n\nPerlu dicatat bahwa beberapa marga — seperti Manik, Lingga, Siketang, dan Turuten — tercatat di lebih dari satu Suak karena sejarah perpindahan dan cabang keturunan, sehingga pengelompokan tersebut tidak bersifat mutlak tertutup.",
+      "relatedArticleIds": [
+        "ART-03-01",
+        "ART-03-02"
+      ],
+      "relatedNote": "Artikel Terkait: ART-03-01, ART-03-02.",
+      "reference": "Sumber: Google.com",
+      "verificationStatus": "DALAM VERIFIKASI"
+    },
+    {
+      "id": "FAQ-13",
+      "question": "Bagaimana sistem adat dan upacara masyarakat Pakpak (Kerja Baik, Kerja Njahat, dan Runggu)?",
+      "answer": "Secara garis besar, masyarakat Pakpak mengelompokkan seluruh upacara adat (kerja) menjadi dua golongan besar: Kerja Baik dan Kerja Njahat. Kerja Baik mencakup peristiwa sukacita dan syukuran, seperti upacara kelahiran (Memere Nakan Pagit, Mengkelembesi), pernikahan adat (Merbayo / Sinima-nima), penghormatan kepada orang tua semasa hidup (Mengrumbang), hingga doa sebelum membuka ladang atau merantau (Merkottas).\n\nKerja Njahat mencakup upacara dukacita dan kematian, seperti Mate Ncayur Ntua bagi orang tua lanjut usia yang telah menuntaskan kewajiban keluarga. Seluruh persiapan dan keputusan penting dibicarakan secara musyawarah mufakat (Runggu) yang dipimpin para tetua dan unsur Sulang Silima. Di samping itu terdapat upacara agraris tahunan Menanda Tahun yang memuat kesepakatan pantangan ekologis (rebbu).",
+      "relatedArticleIds": [
+        "ART-02-01",
+        "ART-05-01"
+      ],
+      "relatedNote": "Artikel Terkait: ART-02-01, ART-05-01.",
+      "reference": "Sumber: Google.com",
+      "verificationStatus": "TERVERIFIKASI"
+    },
+    {
+      "id": "FAQ-14",
+      "question": "Apa keunikan bahasa dan aksara tradisional Surat Pakpak?",
+      "answer": "Bahasa Pakpak (Pakpak-Dairi) merupakan bahasa Austronesia yang telah didokumentasikan secara ilmiah melalui kamus dan kajian tata bahasa nasional sejak 1977 dan 1993. Salah satu ciri fonologinya yang khas adalah pemanjangan atau penggandaan konsonan yang berfungsi membedakan makna (contoh: meddem 'tidur', ennem 'enam'), serta kekayaan imbuhan seperti mer-, men-, ter-, dan pe-.\n\nSecara historis, masyarakat Pakpak mengenal sistem tulisan tradisional Surat Pustaha yang termasuk rumpun Surat Batak, terdiri atas Indung Surat (huruf konsonan dasar bervokal /a/) dan Anak Surat (tanda diakritik pengubah bunyi). Media tulis kunonya meliputi naskah lipat kulit kayu alim/gaharu (pustaha laklak / lapihen), bambu, dan prasasti batu.",
+      "relatedArticleIds": [
+        "ART-06-01",
+        "ART-13-01"
+      ],
+      "relatedNote": "Artikel Terkait: ART-06-01, ART-13-01.",
+      "reference": "Sumber: Google.com",
+      "verificationStatus": "TERVERIFIKASI / DALAM VERIFIKASI"
+    },
+    {
+      "id": "FAQ-15",
+      "question": "Apa perbedaan lagu rakyat tradisional Pakpak dengan lagu pop daerah Pakpak modern?",
+      "answer": "Lagu atau tradisi vokal rakyat tradisional — seperti Merodong-odong (nyanyian penyadap kemenyan di hutan), Mernangen (ratapan emosional), dan tembang Njuah-njuah — diwariskan secara lisan dari generasi ke generasi tanpa pencipta tunggal (anonim / NN) dan berpadu langsung dengan kerja atau ritual masyarakat.\n\nSementara itu, lagu daerah klasik dan pop modern Pakpak memiliki pencipta yang dikenal secara jelas — misalnya Daulat Padang (Cikala Le Pongpong), Sedekia Padang (Kuta Sidikalang, Tedoh Mulak, Rama Rama Roh Karah Pintu), Nikkon Tumangger, Abbas Kudadiri, Sanroni Manalu, Febri Limbong, dan Darmianto Berutu. Karena dilindungi hak cipta penciptanya, aplikasi ini menyajikan informasi karya, latar budaya, dan maknanya tanpa menyalin lirik penuh secara tidak sah.",
+      "relatedArticleIds": [
+        "ART-06-02",
+        "ART-08-02"
+      ],
+      "relatedNote": "Menu Terkait: Makna Lagu Pakpak.",
+      "reference": "Sumber: Google.com",
+      "verificationStatus": "TERVERIFIKASI"
+    },
+    {
+      "id": "FAQ-16",
+      "question": "Mengapa cerita rakyat Pakpak (sukut-sukuten) tidak disamakan dengan fakta sejarah?",
+      "answer": "Cerita rakyat, legenda, dan fabel (sukut-sukuten) — seperti Nantampuk Emmas, Berru ni Raja Engket Manuk-Manuk Sigurba-Gurba Sipitu Takal, Simpersah, maupun Burung Renggisa — memiliki nilai budaya, moral, dan sastra yang sangat tinggi. Namun, kisah tersebut lahir dari tradisi imajinatif dan pendidikan nilai masyarakat, bukan rekaman tanggal atau bukti arkeologis.\n\nSebaliknya, fakta sejarah (seperti UU No. 15 Tahun 1964 tentang Dairi atau UU No. 9 Tahun 2003 tentang Pakpak Bharat) didasarkan pada dokumen resmi yang dapat diverifikasi silang. Membedakan keduanya secara jujur membantu pembaca mencintai warisan leluhur sekaligus tetap memiliki literasi sejarah yang kritis dan akurat.",
+      "relatedArticleIds": [
+        "ART-01-01",
+        "ART-01-02"
+      ],
+      "relatedNote": "Menu Terkait: Cerita Pakpak.",
+      "reference": "Sumber: Google.com",
+      "verificationStatus": "TERVERIFIKASI"
+    },
+    {
+      "id": "FAQ-17",
+      "question": "Apa itu Merbayo dan bagaimana tahapan utama perkawinan adat Pakpak?",
+      "answer": "Merbayo adalah upacara perkawinan adat sukacita (Kerja Baik) dalam masyarakat Pakpak yang menyatukan dua keluarga besar melalui peran Sulang Silima (sukkun/sukkut, dengan sebeltek, puang/kula-kula, dan berru).\n\nTahapan umumnya dimulai dari mengririt/mengindangi (penjajakan), pertunangan/pengikat, momen haru Tangis Sijahe (pamit calon pengantin wanita kepada orang tua), penyambutan dan pemberkatan/akad sesuai agama, pemberian Nakan Kela (makan simbolis), hingga penyelesaian kesepakatan adat dan penyematan kain Oles sebagai tanda restu. Detail urutan dapat sedikit berbeda antar Lima Suak. Di setiap tahapannya, peran persinabul (juru bicara adat) dan pemberian kain oles mempertegas bahwa pernikahan menyatukan dua keluarga besar, bukan hanya dua individu.",
+      "relatedArticleIds": [
+        "ART-05-02",
+        "ART-04-01"
+      ],
+      "relatedNote": "Lihat juga: ART-05-02 Perkawinan Adat Pakpak (Merbayo).",
+      "reference": "Sumber: Google.com",
+      "verificationStatus": "TERVERIFIKASI"
+    },
+    {
+      "id": "FAQ-18",
+      "question": "Apa saja tradisi adat Pakpak terkait kehamilan, kelahiran, dan bakti kepada orang tua?",
+      "answer": "Dalam siklus keluarga Pakpak terdapat sejumlah tradisi penghormatan dan doa keselamatan yang hangat. Pada masa kehamilan (umumnya usia sekitar tujuh bulan) dikenal Memere Nakan Pagit, yakni menyajikan hidangan tradisional bercita rasa pahit disertai ikan sungai sebagai doa kesehatan bagi ibu dan janin.\n\nSetelah bayi lahir dilakukan Mengkelembisi (pengolesan ramuan tradisional disertai doa perlindungan). Saat anak sudah dewasa, dikenal pula tradisi Memerre Cinta Lao (memenuhi keinginan ibu yang sempat tertunda saat mengandung) dan Menerbeb (jamuan makan penghormatan kepada orang tua sebagai wujud rasa terima kasih). Rangkaian tradisi keluarga tersebut menunjukkan bagaimana adat Pakpak menjaga ikatan kasih antara orang tua, anak, dan kerabat pemberi gadis (puang) sejak awal kehidupan.",
+      "relatedArticleIds": [
+        "ART-05-02",
+        "ART-05-01"
+      ],
+      "relatedNote": "Lihat juga: ART-05-02 Perkawinan, Kelahiran, dan Tradisi Keluarga.",
+      "reference": "Sumber: Google.com",
+      "verificationStatus": "TERVERIFIKASI"
+    },
+    {
+      "id": "FAQ-19",
+      "question": "Apa perbedaan Males Bulung Simbernaik, Buluh, dan Sampula pada Kerja Njahat?",
+      "answer": "Ketiganya adalah tingkatan upacara dukacita (Kerja Njahat) dalam tradisi Pakpak yang disesuaikan dengan usia, status adat, serta keturunan almarhum (khususnya bagi orang sepuh / Mate Ncayur Tua).\n\nMales Bulung Simbernaik adalah tingkat tertinggi dan terbesar yang dalam tradisi lama ditandai pemotongan kerbau atau lembu serta tarian pengantar adat. Males Bulung Buluh merupakan tingkat menengah dengan jamuan hewan berkaki empat yang lebih kecil sesuai agama dan kemampuan keluarga. Sementara Males Bulung Sampula adalah tingkat paling sederhana agar penghormatan adat tetap terlaksana dengan khidmat. Penggunaan simbol daun dan bambu (bulung/buluh) tersebut menjadi penanda penghormatan publik sekaligus cara komunitas memahami kedudukan sosial almarhum di tengah keluarganya.",
+      "relatedArticleIds": [
+        "ART-05-03",
+        "ART-05-01"
+      ],
+      "relatedNote": "Lihat juga: ART-05-03 Upacara Kematian (Kerja Njahat).",
+      "reference": "Sumber: Google.com",
+      "verificationStatus": "TERVERIFIKASI"
+    },
+    {
+      "id": "FAQ-20",
+      "question": "Apa itu Pustaha Laklak dan bagaimana kaitannya dengan aksara Surat Pakpak?",
+      "answer": "Pustaha Laklak (naskah Lapihen) adalah buku lipat kuno berbentuk akordeon yang dibuat dari sayatan tipis kulit kayu (umumnya kayu alim). Naskah ini ditulis menggunakan aksara tradisional Surat Pakpak yang tersusun atas Inang Surat (induk huruf) dan Anak Surat (tanda pengubah/pemati bunyi).\n\nPada masa lalu, Pustaha Laklak umumnya ditulis dan dirawat oleh seorang datu atau ahli pengetahuan tradisional. Isinya memuat ilmu pengobatan herbal hutan, penanggalan pertanian, aturan upacara adat, hingga catatan silsilah dan petuah leluhur. Saat ini upaya pelestarian dilakukan lewat digitalisasi naskah tua, penelitian filologi, dan pembelajaran pengenalan aksara pada kegiatan kebudayaan daerah.",
+      "relatedArticleIds": [
+        "ART-06-03",
+        "ART-06-01"
+      ],
+      "relatedNote": "Lihat juga: ART-06-03 Aksara Surat Pakpak & Pustaha Laklak.",
+      "reference": "Sumber: Google.com",
+      "verificationStatus": "TERVERIFIKASI"
+    },
+    {
+      "id": "FAQ-21",
+      "question": "Apa saja jenis tarian adat (Tatak) Pakpak yang paling dikenal?",
+      "answer": "Seni tari tradisional Pakpak disebut Tatak. Beragam Tatak tumbuh langsung dari kehidupan masyarakat, seperti Tatak Moccak (memadukan bela diri dan estetika penyambutan tamu), Tatak Anggun Pola (tari penyambutan tamu agung), Tatak Muat Page (syukur panen padi), Tatak Menapu/Muat Kopi (aktivitas petani kopi), Tatak Mamuro (mengusir burung di ladang padi), Tatak Garo-garo (terinspirasi gerak burung garo-garo), Tatak Dembas Simanguda (doa agraris membawa kemenyan), serta Tatak Renggisa (simbol kesetiaan burung renggisa). Secara fungsi, ragam tatak dibedakan antara tarian ritual sakral (seperti Tatak Dembas Simanguda), tari penyambutan tamu (Tatak Nantampuk Emmas), tari agraris (Tatak Muat Page, Menapu Kopi, Mamuro), serta bela diri (Tatak Moccak).",
+      "relatedArticleIds": [
+        "ART-08-01",
+        "ART-08-02"
+      ],
+      "relatedNote": "Lihat juga: ART-08-01 Seni Tari (Tatak) & Oning-oningen.",
+      "reference": "Sumber: Google.com",
+      "verificationStatus": "TERVERIFIKASI"
+    },
+    {
+      "id": "FAQ-22",
+      "question": "Apa perbedaan Genderang Sisibah, Genderang Sipitu-pitu, Kalondang, dan Gung Sada Rabaan?",
+      "answer": "Keempatnya adalah instrumen inti dalam ensambel musik adat Pakpak (Oning-oningen) namun berbeda bentuk dan fungsinya.\n\nGenderang Sisibah terdiri atas sembilan gendang untuk perhelatan sukacita besar, sedangkan Genderang Sipitu-pitu terdiri atas tujuh gendang. Gung Sada Rabaan adalah seperangkat gong logam berbagai ukuran (seperti Pong-pong, Puldep, Poi, dan Panggora) sebagai penguat ritme. Kalondang adalah xilofon tradisional dari bilah kayu kering ringan yang dipukul untuk menghasilkan melodi nyaring khas. Dalam ensambel lengkap, instrumen ini kerap dipadukan dengan seruling bambu Lobat. Setiap instrumen memiliki fungsi ritme dan status penyajian berbeda sehingga perpaduan bunyi Oning-oningen menjadi bahasa isyarat penting dalam pelaksanaan upacara adat.",
+      "relatedArticleIds": [
+        "ART-08-03",
+        "ART-08-01"
+      ],
+      "relatedNote": "Lihat juga: ART-08-03 Alat Musik Tradisional Pakpak.",
+      "reference": "Sumber: Google.com",
+      "verificationStatus": "TERVERIFIKASI"
+    },
+    {
+      "id": "FAQ-23",
+      "question": "Mengapa Danau Sicike-cike sangat sakral bagi keturunan Sipitu Marga?",
+      "answer": "Menurut legenda setempat, kawasan Taman Wisata Alam Danau Sicike-cike di Kabupaten Dairi dahulu merupakan perkampungan subur milik Raja Naga Jambe bersama dua istrinya, Beru Saraan dan Beru Padang. Setelah bencana yang menenggelamkan kuta menjadi danau, ketujuh putranya berpencar dan dalam legenda menurunkan Sipitu Marga: Ujung, Angkat, Bintang, Capah, Gajah Manik, Kudadiri, dan Sinamo.\n\nOleh karena itu, sebagian keturunan marga tersebut menghormati danau ini lewat tradisi ziarah mihon (membawa sajian seperti pelleng dan itak gurgur) serta mematuhi pantangan lokal seperti larangan memandikan kucing di kawasan danau. Secara ilmiah, legenda ini diperlakukan sebagai tradisi lisan yang berharga—terpisah dari sejarah geologis danau.",
+      "relatedArticleIds": [
+        "ART-03-02"
+      ],
+      "relatedNote": "Baca kisah utuhnya di menu Cerita Pakpak (STORY-09).",
+      "reference": "Sumber: Google.com",
+      "verificationStatus": "TERVERIFIKASI SEBAGAI TRADISI LISAN"
+    },
+    {
+      "id": "FAQ-24",
+      "question": "Mengapa hutan kemenyan (haminjon) penting dalam budaya dan ekologi masyarakat Pakpak?",
+      "answer": "Pohon kemenyan (haminjon) bukan sekadar sumber ekonomi dari getah harumnya yang sejak lama terhubung dengan perdagangan pesisir barat Sumatera, tetapi juga penopang ekologi dan simbol doa tradisional.\n\nDalam sistem agroforestri adat Pakpak, pohon kemenyan ditanam bercampur dengan pohon peneduh hutan alami sehingga menjaga resapan air dan keanekaragaman hayati Bukit Barisan. Para penyadap juga memegang etika pantangan—seperti tidak berkata kasar di hutan dan memanen dengan sabar—sambil melantunkan senandung Merodong-odong di sela bekerja. Pengetahuan pemanenan kemenyan secara lestari diwariskan lintas generasi sehingga hutan tidak hanya bernilai ekonomi, tetapi juga menjaga sumber air dan keseimbangan lingkungan pegunungan.",
+      "relatedArticleIds": [
+        "ART-13-01",
+        "ART-06-02"
+      ],
+      "relatedNote": "Lihat juga: ART-13-01 Hutan Kemenyan & Pengetahuan Ekologis.",
+      "reference": "Sumber: Google.com",
+      "verificationStatus": "TERVERIFIKASI"
+    },
+    {
+      "id": "FAQ-25",
+      "question": "Bagaimana mekanisme Runggu dan sanksi denda adat dalam penyelesaian sengketa Pakpak?",
+      "answer": "Runggu adalah forum musyawarah atau sidang adat resmi yang dipimpin unsur Sulang Silima. Tahapannya dimulai dari pengaduan kekeluargaan, pemanggilan pihak berselisih beserta saksi, penelusuran bukti historis atau batas alam (seperti sungai dan pohon penanda), hingga putusan mufakat. Sanksi adat menekankan keadilan restoratif—memulihkan harmoni kampung—yang secara tradisional berupa denda hewan ternak atau jamuan pemulihan nama baik, dan pada era modern sering disetarakan dengan nominal uang. Untuk perkara pidana berat, penyelesaiannya tetap mengikuti hukum nasional.",
+      "relatedArticleIds": [
+        "ART-04-03",
+        "ART-04-01"
+      ],
+      "relatedNote": "Lihat pembahasan lengkap di menu Artikel (Runggu dan Hukum Adat Pakpak).",
+      "reference": "Sumber: Google.com",
+      "verificationStatus": "Terverifikasi Literatur"
+    },
+    {
+      "id": "FAQ-26",
+      "question": "Apa perbedaan Nakan Pagit dan Itak Gurgur dalam tradisi kuliner adat Pakpak?",
+      "answer": "Nakan Pagit adalah variasi sajian nasi (nakan) tradisional Pakpak yang dikenal lewat cita rasa khasnya yang cenderung pahit-rempah dan sering dikaitkan dengan sajian perhatian pada momen daur hidup keluarga tertentu. Sementara itu, Itak Gurgur adalah penganan tanpa masak yang dibuat dari campuran tepung beras tumbuk (itak), kelapa parut, dan gula yang dikepal dengan tangan. Kata gurgur bermakna membara atau bersemangat, sehingga Itak Gurgur melambangkan doa orang tua agar penerimanya memiliki tekad kuat dan rezeki yang berkembang.",
+      "relatedArticleIds": [
+        "ART-11-02",
+        "ART-11-01"
+      ],
+      "relatedNote": "Lihat artikel Kuliner Adat Pakpak Selain Pelleng untuk ragam hidangan lainnya.",
+      "reference": "Sumber: Google.com",
+      "verificationStatus": "Terverifikasi Literatur"
+    },
+    {
+      "id": "FAQ-27",
+      "question": "Apa itu Ginaru, Nakan Ngersing, dan Nakan Pengambat?",
+      "answer": "Ketiganya merupakan warisan kuliner tradisional Pakpak dengan fungsi yang berbeda. Ginaru adalah bubur rempah yang dahulu lahir sebagai strategi ketahanan pangan dari monis (sisa beras/menir hasil menampi), dengan variasi seperti Ginaru Pote, Ginaru Menning, dan Ginaru Gadong. Nakan Ngersing adalah nasi berbumbu kunyit berwarna kuning yang dimasak khusus untuk upacara penolak bala dan ritual pertanian. Sedangkan Nakan Pengambat adalah sajian nasi adat yang dalam tradisi dikaitkan dengan jamuan bernilai perlindungan atau aturan tertentu antar-suak.",
+      "relatedArticleIds": [
+        "ART-11-02"
+      ],
+      "relatedNote": "Buka artikel Kuliner Adat Pakpak Selain Pelleng untuk konteks lengkapnya.",
+      "reference": "Sumber: Google.com",
+      "verificationStatus": "Terverifikasi Literatur"
+    },
+    {
+      "id": "FAQ-28",
+      "question": "Apa makna Tatak Muat Page, Tatak Dembas Simanguda, dan Tatak Moccak?",
+      "answer": "Ketiganya mencerminkan sisi berbeda kehidupan masyarakat Pakpak. Tatak Muat Page menggambarkan tahapan bertani padi—memanen, memisahkan bulir (mengerrik), hingga membawa hasil panen pulang—sebagai simbol kerja keras dan syukur. Tatak Dembas Simanguda adalah tari ritual yang lebih sakral berupa doa kepada Sang Pencipta agar pertanian diberkahi, umumnya dibawakan penari inti dengan dupa/kemenyan. Sedangkan Tatak Moccak (Moncak) merupakan tarian yang diadaptasi dari seni bela diri tradisional Pakpak dengan gerak lincah menyerupai harimau.",
+      "relatedArticleIds": [
+        "ART-08-04",
+        "ART-02-02"
+      ],
+      "relatedNote": "Lihat artikel Ragam Tarian Adat (Tatak) Pakpak dan Tradisi Pertanian Padi.",
+      "reference": "Sumber: Google.com",
+      "verificationStatus": "Terverifikasi Literatur"
+    },
+    {
+      "id": "FAQ-29",
+      "question": "Cerita rakyat Pakpak apa saja yang tersedia selain Nantampuk Emmas dan Danau Sicike-cike?",
+      "answer": "Selain Nantampuk Emmas dan Danau Sicike-cike, menu Cerita Pakpak memuat pula Legenda Eluh Berru Tinambunen (Putri Bettar Daroh di Delleng Simpon), Siberru Leto (pelajaran bakti dan kejujuran kepada orang tua), fabel Bondi (monyet besar yang bijaksana), serta kisah toponimi Sungai Lae Angkat dan Lae Sibellen di kawasan Siempat Rube dan Mungkur. Setiap cerita ditandai secara jelas sebagai legenda, fabel, atau tradisi lisan agar tidak dicampurkan dengan fakta sejarah tertulis.",
+      "relatedArticleIds": [
+        "ART-06-02"
+      ],
+      "relatedNote": "Buka menu Cerita Pakpak untuk membaca penuturan lengkap seluruh kisah.",
+      "reference": "Sumber: Google.com",
+      "verificationStatus": "Tradisi Lisan"
+    },
+    {
+      "id": "FAQ-30",
+      "question": "Apa peran Lembaga Kebudayaan Pakpak (PB-LKP) dan Pesta Budaya Oang-Oang?",
+      "answer": "Pengurus Besar Lembaga Kebudayaan Pakpak (PB-LKP) berperan sebagai wadah kelembagaan yang meneliti, menghimpun memori sejarah, serta merumuskan upaya pelestarian adat, bahasa, dan seni Pakpak lintas wilayah. Sementara itu, Pesta Budaya Oang-Oang merupakan perayaan publik tahunan di Pakpak Bharat yang menjadi panggung nyata tradisi tersebut—menghadirkan pertunjukan tari, musik Oning-oningen, prosesi pembukaan tungku adat, serta lomba persinabul dan penulisan aksara Surat Pakpak bagi generasi muda.",
+      "relatedArticleIds": [
+        "ART-12-02",
+        "ART-08-02"
+      ],
+      "relatedNote": "Lihat artikel PB-LKP dan Pesta Budaya Oang-Oang pada menu Artikel.",
+      "reference": "Sumber: Google.com",
+      "verificationStatus": "Terverifikasi Literatur"
     }
   ],
   "glossaryTerms": [
@@ -572,7 +855,7 @@
       "meaning": "Struktur lima unsur kekerabatan & lembaga adat",
       "usageExplanation": "Lembaga tertinggi tata sosial, norma, dan penyelesaian sengketa dalam masyarakat Pakpak.",
       "examplesOrVariants": "Perisang-isang, Partulan Tengah, Parekur-ekur, Puang, Berru.",
-      "reference": "Soedewo dkk. (2009); Perbup No. 8/2026"
+      "reference": "Soedewo dkk. (2009); Perbup Pakpak Bharat No. 8/2026"
     },
     {
       "id": "GLS-27",
@@ -794,5 +1077,6 @@
       "id": "REF-23",
       "citation": "Yolferi, Nurelide, Agus Bambang Hermanto, Yulia Fitra, dkk. 2019. Cerita Rakyat Pakpak: dalam Bahasa Pakpak, Bahasa Indonesia, dan Bahasa Inggris. Medan: Balai Bahasa Sumatera Utara."
     }
-  ]
+  ],
+  "version": "3.1.0"
 }

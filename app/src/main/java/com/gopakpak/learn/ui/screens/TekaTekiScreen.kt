@@ -278,7 +278,7 @@ fun TekaTekiScreen(
                     }
                 }
 
-                items(3) { idx ->
+                items(3, key = { it + 1 }) { idx ->
                     val level = idx + 1
                     val title = when (level) {
                         1 -> "Alam & Kehidupan"
@@ -356,7 +356,7 @@ fun TekaTekiScreen(
                 }
             }
         } else {
-            val level = activeLevel!!
+            val level = activeLevel ?: return@Box
             val riddles = remember(level, replaySeed) {
                 tekaTekiBank.filter { it.level == level }
                     .shuffled(kotlin.random.Random(replaySeed))

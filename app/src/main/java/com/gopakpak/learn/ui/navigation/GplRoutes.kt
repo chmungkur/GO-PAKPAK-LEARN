@@ -31,6 +31,17 @@ sealed interface GplRoute {
     @Serializable data object About : GplRoute
 
     @Serializable data object EncyclopediaHome : GplRoute
+    @Serializable data object EncyclopediaArticlesHub : GplRoute
+    @Serializable data object EncyclopediaStories : GplRoute
+    @Serializable data class EncyclopediaStoryReader(
+        val storyId: String,
+        val resumeFromSaved: Boolean = false
+    ) : GplRoute
+    @Serializable data object EncyclopediaSongs : GplRoute
+    @Serializable data class EncyclopediaSongReader(
+        val songId: String,
+        val resumeFromSaved: Boolean = false
+    ) : GplRoute
     @Serializable data class EncyclopediaCategory(val categoryId: String) : GplRoute
     @Serializable data class EncyclopediaArticle(
         val articleId: String,

@@ -156,7 +156,8 @@ class EncyclopediaUiAndContentTest {
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("toc_item_references").performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("Referensi & Sumber Tertulis (Teks Biasa)").assertIsDisplayed()
+        composeRule.onNodeWithTag("enc_reference_source_card").assertIsDisplayed()
+        composeRule.onNodeWithText("Sumber: Google.com").assertIsDisplayed()
 
         // Scroll back to header, toggle Bookmark & Favorite separately, and change font size preset
         composeRule.onNodeWithTag("enc_reader_list").performScrollToNode(hasTestTag("enc_reader_title"))
@@ -308,7 +309,7 @@ class EncyclopediaUiAndContentTest {
         composeRule.waitForIdle()
 
         // FAQ target -> auto-scrolls and expands FAQ-06
-        composeRule.onNodeWithTag("enc_scope_faq").performClick()
+        composeRule.onNodeWithTag("enc_scope_faq").performScrollTo().performClick()
         composeRule.onNodeWithTag("enc_search_input").performTextInput("Lobat")
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("enc_search_list").performScrollToNode(hasTestTag("enc_search_result_faq:FAQ-06"))
@@ -321,7 +322,9 @@ class EncyclopediaUiAndContentTest {
         composeRule.onNodeWithTag("top_back_button").performClick()
         composeRule.waitForIdle()
         encViewModel.setSearchQuery("")
-        composeRule.onNodeWithTag("enc_scope_timeline").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("enc_scope_timeline").performScrollTo().performClick()
+        composeRule.waitForIdle()
         composeRule.onNodeWithTag("enc_search_input").performTextInput("Mejan")
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("enc_search_list").performScrollToNode(hasTestTag("enc_search_result_tl:TL-02"))
@@ -333,7 +336,9 @@ class EncyclopediaUiAndContentTest {
         composeRule.onNodeWithTag("top_back_button").performClick()
         composeRule.waitForIdle()
         encViewModel.setSearchQuery("")
-        composeRule.onNodeWithTag("enc_scope_glossary").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("enc_scope_glossary").performScrollTo().performClick()
+        composeRule.waitForIdle()
         composeRule.onNodeWithTag("enc_search_input").performTextInput("Abin-abin")
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("enc_search_list").performScrollToNode(hasTestTag("enc_search_result_gls:GLS-01"))
@@ -358,7 +363,7 @@ class EncyclopediaUiAndContentTest {
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("toc_item_references").performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("Referensi & Sumber Tertulis (Teks Biasa)").assertIsDisplayed()
+        composeRule.onNodeWithTag("enc_reference_source_card").assertIsDisplayed()
         composeRule.mainClock.advanceTimeBy(500)
         composeRule.waitForIdle()
 
@@ -371,7 +376,100 @@ class EncyclopediaUiAndContentTest {
         composeRule.onNodeWithTag("reader_resume_banner").assertIsDisplayed()
         composeRule.onNodeWithTag("reader_resume_button").assertIsDisplayed().performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("Referensi & Sumber Tertulis (Teks Biasa)").assertIsDisplayed()
+        composeRule.onNodeWithTag("enc_reference_source_card").assertIsDisplayed()
+    }
+
+    @Test
+    fun fourMainMenusOpenArticlesHubStoriesSongsAndFaqWithSourceLabel() {
+        renderShell()
+        openEncyclopediaFromHome()
+
+        // All 4 main menus visible on Home (Makna Lagu Pakpak replaces Lirik Lagu Pakpak)
+        composeRule.onNodeWithTag("enc_home_list").performScrollToNode(hasTestTag("enc_menu_articles"))
+        composeRule.onNodeWithTag("enc_menu_articles").assertIsDisplayed()
+        composeRule.onNodeWithTag("enc_menu_stories").assertIsDisplayed()
+        composeRule.onNodeWithTag("enc_menu_songs").assertIsDisplayed()
+        composeRule.onNodeWithTag("enc_menu_faq").assertIsDisplayed()
+        composeRule.onNodeWithText("Makna Lagu Pakpak").assertIsDisplayed()
+        assertEquals(
+            0,
+            composeRule.onAllNodesWithText("Lirik Lagu Pakpak", substring = true, ignoreCase = true)
+                .fetchSemanticsNodes().size
+        )
+
+        // 1. Artikel Hub -> search new focused article ART-11-02 (Kuliner selain Pelleng)
+        composeRule.onNodeWithTag("enc_menu_articles").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("enc_articles_search_input").performTextInput("Ginaru")
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("enc_articles_hub_list").performScrollToNode(hasTestTag("enc_hub_article_card_ART-11-02"))
+        composeRule.onNodeWithTag("enc_hub_article_card_ART-11-02").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("enc_reader_title").assertIsDisplayed()
+        composeRule.onNodeWithTag("enc_reader_list").performScrollToNode(hasTestTag("enc_article_conclusion"))
+        composeRule.onNodeWithTag("enc_article_conclusion").assertIsDisplayed()
+        composeRule.onNodeWithTag("enc_reader_list").performScrollToNode(hasTestTag("enc_reference_source_card"))
+        composeRule.onNodeWithText("Sumber: Google.com").assertIsDisplayed()
+        composeRule.onNodeWithTag("top_back_button").performClick()
+        composeRule.onNodeWithTag("top_back_button").performClick()
+        composeRule.waitForIdle()
+
+        // 2. Cerita Pakpak -> open STORY-12 (Siberru Leto)
+        composeRule.onNodeWithTag("enc_home_list").performScrollToNode(hasTestTag("enc_menu_stories"))
+        composeRule.onNodeWithTag("enc_menu_stories").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("enc_stories_list").performScrollToNode(hasTestTag("enc_story_card_STORY-12"))
+        composeRule.onNodeWithTag("enc_story_card_STORY-12").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("enc_story_reader_title").assertIsDisplayed()
+        assertEquals(
+            0,
+            composeRule.onAllNodesWithText("http", substring = true, ignoreCase = true)
+                .fetchSemanticsNodes().size
+        )
+        composeRule.onNodeWithTag("enc_story_reader_list").performScrollToNode(hasTestTag("enc_reference_source_card"))
+        composeRule.onNodeWithText("Sumber: Google.com").assertIsDisplayed()
+        composeRule.onNodeWithTag("top_back_button").performClick()
+        composeRule.onNodeWithTag("top_back_button").performClick()
+        composeRule.waitForIdle()
+
+        // 3. Makna Lagu Pakpak -> open SONG-13 (Tikan Arnia) and verify no old Lirik Lagu Pakpak header
+        composeRule.onNodeWithTag("enc_home_list").performScrollToNode(hasTestTag("enc_menu_songs"))
+        composeRule.onNodeWithTag("enc_menu_songs").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Makna Lagu Pakpak").assertIsDisplayed()
+        composeRule.onNodeWithTag("enc_songs_list").performScrollToNode(hasTestTag("enc_song_card_SONG-13"))
+        composeRule.onNodeWithTag("enc_song_card_SONG-13").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("enc_song_reader_title").assertIsDisplayed()
+        assertEquals(
+            0,
+            composeRule.onAllNodesWithText("LIRIK LAGU PAKPAK", substring = true, ignoreCase = true)
+                .fetchSemanticsNodes().size
+        )
+        assertEquals(
+            0,
+            composeRule.onAllNodesWithText("http", substring = true, ignoreCase = true)
+                .fetchSemanticsNodes().size
+        )
+        composeRule.onNodeWithTag("enc_song_reader_list").performScrollToNode(hasText("Terjemahan & Penjelasan Istilah Pakpak"))
+        composeRule.onNodeWithText("Terjemahan & Penjelasan Istilah Pakpak").assertIsDisplayed()
+        composeRule.onNodeWithTag("enc_song_reader_list").performScrollToNode(hasTestTag("enc_reference_source_card"))
+        composeRule.onNodeWithText("Sumber: Google.com").assertIsDisplayed()
+        composeRule.onNodeWithTag("top_back_button").performClick()
+        composeRule.onNodeWithTag("top_back_button").performClick()
+        composeRule.waitForIdle()
+
+        // 4. FAQ -> search Itak Gurgur and expand FAQ-26
+        composeRule.onNodeWithTag("enc_home_list").performScrollToNode(hasTestTag("enc_menu_faq"))
+        composeRule.onNodeWithTag("enc_menu_faq").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("enc_faq_search_input").performTextInput("Itak Gurgur")
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("enc_faq_list").performScrollToNode(hasTestTag("enc_faq_card_FAQ-26"))
+        composeRule.onNodeWithTag("enc_faq_card_FAQ-26").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Sumber: Google.com", substring = true).assertIsDisplayed()
     }
 
     @Test

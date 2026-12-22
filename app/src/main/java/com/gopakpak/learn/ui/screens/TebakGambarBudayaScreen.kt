@@ -354,7 +354,7 @@ fun TebakGambarBudayaScreen(
                 }
             }
         } else {
-            val level = activeLevel!!
+            val level = activeLevel ?: return@Box
             val questions = remember(level, replaySeed) {
                 budayaImageBank.filter { it.level == level }
                     .shuffled(kotlin.random.Random(replaySeed))

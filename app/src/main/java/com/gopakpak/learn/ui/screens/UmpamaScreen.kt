@@ -1,7 +1,6 @@
 package com.gopakpak.learn.ui.screens
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -47,7 +46,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
+import com.gopakpak.learn.ui.components.AsyncSampledDrawableImage
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -103,11 +102,12 @@ fun UmpamaScreen(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Box(modifier = Modifier.fillMaxWidth()) {
-                        Image(
-                            painter = painterResource(id = R.drawable.img_culture_badge),
+                        AsyncSampledDrawableImage(
+                            imageRes = R.drawable.img_culture_badge,
                             contentDescription = "Ilustrasi kearifan budaya Pakpak",
                             contentScale = ContentScale.Crop,
                             alpha = 0.25f,
+                            maxTargetPx = 768,
                             modifier = Modifier.matchParentSize()
                         )
                         Box(

@@ -1,7 +1,6 @@
 package com.gopakpak.learn.encyclopedia.ui
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -56,7 +55,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
+import com.gopakpak.learn.ui.components.AsyncSampledDrawableImage
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -69,7 +68,7 @@ import com.gopakpak.learn.encyclopedia.ui.components.EncyclopediaFontSizeBar
 import com.gopakpak.learn.encyclopedia.ui.components.EncyclopediaPlainTextReferenceCard
 import com.gopakpak.learn.encyclopedia.ui.components.EncyclopediaTocSheet
 import com.gopakpak.learn.encyclopedia.ui.components.VerificationBadgePill
-import com.gopakpak.learn.encyclopedia.ui.components.mapEncyclopediaDrawable
+import com.gopakpak.learn.encyclopedia.ui.components.mapVerifiedEncyclopediaDrawable
 import com.gopakpak.learn.ui.components.GplCenteredContainer
 import com.gopakpak.learn.ui.components.GplEmptyState
 import com.gopakpak.learn.ui.theme.LocalGplColors
@@ -143,6 +142,7 @@ fun EncyclopediaArticleReaderScreen(
         val galleryIndex = if (article.images.isNotEmpty()) cursor++ else -1
         val introIndex = if (article.introduction.isNotBlank()) cursor++ else -1
         val sectionIndices = article.sections.associate { it.id to cursor++ }
+        val conclusionIndex = if (article.conclusion.isNotBlank()) cursor++ else -1
         val keyTermsIndex = if (article.keyTerms.isNotEmpty()) cursor++ else -1
         val variationsIndex = if (article.sourceVariationsNote.isNotBlank()) cursor++ else -1
         val limitationsIndex = if (article.limitationsNote.isNotBlank()) cursor++ else -1
@@ -446,6 +446,39 @@ fun EncyclopediaArticleReaderScreen(
                 }
             }
 
+            if (article.conclusion.isNotBlank()) {
+                item(key = "conclusion_$conclusionIndex") {
+                    GplCenteredContainer {
+                        Card(
+                            shape = RoundedCornerShape(18.dp),
+                            colors = CardDefaults.cardColors(containerColor = gplColors.goldSoft),
+                            border = BorderStroke(1.dp, gplColors.gold.copy(alpha = 0.55f)),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("enc_article_conclusion")
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(
+                                    text = "Kesimpulan",
+                                    fontFamily = LoraFontFamily,
+                                    fontWeight = FontWeight.Bold,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = gplColors.onGoldSoft
+                                )
+                                Text(
+                                    text = article.conclusion,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = gplColors.onGoldSoftSecondary
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
             if (article.keyTerms.isNotEmpty()) {
                 item(key = "terms_$keyTermsIndex") {
                     GplCenteredContainer {
@@ -626,7 +659,7 @@ private fun ReaderActionChip(
 private fun ArticleVisualGallery(images: List<EncyclopediaVisualAsset>) {
     val gplColors = LocalGplColors.current
     val resolved = images.mapNotNull { asset ->
-        mapEncyclopediaDrawable(asset.drawableName)?.let { resId -> asset to resId }
+        mapVerifiedEncyclopediaDrawable(asset.drawableName)?.let { resId -> asset to resId }
     }
     if (resolved.isEmpty()) return
 
@@ -644,19 +677,26 @@ private fun ArticleVisualGallery(images: List<EncyclopediaVisualAsset>) {
                 modifier = Modifier.width(260.dp)
             ) {
                 Column {
-                    Image(
-                        painter = painterResource(id = resId),
+                    AsyncSampledDrawableImage(
+                        imageRes = resId,
                         contentDescription = asset.title,
                         contentScale = ContentScale.Crop,
+                        maxTargetPx = 800,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(155.dp)
+                            .height(145.dp)
                             .clip(RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp))
                     )
                     Column(
                         modifier = Modifier.padding(12.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
+                        Text(
+                            text = "Ilustrasi Kurasi Internal",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = gplColors.gold
+                        )
                         Text(
                             text = asset.title,
                             style = MaterialTheme.typography.titleSmall,
@@ -667,11 +707,13 @@ private fun ArticleVisualGallery(images: List<EncyclopediaVisualAsset>) {
                             style = MaterialTheme.typography.bodySmall,
                             color = gplColors.textSecondary
                         )
-                        Text(
-                            text = asset.sourceNote,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = gplColors.brandAccent
-                        )
+                        if (asset.sourceNote.isNotBlank()) {
+                            Text(
+                                text = asset.sourceNote,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = gplColors.brandAccent
+                            )
+                        }
                     }
                 }
             }

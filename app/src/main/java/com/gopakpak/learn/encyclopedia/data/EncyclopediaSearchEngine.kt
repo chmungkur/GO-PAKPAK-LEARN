@@ -4,6 +4,8 @@ import com.gopakpak.learn.encyclopedia.model.EncyclopediaManifest
 import com.gopakpak.learn.encyclopedia.model.EncyclopediaSearchResult
 import com.gopakpak.learn.encyclopedia.model.EncyclopediaSearchScope
 import com.gopakpak.learn.encyclopedia.model.EncyclopediaSearchTarget
+import com.gopakpak.learn.encyclopedia.model.EncyclopediaSongsCatalog
+import com.gopakpak.learn.encyclopedia.model.EncyclopediaStoriesCatalog
 import com.gopakpak.learn.encyclopedia.model.EncyclopediaSupportingContent
 
 object EncyclopediaSearchEngine {
@@ -15,8 +17,27 @@ object EncyclopediaSearchEngine {
         val categoryLabel: String,
         val keyTermsText: String,
         val bodyText: String,
-        val target: EncyclopediaSearchTarget
+        val target: EncyclopediaSearchTarget,
+        val normTitle: String = normalize(title),
+        val compactTitle: String = normTitle.replace(" ", ""),
+        val normCategory: String = normalize(categoryLabel),
+        val normKeyTerms: String = normalize(keyTermsText),
+        val normBody: String = normalize(bodyText),
+        val combinedNorm: String = "$normTitle $normCategory $normKeyTerms $normBody",
+        val combinedCompact: String = "$compactTitle${normCategory.replace(" ", "")}${normKeyTerms.replace(" ", "")}${normBody.replace(" ", "")}",
+        val wordTokens: Set<String> = combinedNorm.split(' ').filter { it.isNotBlank() }.toSet()
     )
+
+    private class CachedIndex(
+        val manifest: EncyclopediaManifest?,
+        val supporting: EncyclopediaSupportingContent?,
+        val storiesCatalog: EncyclopediaStoriesCatalog?,
+        val songsCatalog: EncyclopediaSongsCatalog?,
+        val documents: List<SearchDocument>
+    )
+
+    @Volatile
+    private var cachedIndex: CachedIndex? = null
 
     private val whitespaceRegex = Regex("\\s+")
     private val separatorRegex = Regex("[-–—/,;:()\"'“”]+")
@@ -33,12 +54,34 @@ object EncyclopediaSearchEngine {
         return normalize(input).replace(" ", "")
     }
 
+    private fun getOrBuildAllDocuments(
+        manifest: EncyclopediaManifest?,
+        supporting: EncyclopediaSupportingContent?,
+        storiesCatalog: EncyclopediaStoriesCatalog?,
+        songsCatalog: EncyclopediaSongsCatalog?
+    ): List<SearchDocument> {
+        val existing = cachedIndex
+        if (existing != null &&
+            existing.manifest === manifest &&
+            existing.supporting === supporting &&
+            existing.storiesCatalog === storiesCatalog &&
+            existing.songsCatalog === songsCatalog
+        ) {
+            return existing.documents
+        }
+        val built = buildDocuments(manifest, supporting, storiesCatalog, songsCatalog, EncyclopediaSearchScope.ALL)
+        cachedIndex = CachedIndex(manifest, supporting, storiesCatalog, songsCatalog, built)
+        return built
+    }
+
     fun search(
         query: String,
         scope: EncyclopediaSearchScope,
         manifest: EncyclopediaManifest?,
         supporting: EncyclopediaSupportingContent?,
-        limit: Int = 80
+        storiesCatalog: EncyclopediaStoriesCatalog? = null,
+        songsCatalog: EncyclopediaSongsCatalog? = null,
+        limit: Int = 100
     ): List<EncyclopediaSearchResult> {
         val normQuery = normalize(query)
         if (normQuery.isBlank()) return emptyList()
@@ -46,41 +89,44 @@ object EncyclopediaSearchEngine {
         val tokens = normQuery.split(" ").filter { it.isNotBlank() }
         if (tokens.isEmpty()) return emptyList()
 
-        val docs = buildDocuments(manifest, supporting, scope)
+        val allDocs = getOrBuildAllDocuments(manifest, supporting, storiesCatalog, songsCatalog)
+        val docs = if (scope == EncyclopediaSearchScope.ALL) {
+            allDocs
+        } else {
+            allDocs.filter { it.scope == scope }
+        }
         val results = ArrayList<EncyclopediaSearchResult>()
 
         for (doc in docs) {
-            val normTitle = normalize(doc.title)
-            val compactTitle = compact(doc.title)
-            val normCategory = normalize(doc.categoryLabel)
-            val normKeyTerms = normalize(doc.keyTermsText)
-            val normBody = normalize(doc.bodyText)
-            val combinedNorm = "$normTitle $normCategory $normKeyTerms $normBody"
-            val combinedCompact = "$compactTitle${compact(doc.categoryLabel)}${compact(doc.keyTermsText)}${compact(doc.bodyText)}"
-
             val allTokensMatch = tokens.all { token ->
                 val compactToken = token.replace(" ", "")
-                combinedNorm.contains(token) || (compactToken.length >= 3 && combinedCompact.contains(compactToken))
+                if (token.length <= 3) {
+                    // Enforce word-boundary match for short tokens (e.g. "lae", "oda") to avoid false hits
+                    // inside longer Indonesian words such as "melainkan" or "modern".
+                    doc.wordTokens.contains(token) || doc.wordTokens.any { it.startsWith(token) && token.length >= 3 }
+                } else {
+                    doc.combinedNorm.contains(token) || doc.combinedCompact.contains(compactToken)
+                }
             }
             if (!allTokensMatch) continue
 
             var score = 0
-            if (normTitle == normQuery || compactTitle == compactQuery) {
+            if (doc.normTitle == normQuery || doc.compactTitle == compactQuery) {
                 score += 140
-            } else if (normTitle.startsWith(normQuery)) {
+            } else if (doc.normTitle.startsWith(normQuery)) {
                 score += 95
-            } else if (normTitle.contains(normQuery) || (compactQuery.length >= 3 && compactTitle.contains(compactQuery))) {
+            } else if (doc.normTitle.contains(normQuery) || (compactQuery.length >= 4 && doc.compactTitle.contains(compactQuery))) {
                 score += 65
             }
 
-            if (normKeyTerms.contains(normQuery)) score += 45
-            if (normCategory.contains(normQuery)) score += 25
-            if (normBody.contains(normQuery)) score += 20
+            if (doc.normKeyTerms.contains(normQuery)) score += 45
+            if (doc.normCategory.contains(normQuery)) score += 25
+            if (doc.normBody.contains(normQuery)) score += 20
 
             for (token in tokens) {
-                if (normTitle.contains(token)) score += 18
-                if (normKeyTerms.contains(token)) score += 14
-                if (normBody.contains(token)) score += 8
+                if (doc.normTitle.contains(token)) score += 18
+                if (doc.normKeyTerms.contains(token)) score += 14
+                if (doc.normBody.contains(token)) score += 8
             }
 
             if (doc.scope == EncyclopediaSearchScope.ARTICLE) {
@@ -113,6 +159,8 @@ object EncyclopediaSearchEngine {
     private fun buildDocuments(
         manifest: EncyclopediaManifest?,
         supporting: EncyclopediaSupportingContent?,
+        storiesCatalog: EncyclopediaStoriesCatalog?,
+        songsCatalog: EncyclopediaSongsCatalog?,
         scope: EncyclopediaSearchScope
     ): List<SearchDocument> {
         val docs = ArrayList<SearchDocument>()
@@ -131,6 +179,7 @@ object EncyclopediaSearchEngine {
                     article.summary,
                     article.introduction,
                     sectionText,
+                    article.conclusion,
                     article.sourceVariationsNote,
                     article.limitationsNote
                 ).filter { it.isNotBlank() }.joinToString(" ")
@@ -144,6 +193,59 @@ object EncyclopediaSearchEngine {
                         keyTermsText = "${article.subcategory} ${article.keyTerms.joinToString(" ")}",
                         bodyText = body,
                         target = EncyclopediaSearchTarget.Article(article.id)
+                    )
+                )
+            }
+        }
+
+        if (storiesCatalog != null && (scope == EncyclopediaSearchScope.ALL || scope == EncyclopediaSearchScope.STORY)) {
+            for (story in storiesCatalog.stories) {
+                val body = listOf(
+                    story.summary,
+                    story.originAndSetting,
+                    story.characters.joinToString(" "),
+                    story.narrative.joinToString(" "),
+                    story.culturalMeaning.joinToString(" "),
+                    story.statusNote
+                ).filter { it.isNotBlank() }.joinToString(" ")
+
+                docs.add(
+                    SearchDocument(
+                        key = "story:${story.id}",
+                        scope = EncyclopediaSearchScope.STORY,
+                        title = story.title,
+                        categoryLabel = "Cerita Pakpak • ${story.classification}",
+                        keyTermsText = "${story.classification} ${story.originAndSetting}",
+                        bodyText = body,
+                        target = EncyclopediaSearchTarget.Story(story.id)
+                    )
+                )
+            }
+        }
+
+        if (songsCatalog != null && (scope == EncyclopediaSearchScope.ALL || scope == EncyclopediaSearchScope.SONG)) {
+            for (song in songsCatalog.songs) {
+                val body = listOf(
+                    song.summary,
+                    song.songwriter,
+                    song.performer,
+                    song.origin,
+                    song.yearOrEvent,
+                    song.background.joinToString(" "),
+                    song.meaningAndMessage.joinToString(" "),
+                    song.stanzaHighlights.joinToString(" "),
+                    song.translationText
+                ).filter { it.isNotBlank() }.joinToString(" ")
+
+                docs.add(
+                    SearchDocument(
+                        key = "song:${song.id}",
+                        scope = EncyclopediaSearchScope.SONG,
+                        title = song.title,
+                        categoryLabel = "Makna Lagu • ${song.category}",
+                        keyTermsText = "${song.songwriter} ${song.performer} ${song.origin}",
+                        bodyText = body,
+                        target = EncyclopediaSearchTarget.Song(song.id)
                     )
                 )
             }

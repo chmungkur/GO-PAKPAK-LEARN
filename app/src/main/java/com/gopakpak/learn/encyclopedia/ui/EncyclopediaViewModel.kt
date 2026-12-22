@@ -13,6 +13,8 @@ import com.gopakpak.learn.encyclopedia.model.EncyclopediaArticle
 import com.gopakpak.learn.encyclopedia.model.EncyclopediaManifest
 import com.gopakpak.learn.encyclopedia.model.EncyclopediaSearchResult
 import com.gopakpak.learn.encyclopedia.model.EncyclopediaSearchScope
+import com.gopakpak.learn.encyclopedia.model.EncyclopediaSongsCatalog
+import com.gopakpak.learn.encyclopedia.model.EncyclopediaStoriesCatalog
 import com.gopakpak.learn.encyclopedia.model.EncyclopediaSupportingContent
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -26,6 +28,8 @@ data class EncyclopediaUiState(
     val errorMessage: String? = null,
     val manifest: EncyclopediaManifest? = null,
     val supporting: EncyclopediaSupportingContent? = null,
+    val storiesCatalog: EncyclopediaStoriesCatalog? = null,
+    val songsCatalog: EncyclopediaSongsCatalog? = null,
     val bookmarks: List<EncyclopediaBookmarkEntity> = emptyList(),
     val favorites: List<EncyclopediaFavoriteEntity> = emptyList(),
     val progressMap: Map<String, EncyclopediaReadingProgressEntity> = emptyMap(),
@@ -49,7 +53,9 @@ class EncyclopediaViewModel(
         val isLoading: Boolean = true,
         val errorMessage: String? = null,
         val manifest: EncyclopediaManifest? = null,
-        val supporting: EncyclopediaSupportingContent? = null
+        val supporting: EncyclopediaSupportingContent? = null,
+        val storiesCatalog: EncyclopediaStoriesCatalog? = null,
+        val songsCatalog: EncyclopediaSongsCatalog? = null
     )
 
     private data class SearchFilterState(
@@ -60,8 +66,24 @@ class EncyclopediaViewModel(
     private val contentState = MutableStateFlow(ContentState())
     private val searchState = MutableStateFlow(SearchFilterState())
 
+    private val contentAndSearchFlow = combine(contentState, searchState) { content, search ->
+        val results = if (search.query.isBlank()) {
+            emptyList()
+        } else {
+            EncyclopediaSearchEngine.search(
+                query = search.query,
+                scope = search.scope,
+                manifest = content.manifest,
+                supporting = content.supporting,
+                storiesCatalog = content.storiesCatalog,
+                songsCatalog = content.songsCatalog
+            )
+        }
+        Triple(content, search, results)
+    }
+
     val uiState: StateFlow<EncyclopediaUiState> = combine(
-        combine(contentState, searchState) { content, search -> content to search },
+        contentAndSearchFlow,
         combine(
             repository.bookmarksFlow,
             repository.favoritesFlow,
@@ -70,22 +92,14 @@ class EncyclopediaViewModel(
         ) { bookmarks, favorites, progressMap, history ->
             Quadruple(bookmarks, favorites, progressMap, history)
         }
-    ) { (content, search), (bookmarks, favorites, progressMap, history) ->
-        val results = if (search.query.isBlank()) {
-            emptyList()
-        } else {
-            EncyclopediaSearchEngine.search(
-                query = search.query,
-                scope = search.scope,
-                manifest = content.manifest,
-                supporting = content.supporting
-            )
-        }
+    ) { (content, search, results), (bookmarks, favorites, progressMap, history) ->
         EncyclopediaUiState(
             isLoading = content.isLoading,
             errorMessage = content.errorMessage,
             manifest = content.manifest,
             supporting = content.supporting,
+            storiesCatalog = content.storiesCatalog,
+            songsCatalog = content.songsCatalog,
             bookmarks = bookmarks,
             favorites = favorites,
             progressMap = progressMap,
@@ -110,11 +124,15 @@ class EncyclopediaViewModel(
             try {
                 val manifest = repository.loadManifest()
                 val supporting = repository.loadSupporting()
+                val storiesCatalog = repository.loadStories()
+                val songsCatalog = repository.loadSongs()
                 contentState.value = ContentState(
                     isLoading = false,
                     errorMessage = null,
                     manifest = manifest,
-                    supporting = supporting
+                    supporting = supporting,
+                    storiesCatalog = storiesCatalog,
+                    songsCatalog = songsCatalog
                 )
             } catch (e: Exception) {
                 contentState.value = ContentState(

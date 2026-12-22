@@ -48,6 +48,7 @@ data class EncyclopediaArticle(
     val summary: String,
     val introduction: String = "",
     val sections: List<EncyclopediaSection> = emptyList(),
+    val conclusion: String = "",
     val keyTerms: List<String> = emptyList(),
     val sourceVariationsNote: String = "",
     val limitationsNote: String = "",
@@ -59,6 +60,89 @@ data class EncyclopediaArticle(
     val estimatedMinutes: Int = 3,
     val images: List<EncyclopediaVisualAsset> = emptyList()
 )
+
+@Serializable
+data class EncyclopediaStoriesCatalog(
+    val title: String,
+    val subtitle: String,
+    val editorialNote: String,
+    val stories: List<EncyclopediaStory> = emptyList()
+)
+
+@Serializable
+data class EncyclopediaStory(
+    val id: String,
+    val title: String,
+    val classification: String,
+    val originAndSetting: String,
+    val summary: String,
+    val characters: List<String> = emptyList(),
+    val narrative: List<String> = emptyList(),
+    val culturalMeaning: List<String> = emptyList(),
+    val statusNote: String = "",
+    val verificationStatus: String = "TERVERIFIKASI SEBAGAI TRADISI LISAN",
+    val drawableName: String = "",
+    val sourceLabel: String = "Sumber: Google.com",
+    val estimatedMinutes: Int = 4
+) {
+    /** Maps this story to an EncyclopediaArticle key record to reuse Room v4 bookmark/favorite/history tables. */
+    fun toBookmarkRecord(): EncyclopediaArticle = EncyclopediaArticle(
+        id = id,
+        categoryId = "menu_stories",
+        categoryName = "Cerita Pakpak • $classification",
+        subcategory = classification,
+        title = title,
+        summary = summary,
+        verificationStatus = verificationStatus,
+        updatedAt = "",
+        revisionInfo = "",
+        estimatedMinutes = estimatedMinutes
+    )
+}
+
+@Serializable
+data class EncyclopediaSongsCatalog(
+    val title: String,
+    val subtitle: String,
+    val editorialNote: String,
+    val songs: List<EncyclopediaSong> = emptyList()
+)
+
+@Serializable
+data class EncyclopediaSong(
+    val id: String,
+    val title: String,
+    val category: String,
+    val songwriter: String,
+    val performer: String,
+    val origin: String,
+    val yearOrEvent: String = "",
+    val summary: String,
+    val background: List<String> = emptyList(),
+    val meaningAndMessage: List<String> = emptyList(),
+    val stanzaHighlights: List<String> = emptyList(),
+    val lyricsAvailable: Boolean = false,
+    val lyricsText: String = "",
+    val translationText: String = "",
+    val copyrightNotice: String = "",
+    val drawableName: String = "",
+    val sourceLabel: String = "Sumber: Google.com",
+    val estimatedMinutes: Int = 3
+) {
+    /** Maps this song to an EncyclopediaArticle key record to reuse Room v4 bookmark/favorite/history tables. */
+    fun toBookmarkRecord(): EncyclopediaArticle = EncyclopediaArticle(
+        id = id,
+        categoryId = "menu_songs",
+        categoryName = "Makna Lagu Pakpak • $category",
+        subcategory = category,
+        title = title,
+        summary = summary,
+        verificationStatus = "TERVERIFIKASI",
+        updatedAt = "",
+        revisionInfo = "",
+        estimatedMinutes = estimatedMinutes
+    )
+}
 
 @Serializable
 data class EncyclopediaSupportingContent(
@@ -158,6 +242,8 @@ data class ReferenceItem(
 enum class EncyclopediaSearchScope(val label: String) {
     ALL("Semua"),
     ARTICLE("Artikel"),
+    STORY("Cerita Pakpak"),
+    SONG("Makna Lagu"),
     FAQ("FAQ"),
     GLOSSARY("Glosarium"),
     ORAL_TRADITION("Tradisi Lisan"),
@@ -170,6 +256,8 @@ enum class EncyclopediaSearchScope(val label: String) {
 
 sealed interface EncyclopediaSearchTarget {
     data class Article(val articleId: String) : EncyclopediaSearchTarget
+    data class Story(val storyId: String) : EncyclopediaSearchTarget
+    data class Song(val songId: String) : EncyclopediaSearchTarget
     data class Faq(val faqId: String) : EncyclopediaSearchTarget
     data class Glossary(val termId: String) : EncyclopediaSearchTarget
     data class OralTradition(val itemId: String) : EncyclopediaSearchTarget

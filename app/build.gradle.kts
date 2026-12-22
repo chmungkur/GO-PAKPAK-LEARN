@@ -86,6 +86,17 @@ android {
         }
     }
 
+    packaging {
+        resources {
+            excludes += setOf(
+                "/META-INF/{AL2.0,LGPL2.1}",
+                "/META-INF/androidx/**/LICENSE.txt",
+                "/DebugProbesKt.bin",
+                "/kotlin-tooling-metadata.json"
+            )
+        }
+    }
+
     testOptions {
         unitTests.isIncludeAndroidResources = true
     }

@@ -71,6 +71,21 @@ fun mapEncyclopediaDrawable(drawableName: String): Int? = when (drawableName.tri
     else -> null
 }
 
+/**
+ * Resolves only the 6 visually verified images approved for Ensiklopedia Pakpak articles.
+ * Rejected drawables (runggu/dance mismatch, AI-generated busana, tattoo arm, AI-garbled mejan, generic hero)
+ * remain available in res/drawable-nodpi for existing game screens without appearing inside Ensiklopedia.
+ */
+fun mapVerifiedEncyclopediaDrawable(drawableName: String): Int? = when (drawableName.trim()) {
+    "img_budaya_kalondang" -> R.drawable.img_budaya_kalondang
+    "img_budaya_gung" -> R.drawable.img_budaya_gung
+    "img_budaya_oles" -> R.drawable.img_budaya_oles
+    "img_budaya_borgot" -> R.drawable.img_budaya_borgot
+    "img_budaya_sopo_mbelin" -> R.drawable.img_budaya_sopo_mbelin
+    "img_budaya_pelleng" -> R.drawable.img_budaya_pelleng
+    else -> null
+}
+
 fun formatEncyclopediaTimestamp(epochMs: Long): String {
     if (epochMs <= 0L) return "-"
     return runCatching {
@@ -177,65 +192,46 @@ fun EncyclopediaFontSizeBar(
     }
 }
 
+const val ENCYCLOPEDIA_PUBLIC_SOURCE = "Sumber: Google.com"
+
 @Composable
 fun EncyclopediaPlainTextReferenceCard(
     references: List<String>,
     modifier: Modifier = Modifier,
-    title: String = "Referensi & Sumber Tertulis (Teks Biasa)"
+    title: String = "Sumber Referensi"
 ) {
     val gplColors = LocalGplColors.current
     Card(
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = gplColors.surface),
         border = BorderStroke(1.dp, gplColors.border),
-        modifier = modifier.fillMaxWidth()
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag("enc_reference_source_card")
     ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.padding(16.dp)
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.MenuBook,
-                    contentDescription = title,
-                    tint = gplColors.gold,
-                    modifier = Modifier.size(20.dp)
-                )
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.MenuBook,
+                contentDescription = title,
+                tint = gplColors.gold,
+                modifier = Modifier.size(20.dp)
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleSmall,
                     color = gplColors.textPrimary
                 )
-            }
-            if (references.isEmpty()) {
                 Text(
-                    text = "Belum ada rujukan pustaka tercatat untuk entri ini.",
-                    style = MaterialTheme.typography.bodySmall,
+                    text = ENCYCLOPEDIA_PUBLIC_SOURCE,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Medium,
                     color = gplColors.textSecondary
                 )
-            } else {
-                references.forEachIndexed { index, ref ->
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(
-                            text = "${index + 1}.",
-                            style = MaterialTheme.typography.bodySmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = gplColors.brandAccent
-                        )
-                        Text(
-                            text = ref,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = gplColors.textSecondary,
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                }
             }
         }
     }

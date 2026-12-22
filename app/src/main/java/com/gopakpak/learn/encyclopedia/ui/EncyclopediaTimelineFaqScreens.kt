@@ -32,6 +32,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,10 +42,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.gopakpak.learn.encyclopedia.model.FaqItem
 import com.gopakpak.learn.encyclopedia.model.TimelineEvent
+import com.gopakpak.learn.encyclopedia.ui.components.ENCYCLOPEDIA_PUBLIC_SOURCE
 import com.gopakpak.learn.encyclopedia.ui.components.EncyclopediaContentGate
 import com.gopakpak.learn.encyclopedia.ui.components.EncyclopediaEditorialNoteCard
 import com.gopakpak.learn.encyclopedia.ui.components.VerificationBadgePill
 import com.gopakpak.learn.ui.components.GplCenteredContainer
+import com.gopakpak.learn.ui.components.GplEmptyState
+import com.gopakpak.learn.ui.components.GplSearchBar
 import com.gopakpak.learn.ui.theme.LocalGplColors
 import com.gopakpak.learn.ui.theme.LoraFontFamily
 
@@ -169,13 +173,23 @@ fun EncyclopediaFaqScreen(
         val articlesById = remember(uiState.manifest) {
             uiState.manifest?.articles?.associateBy { it.id }.orEmpty()
         }
+        var query by rememberSaveable { mutableStateOf("") }
+        val filteredFaqs = remember(supporting.faqs, query) {
+            val q = query.trim().lowercase()
+            if (q.isBlank()) supporting.faqs
+            else supporting.faqs.filter { faq ->
+                faq.question.lowercase().contains(q) ||
+                    faq.answer.lowercase().contains(q) ||
+                    faq.id.lowercase().contains(q)
+            }
+        }
         val listState = rememberLazyListState()
 
-        LaunchedEffect(focusFaqId, supporting.faqs.size) {
+        LaunchedEffect(focusFaqId, filteredFaqs.size) {
             if (!focusFaqId.isNullOrBlank()) {
-                val idx = supporting.faqs.indexOfFirst { it.id == focusFaqId }
+                val idx = filteredFaqs.indexOfFirst { it.id == focusFaqId }
                 if (idx >= 0) {
-                    listState.scrollToItem(idx + 1)
+                    listState.scrollToItem(idx + 2)
                 }
             }
         }
@@ -192,19 +206,40 @@ fun EncyclopediaFaqScreen(
                 GplCenteredContainer {
                     EncyclopediaEditorialNoteCard(
                         title = "Tanya Jawab Budaya Pakpak (FAQ)",
-                        body = "Jawaban disusun berdasarkan rujukan penelitian dan korpus resmi GPL. Ketuk setiap pertanyaan untuk membuka penjelasan lengkap dan artikel terkait.",
+                        body = "Jawaban disusun lengkap dalam Bahasa Indonesia agar mudah dipahami. Ketuk setiap pertanyaan untuk membuka penjelasan mendalam beserta artikel terkait.",
                         isWarning = false
                     )
                 }
             }
-            items(supporting.faqs, key = { it.id }) { faq ->
+            item {
                 GplCenteredContainer {
-                    FaqAccordionCard(
-                        faq = faq,
-                        initiallyExpanded = faq.id == (focusFaqId ?: "FAQ-01"),
-                        articleTitleLookup = { artId -> articlesById[artId]?.title ?: artId },
-                        onOpenArticle = onOpenArticle
+                    GplSearchBar(
+                        query = query,
+                        onQueryChange = { query = it },
+                        placeholder = "Cari pertanyaan atau topik FAQ...",
+                        modifier = Modifier.testTag("enc_faq_search_input")
                     )
+                }
+            }
+            if (filteredFaqs.isEmpty()) {
+                item {
+                    GplCenteredContainer {
+                        GplEmptyState(
+                            title = "FAQ Tidak Ditemukan",
+                            message = "Tidak ada tanya jawab yang cocok dengan kata kunci \"$query\"."
+                        )
+                    }
+                }
+            } else {
+                items(filteredFaqs, key = { it.id }) { faq ->
+                    GplCenteredContainer {
+                        FaqAccordionCard(
+                            faq = faq,
+                            initiallyExpanded = faq.id == (focusFaqId ?: "FAQ-01"),
+                            articleTitleLookup = { artId -> articlesById[artId]?.title ?: artId },
+                            onOpenArticle = onOpenArticle
+                        )
+                    }
                 }
             }
         }
@@ -269,13 +304,18 @@ private fun FaqAccordionCard(
                         .padding(bottom = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Text(
-                        text = faq.answer,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = gplColors.textPrimary
-                    )
+                    val paragraphs = remember(faq.answer) {
+                        faq.answer.split("\n\n").map { it.trim() }.filter { it.isNotBlank() }
+                    }
+                    paragraphs.forEach { para ->
+                        Text(
+                            text = para,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = gplColors.textPrimary
+                        )
+                    }
                     VerificationBadgePill(status = faq.verificationStatus)
-                    LabeledInfoRow("Sumber Rujukan", faq.reference)
+                    LabeledInfoRow("Sumber Rujukan", ENCYCLOPEDIA_PUBLIC_SOURCE)
                     if (faq.relatedArticleIds.isNotEmpty()) {
                         Text(
                             text = "Baca Artikel Terkait:",

@@ -227,7 +227,7 @@ fun SusunKalimatScreen(
                     }
                 }
 
-                items(10) { idx ->
+                items(10, key = { it + 1 }) { idx ->
                     val level = idx + 1
                     val roundCount = 4 + level
                     val unlocked = level <= unlockedLevel
@@ -310,7 +310,7 @@ fun SusunKalimatScreen(
                 }
             }
         } else {
-            val level = activeLevel!!
+            val level = activeLevel ?: return@Box
             val count = 4 + level
             val sentenceQuestions = sentenceDataResult?.getOrNull().orEmpty()
             val wordPool = remember(sentenceQuestions) {

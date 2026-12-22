@@ -44,7 +44,10 @@ object PuzzleBitmapSlicer {
                 while (rawMin / (sampleSize * 2) >= safeTarget) {
                     sampleSize *= 2
                 }
-                val decodeOpts = BitmapFactory.Options().apply { inSampleSize = sampleSize }
+                val decodeOpts = BitmapFactory.Options().apply {
+                    inSampleSize = sampleSize
+                    inScaled = false
+                }
                 val decoded = BitmapFactory.decodeResource(resources, imageRes, decodeOpts)
                     ?: return@withContext null
                 try {
@@ -93,7 +96,10 @@ object PuzzleBitmapSlicer {
                 while (rawMax / (sampleSize * 2) >= safeMax) {
                     sampleSize *= 2
                 }
-                val decodeOpts = BitmapFactory.Options().apply { inSampleSize = sampleSize }
+                val decodeOpts = BitmapFactory.Options().apply {
+                    inSampleSize = sampleSize
+                    inScaled = false
+                }
                 BitmapFactory.decodeResource(resources, imageRes, decodeOpts)
                     ?.asImageBitmap()
                     ?.also { bmp -> PuzzleThumbnailCache.put(cacheKey, bmp) }
@@ -167,7 +173,10 @@ object PuzzleBitmapSlicer {
             while (rawMin / (sampleSize * 2) >= targetBoardPx) {
                 sampleSize *= 2
             }
-            val decodeOpts = BitmapFactory.Options().apply { inSampleSize = sampleSize }
+            val decodeOpts = BitmapFactory.Options().apply {
+                inSampleSize = sampleSize
+                inScaled = false
+            }
             val decoded = BitmapFactory.decodeResource(resources, imageRes, decodeOpts)
                 ?: return@withContext null
             try {
@@ -225,7 +234,10 @@ object PuzzleBitmapSlicer {
             while (rawMin / (sampleSize * 2) >= targetBoardPx) {
                 sampleSize *= 2
             }
-            val decodeOpts = BitmapFactory.Options().apply { inSampleSize = sampleSize }
+            val decodeOpts = BitmapFactory.Options().apply {
+                inSampleSize = sampleSize
+                inScaled = false
+            }
             val decoded = BitmapFactory.decodeResource(resources, imageRes, decodeOpts)
                 ?: return@withContext null
             try {

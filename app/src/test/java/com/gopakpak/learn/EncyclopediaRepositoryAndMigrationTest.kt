@@ -11,7 +11,7 @@ import com.gopakpak.learn.encyclopedia.data.EncyclopediaContentLoader
 import com.gopakpak.learn.encyclopedia.data.EncyclopediaRepository
 import com.gopakpak.learn.encyclopedia.data.EncyclopediaSearchEngine
 import com.gopakpak.learn.encyclopedia.model.EncyclopediaSearchScope
-import com.gopakpak.learn.encyclopedia.ui.components.mapEncyclopediaDrawable
+import com.gopakpak.learn.encyclopedia.ui.components.mapVerifiedEncyclopediaDrawable
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -77,8 +77,21 @@ class EncyclopediaRepositoryAndMigrationTest {
             assertEquals(name, sortedCats[idx].name)
         }
 
-        assertEquals(15, manifest.articles.size)
-        assertEquals(15, manifest.articles.map { it.id }.distinct().size)
+        val legacyArticleIds = listOf(
+            "ART-01-01", "ART-01-02", "ART-02-01", "ART-03-01", "ART-04-01",
+            "ART-05-01", "ART-06-01", "ART-06-02", "ART-07-01", "ART-08-01",
+            "ART-09-01", "ART-10-01", "ART-11-01", "ART-12-01", "ART-13-01"
+        )
+        val newArticleIds = listOf(
+            "ART-03-02", "ART-04-02", "ART-08-02",
+            "ART-01-03", "ART-05-02", "ART-05-03", "ART-06-03", "ART-08-03", "ART-09-02",
+            "ART-04-03", "ART-11-02", "ART-02-02", "ART-08-04", "ART-12-02"
+        )
+        assertEquals(29, manifest.articles.size)
+        assertEquals(29, manifest.articles.map { it.id }.distinct().size)
+        (legacyArticleIds + newArticleIds).forEach { aid ->
+            assertTrue("Article $aid must be present", manifest.articles.any { it.id == aid })
+        }
         sortedCats.forEach { cat ->
             assertTrue(
                 "Category ${cat.id} must have at least 1 article",
@@ -90,18 +103,96 @@ class EncyclopediaRepositoryAndMigrationTest {
             assertTrue(article.summary.isNotBlank())
             assertTrue(article.sections.isNotEmpty())
             assertEquals(article.sections.size, article.sections.map { it.id }.distinct().size)
+            assertTrue("Article ${article.id} must have conclusion", article.conclusion.isNotBlank())
             assertTrue(article.verificationStatus.isNotBlank())
             assertTrue(article.references.isNotEmpty())
+            if (article.id in newArticleIds) {
+                assertEquals("Sumber: Google.com", article.references.first())
+            }
+            val articleWords = article.summary.split(" ").size +
+                article.introduction.split(" ").size +
+                article.conclusion.split(" ").size +
+                article.sections.sumOf { sec ->
+                    sec.paragraphs.sumOf { it.split(" ").size } +
+                        sec.bulletPoints.sumOf { it.split(" ").size }
+                }
+            assertTrue(
+                "Article ${article.id} must have substantial depth (got $articleWords words)",
+                articleWords >= 200
+            )
         }
+        assertEquals(
+            "Sumber: Google.com",
+            com.gopakpak.learn.encyclopedia.ui.components.ENCYCLOPEDIA_PUBLIC_SOURCE
+        )
 
         assertEquals(5, supporting.suakProfiles.size)
         assertEquals(13, supporting.margaRecords.size)
         assertEquals(11, supporting.timelineEvents.size)
-        assertEquals(8, supporting.faqs.size)
+        assertEquals(30, supporting.faqs.size)
+        (1..30).forEach { idx ->
+            val faqId = "FAQ-${idx.toString().padStart(2, '0')}"
+            assertTrue("FAQ $faqId must be present", supporting.faqs.any { it.id == faqId })
+        }
+        supporting.faqs.forEach { faq ->
+            assertTrue(faq.question.isNotBlank())
+            assertTrue(faq.answer.isNotBlank())
+            assertEquals("Sumber: Google.com", faq.reference)
+            assertFalse("FAQ ${faq.id} relatedNote must not retain old menu label", faq.relatedNote.contains("Lirik Lagu Pakpak"))
+        }
         assertEquals(28, supporting.glossaryTerms.size)
         assertEquals(8, supporting.oralTraditions.size)
         assertEquals(7, supporting.archives.size)
         assertEquals(23, supporting.references.size)
+
+        val stories = EncyclopediaContentLoader.loadStoriesSync(context)
+        assertEquals(14, stories.stories.size)
+        assertEquals(14, stories.stories.map { it.id }.distinct().size)
+        listOf("STORY-09", "STORY-10", "STORY-11", "STORY-12", "STORY-13", "STORY-14").forEach { sid ->
+            assertTrue("Story $sid must be present", stories.stories.any { it.id == sid })
+        }
+        stories.stories.forEach { story ->
+            assertTrue(story.title.isNotBlank())
+            assertTrue(story.classification.isNotBlank())
+            assertTrue("Story ${story.id} must have multi-paragraph narrative", story.narrative.size >= 6)
+            val narWords = story.narrative.sumOf { it.split(" ").size }
+            assertTrue("Story ${story.id} must contain full readable story (got $narWords words)", narWords >= 220)
+            assertTrue(story.culturalMeaning.isNotEmpty())
+            assertEquals("Sumber: Google.com", story.sourceLabel)
+            assertTrue("Story ${story.id} must not use generic/mismatched cover drawable", story.drawableName.isBlank())
+            if (story.id in listOf("STORY-11", "STORY-12", "STORY-13", "STORY-14")) {
+                assertEquals("TRADISI LISAN", story.verificationStatus)
+            }
+        }
+
+        val songs = EncyclopediaContentLoader.loadSongsSync(context)
+        assertEquals("Makna Lagu Pakpak", songs.title)
+        assertEquals(EncyclopediaSearchScope.SONG.label, "Makna Lagu")
+        assertEquals(19, songs.songs.size)
+        assertEquals(19, songs.songs.map { it.id }.distinct().size)
+        listOf("SONG-13", "SONG-14", "SONG-15", "SONG-16", "SONG-17", "SONG-18", "SONG-19").forEach { sid ->
+            assertTrue("Song $sid must be present", songs.songs.any { it.id == sid })
+        }
+        songs.songs.forEach { song ->
+            assertTrue(song.title.isNotBlank())
+            assertTrue(song.category.isNotBlank())
+            assertTrue("Song ${song.id} must explain background", song.background.isNotEmpty())
+            assertTrue("Song ${song.id} must explain meaning", song.meaningAndMessage.isNotEmpty())
+            assertTrue("Song ${song.id} must explain Pakpak terms/translation", song.translationText.isNotBlank())
+            assertFalse("Copyrighted lyrics must not be copied verbatim for ${song.id}", song.lyricsAvailable)
+            assertTrue(song.copyrightNotice.isNotBlank())
+            assertEquals("Sumber: Google.com", song.sourceLabel)
+            assertTrue("Song ${song.id} must not use generic/mismatched cover drawable", song.drawableName.isBlank())
+            if (song.id == "SONG-17") {
+                assertFalse(song.background.any { it.contains("bawaaan", ignoreCase = true) })
+                assertTrue(song.background.any { it.contains("pembawaan", ignoreCase = true) })
+            }
+        }
+
+        // Verify curated Word Quest data w4_048_lobat remains untouched
+        val w4Raw = context.assets.open("wordquest/world4_budaya_pakpak.json")
+            .bufferedReader().use { it.readText() }
+        assertTrue("Curated w4_048_lobat must remain preserved", w4Raw.contains("\"w4_048_lobat\""))
     }
 
     @Test
@@ -110,21 +201,71 @@ class EncyclopediaRepositoryAndMigrationTest {
             .bufferedReader().use { it.readText() }
         val supportingRaw = context.assets.open("encyclopedia/encyclopedia_supporting.json")
             .bufferedReader().use { it.readText() }
+        val storiesRaw = context.assets.open("encyclopedia/encyclopedia_stories.json")
+            .bufferedReader().use { it.readText() }
+        val songsRaw = context.assets.open("encyclopedia/encyclopedia_songs.json")
+            .bufferedReader().use { it.readText() }
 
         val forbiddenPatterns = listOf("http://", "https://", "www.", "<a href", "<href")
         for (pattern in forbiddenPatterns) {
             assertFalse("Manifest JSON must not contain $pattern", manifestRaw.contains(pattern, ignoreCase = true))
             assertFalse("Supporting JSON must not contain $pattern", supportingRaw.contains(pattern, ignoreCase = true))
+            assertFalse("Stories JSON must not contain $pattern", storiesRaw.contains(pattern, ignoreCase = true))
+            assertFalse("Songs JSON must not contain $pattern", songsRaw.contains(pattern, ignoreCase = true))
         }
 
         val manifest = EncyclopediaContentLoader.loadManifestSync(context)
         val supporting = EncyclopediaContentLoader.loadSupportingSync(context)
 
-        val mappedDrawables = manifest.articles.flatMap { it.images }
-        assertTrue(mappedDrawables.isNotEmpty())
-        mappedDrawables.forEach { asset ->
-            val resId = mapEncyclopediaDrawable(asset.drawableName)
-            assertNotNull("Drawable ${asset.drawableName} must map to R.drawable", resId)
+        // Mismatched/AI-generated/generic images must be removed from Ensiklopedia articles
+        assertTrue(manifest.articles.first { it.id == "ART-02-01" }.images.isEmpty())
+        assertTrue(manifest.articles.first { it.id == "ART-04-01" }.images.isEmpty())
+        assertTrue(manifest.articles.first { it.id == "ART-05-03" }.images.isEmpty())
+        assertTrue(manifest.articles.first { it.id == "ART-08-02" }.images.isEmpty())
+        assertTrue(manifest.articles.first { it.id == "ART-09-02" }.images.isEmpty())
+
+        val rejectedDrawables = listOf(
+            "img_budaya_runggu",
+            "img_budaya_busana_pakpak",
+            "img_budaya_gerga_beraspati",
+            "img_budaya_mejan",
+            "img_hero_pakpak"
+        )
+        val allArticleImages = manifest.articles.flatMap { it.images }
+        rejectedDrawables.forEach { rejected ->
+            assertFalse(
+                "Rejected drawable $rejected must not appear in Ensiklopedia manifest",
+                allArticleImages.any { it.drawableName == rejected }
+            )
+            assertNull(
+                "mapVerifiedEncyclopediaDrawable must block rejected drawable $rejected",
+                mapVerifiedEncyclopediaDrawable(rejected)
+            )
+        }
+
+        // Verify Sopo Mbelin caption matches actual photo (corrugated metal/seng roof, not ijuk)
+        val sopoAsset = manifest.articles.first { it.id == "ART-10-01" }.images.single()
+        assertEquals("img_budaya_sopo_mbelin", sopoAsset.drawableName)
+        assertTrue(sopoAsset.caption.contains("atap seng", ignoreCase = true))
+        assertFalse(sopoAsset.caption.contains("atap ijuk", ignoreCase = true))
+
+        assertTrue(allArticleImages.isNotEmpty())
+        val expectedVerified = setOf(
+            "img_budaya_kalondang",
+            "img_budaya_gung",
+            "img_budaya_oles",
+            "img_budaya_borgot",
+            "img_budaya_sopo_mbelin",
+            "img_budaya_pelleng"
+        )
+        assertEquals(expectedVerified, allArticleImages.map { it.drawableName }.toSet())
+        allArticleImages.forEach { asset ->
+            assertTrue(
+                "Image source note must mark internal curation illustration for ${asset.drawableName}",
+                asset.sourceNote.contains("Ilustrasi kurasi internal", ignoreCase = true)
+            )
+            val resId = mapVerifiedEncyclopediaDrawable(asset.drawableName)
+            assertNotNull("Drawable ${asset.drawableName} must map via mapVerifiedEncyclopediaDrawable", resId)
             val drawable = context.resources.getDrawable(resId!!, null)
             assertNotNull("Drawable resource ${asset.drawableName} must load", drawable)
         }
@@ -141,50 +282,89 @@ class EncyclopediaRepositoryAndMigrationTest {
     fun offlineSearchEngineHandlesAllScopesCaseWhitespaceHyphensAndEdgeCases() {
         val manifest = EncyclopediaContentLoader.loadManifestSync(context)
         val supporting = EncyclopediaContentLoader.loadSupportingSync(context)
+        val stories = EncyclopediaContentLoader.loadStoriesSync(context)
+        val songs = EncyclopediaContentLoader.loadSongsSync(context)
 
         // Blank & whitespace queries return empty
-        assertTrue(EncyclopediaSearchEngine.search("", EncyclopediaSearchScope.ALL, manifest, supporting).isEmpty())
-        assertTrue(EncyclopediaSearchEngine.search("   ", EncyclopediaSearchScope.ALL, manifest, supporting).isEmpty())
+        assertTrue(EncyclopediaSearchEngine.search("", EncyclopediaSearchScope.ALL, manifest, supporting, stories, songs).isEmpty())
+        assertTrue(EncyclopediaSearchEngine.search("   ", EncyclopediaSearchScope.ALL, manifest, supporting, stories, songs).isEmpty())
 
         // Case-insensitive + extra whitespace + hyphen variant
-        val sulangResults = EncyclopediaSearchEngine.search("  sulang-SILIMA ", EncyclopediaSearchScope.ARTICLE, manifest, supporting)
+        val sulangResults = EncyclopediaSearchEngine.search("  sulang-SILIMA ", EncyclopediaSearchScope.ARTICLE, manifest, supporting, stories, songs)
         assertTrue(sulangResults.any { it.key == "art:ART-04-01" })
 
-        val njuahResults = EncyclopediaSearchEngine.search("njuahnjuah", EncyclopediaSearchScope.FAQ, manifest, supporting)
+        val storyResults = EncyclopediaSearchEngine.search("Nantampuk Emmas", EncyclopediaSearchScope.STORY, manifest, supporting, stories, songs)
+        assertTrue(storyResults.any { it.key == "story:STORY-01" })
+
+        val sicikeResults = EncyclopediaSearchEngine.search("Sipitu Marga", EncyclopediaSearchScope.STORY, manifest, supporting, stories, songs)
+        assertTrue(sicikeResults.any { it.key == "story:STORY-09" })
+
+        val merbayoResults = EncyclopediaSearchEngine.search("Merbayo", EncyclopediaSearchScope.ARTICLE, manifest, supporting, stories, songs)
+        assertTrue(merbayoResults.any { it.key == "art:ART-05-02" })
+
+        val songResults = EncyclopediaSearchEngine.search("Cikala Le Pongpong", EncyclopediaSearchScope.SONG, manifest, supporting, stories, songs)
+        assertTrue(songResults.any { it.key == "song:SONG-01" })
+        assertTrue(songResults.first().categoryLabel.startsWith("Makna Lagu"))
+
+        val njuahResults = EncyclopediaSearchEngine.search("njuahnjuah", EncyclopediaSearchScope.FAQ, manifest, supporting, stories, songs)
         assertTrue(njuahResults.any { it.key == "faq:FAQ-01" })
+
+        val malesResults = EncyclopediaSearchEngine.search("Simbernaik", EncyclopediaSearchScope.FAQ, manifest, supporting, stories, songs)
+        assertTrue(malesResults.any { it.key == "faq:FAQ-19" })
+
+        val rungguResults = EncyclopediaSearchEngine.search("Keadilan Restoratif", EncyclopediaSearchScope.ARTICLE, manifest, supporting, stories, songs)
+        assertTrue(rungguResults.any { it.key == "art:ART-04-03" })
+
+        val kulinerResults = EncyclopediaSearchEngine.search("Ginaru", EncyclopediaSearchScope.ARTICLE, manifest, supporting, stories, songs)
+        assertTrue(kulinerResults.any { it.key == "art:ART-11-02" })
+
+        val lettoResults = EncyclopediaSearchEngine.search("Siberru Leto", EncyclopediaSearchScope.STORY, manifest, supporting, stories, songs)
+        assertTrue(lettoResults.any { it.key == "story:STORY-12" })
+
+        val tikanResults = EncyclopediaSearchEngine.search("Tikan Arnia", EncyclopediaSearchScope.SONG, manifest, supporting, stories, songs)
+        assertTrue(tikanResults.any { it.key == "song:SONG-13" })
 
         // Glossary, Oral Tradition, Timeline, Marga, Suak, Archive, Reference
         assertTrue(
-            EncyclopediaSearchEngine.search("Binangun", EncyclopediaSearchScope.GLOSSARY, manifest, supporting)
+            EncyclopediaSearchEngine.search("Binangun", EncyclopediaSearchScope.GLOSSARY, manifest, supporting, stories, songs)
                 .any { it.key == "gls:GLS-03" }
         )
         assertTrue(
-            EncyclopediaSearchEngine.search("Merodong", EncyclopediaSearchScope.ORAL_TRADITION, manifest, supporting)
+            EncyclopediaSearchEngine.search("Merodong", EncyclopediaSearchScope.ORAL_TRADITION, manifest, supporting, stories, songs)
                 .any { it.key == "tlis:TLIS-05" }
         )
         assertTrue(
-            EncyclopediaSearchEngine.search("2003", EncyclopediaSearchScope.TIMELINE, manifest, supporting)
+            EncyclopediaSearchEngine.search("2003", EncyclopediaSearchScope.TIMELINE, manifest, supporting, stories, songs)
                 .any { it.key == "tl:TL-09" }
         )
         assertTrue(
-            EncyclopediaSearchEngine.search("Tumanggor", EncyclopediaSearchScope.MARGA, manifest, supporting)
+            EncyclopediaSearchEngine.search("Tumanggor", EncyclopediaSearchScope.MARGA, manifest, supporting, stories, songs)
                 .any { it.key == "mrg:MRG-10" }
         )
         assertTrue(
-            EncyclopediaSearchEngine.search("Kelasen", EncyclopediaSearchScope.SUAK, manifest, supporting)
+            EncyclopediaSearchEngine.search("Kelasen", EncyclopediaSearchScope.SUAK, manifest, supporting, stories, songs)
                 .any { it.key == "suak:SUAK-05" }
         )
         assertTrue(
-            EncyclopediaSearchEngine.search("Vuuren", EncyclopediaSearchScope.ARCHIVE, manifest, supporting)
+            EncyclopediaSearchEngine.search("Vuuren", EncyclopediaSearchScope.ARCHIVE, manifest, supporting, stories, songs)
                 .any { it.key == "ars:ARS-01" }
         )
         assertTrue(
-            EncyclopediaSearchEngine.search("Agustono", EncyclopediaSearchScope.REFERENCE, manifest, supporting)
+            EncyclopediaSearchEngine.search("Agustono", EncyclopediaSearchScope.REFERENCE, manifest, supporting, stories, songs)
                 .any { it.key == "ref:REF-01" }
         )
 
+        // Short-token word-boundary precision: "lae" hits Lae Angkat/Lae Sibellen, not unrelated "melainkan"
+        val laeResults = EncyclopediaSearchEngine.search("lae", EncyclopediaSearchScope.STORY, manifest, supporting, stories, songs)
+        assertTrue(laeResults.any { it.key == "story:STORY-14" })
+        val odaResults = EncyclopediaSearchEngine.search("oda", EncyclopediaSearchScope.ALL, manifest, supporting, stories, songs)
+        assertTrue(
+            "Short token 'oda' must not falsely hit words like 'modern' or 'periode'",
+            odaResults.none { it.snippet.contains("modern", ignoreCase = true) && !it.snippet.contains("oda", ignoreCase = true) }
+        )
+
         // Non-matching query returns empty without crashing
-        assertTrue(EncyclopediaSearchEngine.search("xyzqwerty98765", EncyclopediaSearchScope.ALL, manifest, supporting).isEmpty())
+        assertTrue(EncyclopediaSearchEngine.search("xyzqwerty98765", EncyclopediaSearchScope.ALL, manifest, supporting, stories, songs).isEmpty())
     }
 
     @Test
@@ -337,5 +517,32 @@ class EncyclopediaRepositoryAndMigrationTest {
         assertEquals(1, repository.bookmarksFlow.first().size)
         assertEquals(1, repository.favoritesFlow.first().size)
         assertNull(repository.bookmarksFlow.first().firstOrNull { it.articleId == artB.id })
+    }
+
+    @Test
+    fun storiesAndSongsReuseRoomV4PersistenceTablesWithoutSchemaChange() = runBlocking {
+        val story = repository.loadStories().stories.first()
+        val song = repository.loadSongs().songs.first()
+        val storyRec = story.toBookmarkRecord()
+        val songRec = song.toBookmarkRecord()
+
+        assertTrue(repository.toggleBookmark(storyRec, nowMs = 10_000L))
+        assertTrue(repository.toggleFavorite(songRec, nowMs = 11_000L))
+        repository.recordArticleOpened(storyRec, nowMs = 12_000L)
+        repository.saveReadingProgress(
+            article = songRec,
+            lastSectionId = "meaning",
+            lastSectionTitle = "Makna & Pesan",
+            scrollItemIndex = 3,
+            scrollItemOffset = 40,
+            progressPercent = 72,
+            nowMs = 13_000L
+        )
+
+        assertTrue(repository.bookmarksFlow.first().any { it.articleId == story.id })
+        assertTrue(repository.favoritesFlow.first().any { it.articleId == song.id })
+        assertEquals(72, repository.getReadingProgress(song.id)?.progressPercent)
+        assertTrue(repository.historyFlow.first().any { it.articleId == story.id })
+        assertTrue(repository.historyFlow.first().any { it.articleId == song.id })
     }
 }

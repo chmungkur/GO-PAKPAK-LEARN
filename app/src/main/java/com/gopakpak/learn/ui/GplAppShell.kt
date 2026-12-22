@@ -4,7 +4,9 @@ import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material.icons.Icons
@@ -47,8 +49,11 @@ import com.gopakpak.learn.audio.GplVoiceOverCoordinator
 import com.gopakpak.learn.data.content.PakpakContentRepository
 import com.gopakpak.learn.encyclopedia.model.EncyclopediaManifest
 import com.gopakpak.learn.encyclopedia.model.EncyclopediaSearchTarget
+import com.gopakpak.learn.encyclopedia.model.EncyclopediaSongsCatalog
+import com.gopakpak.learn.encyclopedia.model.EncyclopediaStoriesCatalog
 import com.gopakpak.learn.encyclopedia.ui.EncyclopediaArchivesReferencesScreen
 import com.gopakpak.learn.encyclopedia.ui.EncyclopediaArticleReaderScreen
+import com.gopakpak.learn.encyclopedia.ui.EncyclopediaArticlesHubScreen
 import com.gopakpak.learn.encyclopedia.ui.EncyclopediaCategoryScreen
 import com.gopakpak.learn.encyclopedia.ui.EncyclopediaFaqScreen
 import com.gopakpak.learn.encyclopedia.ui.EncyclopediaGlossaryScreen
@@ -57,6 +62,10 @@ import com.gopakpak.learn.encyclopedia.ui.EncyclopediaLibraryScreen
 import com.gopakpak.learn.encyclopedia.ui.EncyclopediaMargaScreen
 import com.gopakpak.learn.encyclopedia.ui.EncyclopediaOralTraditionsScreen
 import com.gopakpak.learn.encyclopedia.ui.EncyclopediaSearchScreen
+import com.gopakpak.learn.encyclopedia.ui.EncyclopediaSongReaderScreen
+import com.gopakpak.learn.encyclopedia.ui.EncyclopediaSongsListScreen
+import com.gopakpak.learn.encyclopedia.ui.EncyclopediaStoriesListScreen
+import com.gopakpak.learn.encyclopedia.ui.EncyclopediaStoryReaderScreen
 import com.gopakpak.learn.encyclopedia.ui.EncyclopediaSuakScreen
 import com.gopakpak.learn.encyclopedia.ui.EncyclopediaTimelineScreen
 import com.gopakpak.learn.encyclopedia.ui.EncyclopediaViewModel
@@ -106,7 +115,9 @@ private fun NavDestination?.isTopLevel(): Boolean {
 
 private fun resolveTopBarTitles(
     entry: androidx.navigation.NavBackStackEntry?,
-    encyclopediaManifest: EncyclopediaManifest? = null
+    encyclopediaManifest: EncyclopediaManifest? = null,
+    storiesCatalog: EncyclopediaStoriesCatalog? = null,
+    songsCatalog: EncyclopediaSongsCatalog? = null
 ): Pair<String, String?> {
     val dest = entry?.destination ?: return "GO PAKPAK LEARN" to "Bahasa & Budaya Pakpak"
     return when {
@@ -159,7 +170,20 @@ private fun resolveTopBarTitles(
         dest.hasRoute<GplRoute.CoinHistory>() -> "Riwayat Koin" to "Catatan Transaksi"
         dest.hasRoute<GplRoute.Settings>() -> "Pengaturan" to "Tema, Audio & Notifikasi"
         dest.hasRoute<GplRoute.About>() -> "Tentang Aplikasi" to "GO PAKPAK LEARN ${BuildConfig.VERSION_NAME}"
-        dest.hasRoute<GplRoute.EncyclopediaHome>() -> "Ensiklopedia Pakpak" to "Pusat Pengetahuan & Warisan Budaya"
+        dest.hasRoute<GplRoute.EncyclopediaHome>() -> "Ensiklopedia Pakpak" to "Artikel, Cerita, Lagu & FAQ"
+        dest.hasRoute<GplRoute.EncyclopediaArticlesHub>() -> "Artikel Pakpak" to "Literasi & Pengetahuan Tematik"
+        dest.hasRoute<GplRoute.EncyclopediaStories>() -> "Cerita Pakpak" to "Legenda, Folklor & Tradisi Tutur"
+        dest.hasRoute<GplRoute.EncyclopediaStoryReader>() -> {
+            val storyId = runCatching { entry.toRoute<GplRoute.EncyclopediaStoryReader>().storyId }.getOrNull()
+            val story = storiesCatalog?.stories?.find { it.id == storyId }
+            (story?.title ?: "Cerita Pakpak") to (story?.classification ?: "Cerita Rakyat")
+        }
+        dest.hasRoute<GplRoute.EncyclopediaSongs>() -> "Makna Lagu Pakpak" to "Latar, Makna & Nilai Budaya Lagu"
+        dest.hasRoute<GplRoute.EncyclopediaSongReader>() -> {
+            val songId = runCatching { entry.toRoute<GplRoute.EncyclopediaSongReader>().songId }.getOrNull()
+            val song = songsCatalog?.songs?.find { it.id == songId }
+            (song?.title ?: "Makna Lagu Pakpak") to (song?.category ?: "Lagu Pakpak")
+        }
         dest.hasRoute<GplRoute.EncyclopediaCategory>() -> {
             val catId = runCatching { entry.toRoute<GplRoute.EncyclopediaCategory>().categoryId }.getOrNull()
             val cat = encyclopediaManifest?.categories?.find { it.id == catId }
@@ -247,7 +271,8 @@ fun GplAppShell(
     encyclopediaViewModel: EncyclopediaViewModel? = null,
     voiceOverCoordinator: GplVoiceOverCoordinator? = null,
     onSetVoiceOverEnabled: (Boolean) -> Unit = {},
-    onSetVoiceOverVolume: (Float) -> Unit = {}
+    onSetVoiceOverVolume: (Float) -> Unit = {},
+    onDarkBottomBarChanged: (Boolean) -> Unit = {}
 ) {
     val gplColors = LocalGplColors.current
     val resolvedEncVm = encyclopediaViewModel ?: viewModel()
@@ -255,7 +280,12 @@ fun GplAppShell(
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDest = navBackStackEntry?.destination
     val isTopLevel = currentDest.isTopLevel()
-    val (barTitle, barSubtitle) = resolveTopBarTitles(navBackStackEntry, encyclopediaState.manifest)
+    val (barTitle, barSubtitle) = resolveTopBarTitles(
+        entry = navBackStackEntry,
+        encyclopediaManifest = encyclopediaState.manifest,
+        storiesCatalog = encyclopediaState.storiesCatalog,
+        songsCatalog = encyclopediaState.songsCatalog
+    )
     val backDispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
 
     val isGameRoute = currentDest?.let { dest ->
@@ -318,6 +348,10 @@ fun GplAppShell(
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val useRail = maxWidth >= 600.dp
+        val hasDarkBottomBar = !useRail && isTopLevel
+        LaunchedEffect(hasDarkBottomBar, onDarkBottomBarChanged) {
+            onDarkBottomBarChanged(hasDarkBottomBar)
+        }
 
         Scaffold(
             containerColor = MaterialTheme.colorScheme.background,
@@ -351,6 +385,7 @@ fun GplAppShell(
             bottomBar = {
                 if (!useRail && isTopLevel) {
                     NavigationBar(
+                        windowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal),
                         containerColor = gplColors.navy,
                         contentColor = Color.White
                     ) {
@@ -799,6 +834,36 @@ fun GplAppShell(
                                 onPlaySfx(GplSfx.TAP)
                                 navController.navigate(GplRoute.EncyclopediaSearch) { launchSingleTop = true }
                             },
+                            onOpenArticlesHub = {
+                                onPlaySfx(GplSfx.TAP)
+                                navController.navigate(GplRoute.EncyclopediaArticlesHub) { launchSingleTop = true }
+                            },
+                            onOpenStories = {
+                                onPlaySfx(GplSfx.TAP)
+                                navController.navigate(GplRoute.EncyclopediaStories) { launchSingleTop = true }
+                            },
+                            onOpenStory = { storyId, resumeSaved ->
+                                onPlaySfx(GplSfx.TAP)
+                                navController.navigate(
+                                    GplRoute.EncyclopediaStoryReader(
+                                        storyId = storyId,
+                                        resumeFromSaved = resumeSaved
+                                    )
+                                )
+                            },
+                            onOpenSongs = {
+                                onPlaySfx(GplSfx.TAP)
+                                navController.navigate(GplRoute.EncyclopediaSongs) { launchSingleTop = true }
+                            },
+                            onOpenSong = { songId, resumeSaved ->
+                                onPlaySfx(GplSfx.TAP)
+                                navController.navigate(
+                                    GplRoute.EncyclopediaSongReader(
+                                        songId = songId,
+                                        resumeFromSaved = resumeSaved
+                                    )
+                                )
+                            },
                             onOpenCategory = { catId ->
                                 onPlaySfx(GplSfx.TAP)
                                 navController.navigate(GplRoute.EncyclopediaCategory(catId))
@@ -844,6 +909,98 @@ fun GplAppShell(
                                 onPlaySfx(GplSfx.TAP)
                                 navController.navigate(GplRoute.EncyclopediaArchivesReferences())
                             }
+                        )
+                    }
+
+                    composable<GplRoute.EncyclopediaArticlesHub> {
+                        EncyclopediaArticlesHubScreen(
+                            uiState = encyclopediaState,
+                            onRetryLoad = resolvedEncVm::reloadContent,
+                            onOpenArticle = { articleId, resumeSaved ->
+                                onPlaySfx(GplSfx.TAP)
+                                navController.navigate(
+                                    GplRoute.EncyclopediaArticle(
+                                        articleId = articleId,
+                                        resumeFromSaved = resumeSaved
+                                    )
+                                )
+                            }
+                        )
+                    }
+
+                    composable<GplRoute.EncyclopediaStories> {
+                        EncyclopediaStoriesListScreen(
+                            uiState = encyclopediaState,
+                            onRetryLoad = resolvedEncVm::reloadContent,
+                            onOpenStory = { storyId, resumeSaved ->
+                                onPlaySfx(GplSfx.TAP)
+                                navController.navigate(
+                                    GplRoute.EncyclopediaStoryReader(
+                                        storyId = storyId,
+                                        resumeFromSaved = resumeSaved
+                                    )
+                                )
+                            }
+                        )
+                    }
+
+                    composable<GplRoute.EncyclopediaStoryReader> { entry ->
+                        val args = entry.toRoute<GplRoute.EncyclopediaStoryReader>()
+                        EncyclopediaStoryReaderScreen(
+                            storyId = args.storyId,
+                            resumeFromSaved = args.resumeFromSaved,
+                            uiState = encyclopediaState,
+                            fontScalePreset = uiState.settings.fontScalePreset,
+                            onSetFontScalePreset = onSetFontScalePreset,
+                            onRetryLoad = resolvedEncVm::reloadContent,
+                            onToggleBookmark = { rec ->
+                                onPlaySfx(GplSfx.TAP)
+                                resolvedEncVm.toggleBookmark(rec)
+                            },
+                            onToggleFavorite = { rec ->
+                                onPlaySfx(GplSfx.TAP)
+                                resolvedEncVm.toggleFavorite(rec)
+                            },
+                            onRecordOpened = resolvedEncVm::recordArticleOpened,
+                            onSaveReadingProgress = resolvedEncVm::saveReadingProgress
+                        )
+                    }
+
+                    composable<GplRoute.EncyclopediaSongs> {
+                        EncyclopediaSongsListScreen(
+                            uiState = encyclopediaState,
+                            onRetryLoad = resolvedEncVm::reloadContent,
+                            onOpenSong = { songId, resumeSaved ->
+                                onPlaySfx(GplSfx.TAP)
+                                navController.navigate(
+                                    GplRoute.EncyclopediaSongReader(
+                                        songId = songId,
+                                        resumeFromSaved = resumeSaved
+                                    )
+                                )
+                            }
+                        )
+                    }
+
+                    composable<GplRoute.EncyclopediaSongReader> { entry ->
+                        val args = entry.toRoute<GplRoute.EncyclopediaSongReader>()
+                        EncyclopediaSongReaderScreen(
+                            songId = args.songId,
+                            resumeFromSaved = args.resumeFromSaved,
+                            uiState = encyclopediaState,
+                            fontScalePreset = uiState.settings.fontScalePreset,
+                            onSetFontScalePreset = onSetFontScalePreset,
+                            onRetryLoad = resolvedEncVm::reloadContent,
+                            onToggleBookmark = { rec ->
+                                onPlaySfx(GplSfx.TAP)
+                                resolvedEncVm.toggleBookmark(rec)
+                            },
+                            onToggleFavorite = { rec ->
+                                onPlaySfx(GplSfx.TAP)
+                                resolvedEncVm.toggleFavorite(rec)
+                            },
+                            onRecordOpened = resolvedEncVm::recordArticleOpened,
+                            onSaveReadingProgress = resolvedEncVm::saveReadingProgress
                         )
                     }
 
@@ -899,6 +1056,10 @@ fun GplAppShell(
                                 when (target) {
                                     is EncyclopediaSearchTarget.Article ->
                                         navController.navigate(GplRoute.EncyclopediaArticle(target.articleId))
+                                    is EncyclopediaSearchTarget.Story ->
+                                        navController.navigate(GplRoute.EncyclopediaStoryReader(target.storyId))
+                                    is EncyclopediaSearchTarget.Song ->
+                                        navController.navigate(GplRoute.EncyclopediaSongReader(target.songId))
                                     is EncyclopediaSearchTarget.Faq ->
                                         navController.navigate(GplRoute.EncyclopediaFaq(focusFaqId = target.faqId))
                                     is EncyclopediaSearchTarget.Glossary ->
@@ -935,14 +1096,28 @@ fun GplAppShell(
                         EncyclopediaLibraryScreen(
                             initialTab = args.initialTab,
                             uiState = encyclopediaState,
-                            onOpenArticle = { articleId, resumeSaved ->
+                            onOpenArticle = { itemId, resumeSaved ->
                                 onPlaySfx(GplSfx.TAP)
-                                navController.navigate(
-                                    GplRoute.EncyclopediaArticle(
-                                        articleId = articleId,
-                                        resumeFromSaved = resumeSaved
+                                when {
+                                    itemId.startsWith("STORY-") -> navController.navigate(
+                                        GplRoute.EncyclopediaStoryReader(
+                                            storyId = itemId,
+                                            resumeFromSaved = resumeSaved
+                                        )
                                     )
-                                )
+                                    itemId.startsWith("SONG-") -> navController.navigate(
+                                        GplRoute.EncyclopediaSongReader(
+                                            songId = itemId,
+                                            resumeFromSaved = resumeSaved
+                                        )
+                                    )
+                                    else -> navController.navigate(
+                                        GplRoute.EncyclopediaArticle(
+                                            articleId = itemId,
+                                            resumeFromSaved = resumeSaved
+                                        )
+                                    )
+                                }
                             },
                             onRemoveBookmark = resolvedEncVm::removeBookmarkById,
                             onRemoveFavorite = resolvedEncVm::removeFavoriteById,

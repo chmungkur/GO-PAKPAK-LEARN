@@ -62,12 +62,12 @@ fun EncyclopediaSearchScreen(
     val suggestedQueries = listOf(
         "Sulang Silima",
         "Pelleng",
+        "Nantampuk Emmas",
+        "Cikala Le Pongpong",
         "Simsim",
         "Mejan",
-        "Runggu",
         "Lobat",
-        "Kemenyan",
-        "Tumangger"
+        "Kemenyan"
     )
 
     EncyclopediaContentGate(
@@ -85,7 +85,7 @@ fun EncyclopediaSearchScreen(
                 GplSearchBar(
                     query = uiState.searchQuery,
                     onQueryChange = onQueryChange,
-                    placeholder = "Cari artikel, istilah Pakpak, marga, FAQ...",
+                    placeholder = "Cari artikel, cerita, lagu, marga, FAQ...",
                     modifier = Modifier.testTag("enc_search_input")
                 )
             }
@@ -133,7 +133,7 @@ fun EncyclopediaSearchScreen(
                                 color = gplColors.textPrimary
                             )
                             Text(
-                                text = "Pencarian berjalan 100% offline dan menjangkau seluruh artikel, Lima Suak, marga, timeline, FAQ, glosarium, tradisi lisan, arsip, serta pustaka.",
+                                text = "Pencarian berjalan 100% offline dan menjangkau seluruh artikel, Cerita Pakpak, Makna Lagu Pakpak, FAQ, Lima Suak, marga, timeline, glosarium, tradisi lisan, serta arsip.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = gplColors.textSecondary
                             )

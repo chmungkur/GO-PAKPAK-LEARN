@@ -27,10 +27,12 @@ import androidx.compose.material.icons.automirrored.rounded.HelpOutline
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.AccountTree
 import androidx.compose.material.icons.rounded.Archive
+import androidx.compose.material.icons.rounded.AutoStories
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Map
+import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.RecordVoiceOver
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Timeline
@@ -73,6 +75,11 @@ fun EncyclopediaHomeScreen(
     uiState: EncyclopediaUiState,
     onRetryLoad: () -> Unit,
     onOpenSearch: () -> Unit,
+    onOpenArticlesHub: () -> Unit = {},
+    onOpenStories: () -> Unit = {},
+    onOpenStory: (storyId: String, resumeSaved: Boolean) -> Unit = { _, _ -> },
+    onOpenSongs: () -> Unit = {},
+    onOpenSong: (songId: String, resumeSaved: Boolean) -> Unit = { _, _ -> },
     onOpenCategory: (String) -> Unit,
     onOpenArticle: (articleId: String, resumeSaved: Boolean) -> Unit,
     onOpenLibraryTab: (tabIndex: Int) -> Unit,
@@ -93,9 +100,52 @@ fun EncyclopediaHomeScreen(
     ) {
         val manifest = uiState.manifest ?: return@EncyclopediaContentGate
         val supporting = uiState.supporting
+        val storiesCount = uiState.storiesCatalog?.stories?.size ?: 0
+        val songsCount = uiState.songsCatalog?.songs?.size ?: 0
+        val faqCount = supporting?.faqs?.size ?: 0
         val categories = remember(manifest) { manifest.categories.sortedBy { it.order } }
         val articlesByCat = remember(manifest) { manifest.articles.groupBy { it.categoryId } }
         val latestHistory = uiState.history.firstOrNull()
+        val featuredArticle = remember(manifest) {
+            manifest.articles.find { it.id == "ART-04-01" } ?: manifest.articles.firstOrNull()
+        }
+        val featuredStory = remember(uiState.storiesCatalog) {
+            uiState.storiesCatalog?.stories?.find { it.id == "STORY-01" } ?: uiState.storiesCatalog?.stories?.firstOrNull()
+        }
+        val featuredSong = remember(uiState.songsCatalog) {
+            uiState.songsCatalog?.songs?.find { it.id == "SONG-01" } ?: uiState.songsCatalog?.songs?.firstOrNull()
+        }
+
+        val mainMenus = listOf(
+            SupportingShortcut(
+                tag = "enc_menu_articles",
+                title = "Artikel",
+                subtitle = "${manifest.articles.size} topik tematik",
+                icon = Icons.AutoMirrored.Rounded.MenuBook,
+                onClick = onOpenArticlesHub
+            ),
+            SupportingShortcut(
+                tag = "enc_menu_stories",
+                title = "Cerita Pakpak",
+                subtitle = "$storiesCount legenda & tutur",
+                icon = Icons.Rounded.AutoStories,
+                onClick = onOpenStories
+            ),
+            SupportingShortcut(
+                tag = "enc_menu_songs",
+                title = "Makna Lagu Pakpak",
+                subtitle = "$songsCount lagu & makna",
+                icon = Icons.Rounded.MusicNote,
+                onClick = onOpenSongs
+            ),
+            SupportingShortcut(
+                tag = "enc_menu_faq",
+                title = "FAQ",
+                subtitle = "$faqCount tanya jawab",
+                icon = Icons.AutoMirrored.Rounded.HelpOutline,
+                onClick = onOpenFaq
+            )
+        )
 
         val shortcuts = listOf(
             SupportingShortcut(
@@ -122,7 +172,7 @@ fun EncyclopediaHomeScreen(
             SupportingShortcut(
                 tag = "enc_shortcut_faq",
                 title = "FAQ Budaya",
-                subtitle = "${supporting?.faqs?.size ?: 8} tanya jawab",
+                subtitle = "${supporting?.faqs?.size ?: 0} tanya jawab",
                 icon = Icons.AutoMirrored.Rounded.HelpOutline,
                 onClick = onOpenFaq
             ),
@@ -190,7 +240,7 @@ fun EncyclopediaHomeScreen(
                                         border = BorderStroke(1.dp, gplColors.gold.copy(alpha = 0.55f))
                                     ) {
                                         Text(
-                                            text = "OFFLINE • ${categories.size} KATEGORI • ${manifest.articles.size} ARTIKEL",
+                                            text = "OFFLINE • 4 MENU UTAMA • ${manifest.articles.size} ARTIKEL",
                                             style = MaterialTheme.typography.labelSmall,
                                             color = gplColors.gold,
                                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
@@ -216,7 +266,7 @@ fun EncyclopediaHomeScreen(
                                     color = gplColors.gold
                                 )
                                 Text(
-                                    text = "Referensi tepercaya tentang sejarah, Lima Suak, marga, Sulang Silima, adat, aksara, kesenian, kuliner, hingga pustaka Pakpak.",
+                                    text = "Pusat literasi budaya Pakpak berisi artikel mendalam, cerita rakyat, lagu daerah, serta tanya jawab lengkap yang dapat dibaca 100% offline.",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = Color.White.copy(alpha = 0.84f)
                                 )
@@ -243,13 +293,78 @@ fun EncyclopediaHomeScreen(
                                             tint = gplColors.gold
                                         )
                                         Text(
-                                            text = "Cari artikel, istilah Pakpak, marga, FAQ...",
+                                            text = "Cari artikel, cerita, lagu, marga, FAQ...",
                                             style = MaterialTheme.typography.bodyMedium,
                                             color = Color.White.copy(alpha = 0.82f),
                                             modifier = Modifier.weight(1f)
                                         )
                                     }
                                 }
+                            }
+                        }
+                    }
+                }
+            }
+
+            item {
+                GplCenteredContainer {
+                    GplSectionTitle(title = "Menu Utama")
+                    Spacer(Modifier.height(8.dp))
+                    val menuRows = mainMenus.chunked(2)
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        menuRows.forEach { rowItems ->
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(IntrinsicSize.Min)
+                            ) {
+                                rowItems.forEach { menu ->
+                                    MainMenuPortalCard(
+                                        shortcut = menu,
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .fillMaxHeight()
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (featuredArticle != null || featuredStory != null || featuredSong != null) {
+                item {
+                    GplCenteredContainer {
+                        GplSectionTitle(title = "Pilihan Redaksi")
+                        Spacer(Modifier.height(8.dp))
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            featuredArticle?.let { art ->
+                                FeaturedPickCard(
+                                    badge = "Artikel Pilihan",
+                                    title = art.title,
+                                    subtitle = art.summary,
+                                    tag = "enc_featured_article",
+                                    onClick = { onOpenArticle(art.id, false) }
+                                )
+                            }
+                            featuredStory?.let { st ->
+                                FeaturedPickCard(
+                                    badge = "Cerita Pakpak • ${st.classification}",
+                                    title = st.title,
+                                    subtitle = st.summary,
+                                    tag = "enc_featured_story",
+                                    onClick = { onOpenStory(st.id, false) }
+                                )
+                            }
+                            featuredSong?.let { sg ->
+                                FeaturedPickCard(
+                                    badge = "Lagu Daerah • Cipt. ${sg.songwriter}",
+                                    title = sg.title,
+                                    subtitle = sg.summary,
+                                    tag = "enc_featured_song",
+                                    onClick = { onOpenSong(sg.id, false) }
+                                )
                             }
                         }
                     }
@@ -310,7 +425,13 @@ fun EncyclopediaHomeScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(18.dp))
-                                .clickable { onOpenArticle(latestHistory.articleId, true) }
+                                .clickable {
+                                    when {
+                                        latestHistory.articleId.startsWith("STORY-") -> onOpenStory(latestHistory.articleId, true)
+                                        latestHistory.articleId.startsWith("SONG-") -> onOpenSong(latestHistory.articleId, true)
+                                        else -> onOpenArticle(latestHistory.articleId, true)
+                                    }
+                                }
                                 .testTag("enc_resume_latest_card")
                         ) {
                             Row(
@@ -580,3 +701,125 @@ private fun CategoryPortalCard(
         }
     }
 }
+
+@Composable
+private fun MainMenuPortalCard(
+    shortcut: SupportingShortcut,
+    modifier: Modifier = Modifier
+) {
+    val gplColors = LocalGplColors.current
+    Card(
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = gplColors.surface),
+        border = BorderStroke(1.5.dp, gplColors.gold.copy(alpha = 0.55f)),
+        modifier = modifier
+            .minimumInteractiveComponentSize()
+            .clip(RoundedCornerShape(20.dp))
+            .clickable(onClick = shortcut.onClick)
+            .testTag(shortcut.tag)
+    ) {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp)
+        ) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(44.dp)
+                    .background(gplColors.navy, RoundedCornerShape(14.dp))
+            ) {
+                Icon(
+                    imageVector = shortcut.icon,
+                    contentDescription = shortcut.title,
+                    tint = gplColors.gold,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+            Text(
+                text = shortcut.title,
+                fontFamily = LoraFontFamily,
+                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.titleMedium,
+                color = gplColors.textPrimary,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = shortcut.subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = gplColors.brandAccent,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+@Composable
+private fun FeaturedPickCard(
+    badge: String,
+    title: String,
+    subtitle: String,
+    tag: String,
+    onClick: () -> Unit
+) {
+    val gplColors = LocalGplColors.current
+    Card(
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = gplColors.surface),
+        border = BorderStroke(1.dp, gplColors.border),
+        modifier = Modifier
+            .fillMaxWidth()
+            .minimumInteractiveComponentSize()
+            .clip(RoundedCornerShape(18.dp))
+            .clickable(onClick = onClick)
+            .testTag(tag)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.padding(14.dp)
+        ) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = gplColors.goldSoft
+                ) {
+                    Text(
+                        text = badge,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = gplColors.onGoldSoft,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                    )
+                }
+                Text(
+                    text = title,
+                    fontFamily = LoraFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = gplColors.textPrimary
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = gplColors.textSecondary,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                contentDescription = "Buka $title",
+                tint = gplColors.gold
+            )
+        }
+    }
+}
+

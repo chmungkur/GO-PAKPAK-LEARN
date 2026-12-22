@@ -414,7 +414,8 @@ class GplVoiceOverCoordinator(
                         return@forEachIndexed
                     }
                 }
-                if (isAudioActive && currentClip != null && req.clip.priority.rank < currentClip!!.priority.rank) {
+                val activeClip = currentClip
+                if (isAudioActive && activeClip != null && req.clip.priority.rank < activeClip.priority.rank) {
                     results[idx] = VoiceOverTriggerStatus.DROPPED_BY_PRIORITY
                     return@forEachIndexed
                 }

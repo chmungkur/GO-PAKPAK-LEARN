@@ -20,6 +20,8 @@ import com.gopakpak.learn.data.local.CustomPuzzleRecordEntity
 import com.gopakpak.learn.data.local.LearnerProfileEntity
 import com.gopakpak.learn.data.local.UserSettingsEntity
 import com.gopakpak.learn.puzzle.CustomPuzzleStorage
+import com.gopakpak.learn.puzzle.PuzzleShareHelper
+import com.gopakpak.learn.puzzle.PuzzleShareSummary
 import com.gopakpak.learn.ui.screens.PuzzleGambarSendiriScreen
 import com.gopakpak.learn.ui.screens.PuzzleGambarScreen
 import com.gopakpak.learn.ui.theme.GplAppTheme
@@ -283,7 +285,67 @@ class CustomPuzzleUiTest {
         val extraStream = innerIntent?.getParcelableExtra<android.net.Uri>(Intent.EXTRA_STREAM)
         assertNotNull(extraStream)
 
+        val extraText = innerIntent?.getStringExtra(Intent.EXTRA_TEXT)
+        assertNotNull(extraText)
+        assertTrue(extraText!!.contains("Saya baru menyelesaikan Puzzle \"Air Terjun Lae Mbilulu\""))
+        assertTrue(extraText.contains("(Jigsaw Klasik 2×2)"))
+        assertTrue(extraText.contains("dengan 4 langkah di GO PAKPAK LEARN!"))
+        assertTrue(
+            extraText.contains(
+                "Mainkan sendiri dan rasakan sensasinya! Download sekarang di Play Store:\n" +
+                    "https://play.google.com/store/apps/details?id=com.gopakpak.learn"
+            )
+        )
+
         CustomPuzzleStorage.deletePhotoFiles(saved.imagePath, saved.thumbPath)
+    }
+
+    @Test
+    fun shareCaptionMatchesRequiredFormatAndDynamicValuesForBothModes() {
+        val slidingSummary = PuzzleShareSummary(
+            photoTitle = "Sopo Mbelin Keluarga",
+            imagePath = "/tmp/unused.jpg",
+            modeLabel = "Sliding Puzzle",
+            gridLabel = "4×4",
+            elapsedSeconds = 125,
+            moves = 42,
+            stars = 3,
+            isNewBestTime = true,
+            isNewBestMoves = false
+        )
+        val expectedSliding =
+            "Saya baru menyelesaikan Puzzle \"Sopo Mbelin Keluarga\" (Sliding Puzzle 4×4) " +
+                "dalam 2m 05d dengan 42 langkah di GO PAKPAK LEARN!\n\n" +
+                "Mainkan sendiri dan rasakan sensasinya! Download sekarang di Play Store:\n" +
+                "https://play.google.com/store/apps/details?id=com.gopakpak.learn"
+        assertEquals(expectedSliding, PuzzleShareHelper.buildShareCaption(slidingSummary))
+
+        val jigsawSummary = PuzzleShareSummary(
+            photoTitle = "Danau Sicike-cike",
+            imagePath = "/tmp/unused2.jpg",
+            modeLabel = "Jigsaw Klasik",
+            gridLabel = "3×5",
+            elapsedSeconds = 48,
+            moves = 15,
+            stars = 3,
+            isNewBestTime = false,
+            isNewBestMoves = true
+        )
+        val expectedJigsaw =
+            "Saya baru menyelesaikan Puzzle \"Danau Sicike-cike\" (Jigsaw Klasik 3×5) " +
+                "dalam 48d dengan 15 langkah di GO PAKPAK LEARN!\n\n" +
+                "Mainkan sendiri dan rasakan sensasinya! Download sekarang di Play Store:\n" +
+                "https://play.google.com/store/apps/details?id=com.gopakpak.learn"
+        assertEquals(expectedJigsaw, PuzzleShareHelper.buildShareCaption(jigsawSummary))
+
+        val dummyUri = android.net.Uri.parse("content://com.gopakpak.learn.debug.fileprovider/custom_puzzle_shares/test.png")
+        val chooser = PuzzleShareHelper.buildShareChooserIntent(dummyUri, slidingSummary)
+        assertEquals(Intent.ACTION_CHOOSER, chooser.action)
+        @Suppress("DEPRECATION")
+        val inner = chooser.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)
+        assertNotNull(inner)
+        assertEquals(Intent.ACTION_SEND, inner?.action)
+        assertEquals(expectedSliding, inner?.getStringExtra(Intent.EXTRA_TEXT))
     }
 
     @Test
